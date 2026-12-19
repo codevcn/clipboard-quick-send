@@ -7,10 +7,10 @@
 | Platform | Artifact | Size (bytes) | SHA-256 |
 | :--- | :--- | ---: | :--- |
 | Android (API 26–36) | `apps/android/app/build/outputs/apk/release/app-release.apk` (Signed R8, v2 scheme) | 2,275,365 | `64668deb474260cb54c1480d4564f2aceedd8f2e025f9fedd2230b2090d92b01` |
-| Windows Installer | `installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe` (Inno Setup 6.7.3) | 6,563,982 | `10da5e777875b6aefe9f351669edd24482245e9e52ccb0347a71bdd831e0d7e1` |
-| Windows Portable App | `apps/windows/dist/onedir/ClipboardQuickSend.exe` (+ 5 DLLs, OpenSSL `3.6.5`) | 26,574,349 | `971825f95206bf799231bf58cdd8dfffaf7d69f7b3aa1aa9fc7776a6525ddda2` |
+| Windows Installer | `installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe` (Inno Setup 6.7.3) | 6,549,741 | `c99f531e81e713df7145737da1dda431133b6ee4489385bbbbdb4d4524e0a526` |
+| Windows Portable App | `apps/windows/dist/onedir/ClipboardQuickSend.exe` (+ 5 DLLs, OpenSSL `3.6.5`) | 26,569,229 | `b586926b1799cd59366d6a4602edd135ff69160fbe8fb075c90e3203e483fe86` |
 
-*(Rebuilt after applying the final **08 — Dot Matrix** branding via `branding/logo.svg` + `scripts/sync-branding.py`; application logic is identical to the post-R5 verified snapshot — Clean-PATH Windows smoke test `clean exit=0`, Inno Setup `19.766 s`, Android `:app:assembleRelease` + `:app:lintVitalRelease` + `apksigner` v2 verified.)*
+*(Rebuilt after applying the final **08 — Dot Matrix** branding via `branding/logo.svg` + `scripts/sync-branding.py` with transparent background for Windows `app.ico` / installer; application logic is identical to the post-R5 verified snapshot — Clean-PATH Windows smoke test `clean exit=0`, Inno Setup `9.157 s`, Android `:app:assembleRelease` + `:app:lintVitalRelease` + `apksigner` v2 verified.)*
 
 ## 2. Summary of Hardening & Verification (`R4-A01`–`R4-A09`, `R5-A01`–`R5-A04`)
 - **Role-Aware Incoming FSM & Writer-Flush Delivery Sync (`R4-A01`, `R5-A01`):** `TransferController.kt` rejects sender-forged receiver states on `WINDOWS_TO_ANDROID`, and `awaitFutureCancellably` invokes `markFinalPayloadSent` synchronously inside `writeFuture.whenComplete` (and `ClipHttpClient.onRequestFlushed` after `sink.flush()`) before coroutine continuation resumes.

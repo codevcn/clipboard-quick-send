@@ -242,10 +242,16 @@ def sync_all() -> None:
     WINDOWS_ASSETS.mkdir(parents=True, exist_ok=True)
 
     # 1. Derive all SVG variants strictly from MASTER_SVG (branding/logo.svg single source of truth).
+    #    - Windows app.ico (Option B): original colors (#14212B + #0D9488) directly on transparent background.
+    #    - Android launcher tile (logo-app-tile.svg): Ice Surface #F8FAFC tile preserving two-tone clarity.
+    win_app_svg = DIST_DIR / "logo-win-app.svg"
+    win_app_small_svg = DIST_DIR / "logo-win-app-small.svg"
     app_tile_svg = DIST_DIR / "logo-app-tile.svg"
     app_tile_small_svg = DIST_DIR / "logo-app-tile-small.svg"
     tray_light_svg = DIST_DIR / "logo-tray-light.svg"
     tray_dark_svg = DIST_DIR / "logo-tray-dark.svg"
+    make_recolored_svg(MASTER_SVG, win_app_svg)
+    make_recolored_svg(MASTER_SVG, win_app_small_svg, small_stroke_boost=2.5)
     make_recolored_svg(MASTER_SVG, app_tile_svg, tile_bg=BRAND_ICE, tile_scale=0.72, tile_border="#CBD5E1")
     make_recolored_svg(MASTER_SVG, app_tile_small_svg, tile_bg=BRAND_ICE, tile_scale=0.76, small_stroke_boost=2.5, tile_border="#CBD5E1")
     make_recolored_svg(MASTER_SVG, tray_light_svg, small_stroke_boost=3.0)
@@ -254,37 +260,46 @@ def sync_all() -> None:
 
     with tempfile.TemporaryDirectory() as td:
         td_path = Path(td)
+        win_512 = td_path / "win_512.png"
+        win_small_64 = td_path / "win_small_64.png"
         tile_512 = td_path / "tile_512.png"
-        tile_small_64 = td_path / "tile_small_64.png"
         tray_light_64 = td_path / "tray_light_64.png"
         tray_dark_64 = td_path / "tray_dark_64.png"
+        wizard_mark_512 = td_path / "wizard_mark_512.png"
         brand_512 = td_path / "brand_512.png"
 
+        wizard_mark_svg = td_path / "wizard_mark.svg"
+        make_recolored_svg(MASTER_SVG, wizard_mark_svg, color_map={BRAND_SLATE.lower(): BRAND_ICE, BRAND_TEAL.lower(): BRAND_MINT})
+
+        render_svg_to_png(browser, win_app_svg, win_512, 512)
+        render_svg_to_png(browser, win_app_small_svg, win_small_64, 64)
         render_svg_to_png(browser, app_tile_svg, tile_512, 512)
-        render_svg_to_png(browser, app_tile_small_svg, tile_small_64, 64)
         render_svg_to_png(browser, tray_light_svg, tray_light_64, 64)
         render_svg_to_png(browser, tray_dark_svg, tray_dark_64, 64)
+        render_svg_to_png(browser, wizard_mark_svg, wizard_mark_512, 512)
         render_svg_to_png(browser, MASTER_SVG, brand_512, 512)
 
         # Save preview PNGs in branding/dist/
         shutil.copy2(tile_512, DIST_DIR / "app-icon-512.png")
         shutil.copy2(brand_512, DIST_DIR / "logo-512.png")
 
+        win_img_big = Image.open(win_512).convert("RGBA")
+        win_img_small = Image.open(win_small_64).convert("RGBA")
         tile_img_big = Image.open(tile_512).convert("RGBA")
-        tile_img_small = Image.open(tile_small_64).convert("RGBA")
         tray_l_img = Image.open(tray_light_64).convert("RGBA")
         tray_d_img = Image.open(tray_dark_64).convert("RGBA")
+        wizard_mark_img = Image.open(wizard_mark_512).convert("RGBA")
 
-        # 2. Windows multi-size app.ico (Pillow filters sizes <= base_im.size, so largest frame MUST be base_im)
+        # 2. Windows multi-size app.ico (transparent background, original #14212B + #0D9488 colors)
         app_sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
-        ico_base = tile_img_big.resize((256, 256), Image.Resampling.LANCZOS)
+        ico_base = win_img_big.resize((256, 256), Image.Resampling.LANCZOS)
         ico_small = [
-            tile_img_small.resize((16, 16), Image.Resampling.LANCZOS),
-            tile_img_small.resize((24, 24), Image.Resampling.LANCZOS),
-            tile_img_small.resize((32, 32), Image.Resampling.LANCZOS),
-            tile_img_big.resize((48, 48), Image.Resampling.LANCZOS),
-            tile_img_big.resize((64, 64), Image.Resampling.LANCZOS),
-            tile_img_big.resize((128, 128), Image.Resampling.LANCZOS),
+            win_img_small.resize((16, 16), Image.Resampling.LANCZOS),
+            win_img_small.resize((24, 24), Image.Resampling.LANCZOS),
+            win_img_small.resize((32, 32), Image.Resampling.LANCZOS),
+            win_img_big.resize((48, 48), Image.Resampling.LANCZOS),
+            win_img_big.resize((64, 64), Image.Resampling.LANCZOS),
+            win_img_big.resize((128, 128), Image.Resampling.LANCZOS),
         ]
         ico_base.save(
             WINDOWS_ASSETS / "app.ico",
@@ -301,16 +316,17 @@ def sync_all() -> None:
             tray_base.save(WINDOWS_ASSETS / fname, format="ICO", sizes=tray_sizes, append_images=tray_small)
 
         # 3. Inno Setup wizard BMPs (WizardImageFile 164x314, WizardSmallImageFile 55x58)
+        #    Note: BMP has no alpha channel; place transparent mark directly without a white box!
         wizard = Image.new("RGB", (164, 314), (20, 33, 43))  # Deep Slate #14212B
         accent = Image.new("RGB", (164, 8), (13, 148, 136))  # Teal top accent bar
         wizard.paste(accent, (0, 0))
-        badge = tile_img_big.resize((104, 104), Image.Resampling.LANCZOS)
+        badge = wizard_mark_img.resize((104, 104), Image.Resampling.LANCZOS)
         wizard.paste(badge, (30, 82), badge)
         wizard.save(WINDOWS_ASSETS / "installer-wizard.bmp", format="BMP")
 
         small_bmp = Image.new("RGB", (55, 58), (255, 255, 255))
-        small_badge = tile_img_big.resize((48, 48), Image.Resampling.LANCZOS)
-        small_bmp.paste(small_badge, (3, 5), small_badge)
+        small_badge = win_img_big.resize((46, 46), Image.Resampling.LANCZOS)
+        small_bmp.paste(small_badge, (4, 6), small_badge)
         small_bmp.save(WINDOWS_ASSETS / "installer-small.bmp", format="BMP")
 
         # 4. Android WebP launcher icons (legacy & round fallbacks)
