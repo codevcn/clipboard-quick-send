@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Android%208--16-14212B" alt="Platforms" />
   <img src="https://img.shields.io/badge/protocol-WSS%20%2B%20HTTPS%20(v1--draft)-0D9488" alt="Protocol v1-draft" />
   <img src="https://img.shields.io/badge/privacy-No%20Cloud%20%7C%20No%20History-14212B" alt="Privacy" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0D9488" alt="MIT License" /></a>
 </p>
 
 ---
@@ -140,4 +141,4 @@ cd apps\android
 
 ## Giấy phép & thư viện bên thứ ba
 
-Không tìm thấy tệp `LICENSE` cấp gốc cho mã nguồn riêng của dự án **Clipboard Quick Send** tại thời điểm viết tài liệu này. Thông báo giấy phép của các thư viện bên thứ ba đi kèm (OpenSSL, Boost, libwebp, nlohmann/json, qrcodegen, AndroidX, OkHttp, ZXing, Lucide Icons...) được liệt kê tại [installer/THIRD_PARTY_LICENSES.txt](./installer/THIRD_PARTY_LICENSES.txt) và [evidence/sbom-and-licenses.md](./evidence/sbom-and-licenses.md).
+Mã nguồn riêng của dự án **Clipboard Quick Send** được phát hành theo giấy phép [MIT](./LICENSE). Thông báo giấy phép của các thư viện bên thứ ba đi kèm (OpenSSL, Boost, libwebp, nlohmann/json, qrcodegen, AndroidX, OkHttp, ZXing, Lucide Icons...) được liệt kê tại [installer/THIRD_PARTY_LICENSES.txt](./installer/THIRD_PARTY_LICENSES.txt) và [evidence/sbom-and-licenses.md](./evidence/sbom-and-licenses.md).
