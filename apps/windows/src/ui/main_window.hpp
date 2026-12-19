@@ -37,6 +37,7 @@ private:
     void paint_owner_button(const DRAWITEMSTRUCT* dis);
     void open_pairing();
     void open_settings();
+    void apply_global_hotkey(bool enabled);
 
     HINSTANCE hinst_ = nullptr;
     AppController& controller_;
@@ -52,6 +53,7 @@ private:
     HBRUSH brush_bg_ = nullptr;
     HBRUSH brush_card_ = nullptr;
     HICON header_icon_ = nullptr;
+    HICON send_icon_ = nullptr;
 
     HWND lbl_server_meta_ = nullptr;
     HWND lbl_peer_status_ = nullptr;
@@ -66,6 +68,8 @@ private:
 
     bool allow_real_close_ = false;
     bool chooser_open_ = false;
+    bool hotkey_registered_ = false;
+    bool hotkey_conflict_ = false;
 };
 
 }  // namespace clipqs::ui

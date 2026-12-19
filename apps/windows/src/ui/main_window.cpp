@@ -19,6 +19,7 @@ constexpr int kIdBtnSend = 5001;
 constexpr int kIdBtnCancel = 5002;
 constexpr int kIdBtnPair = 5003;
 constexpr int kIdBtnSettings = 5004;
+constexpr int kHotkeyShowApp = 1;
 
 std::string friendly_transfer_state_vi(const clipqs::transfer::TransferSnapshot& snap) {
     using S = clipqs::protocol::TransferState;
@@ -63,6 +64,7 @@ MainWindow::~MainWindow() {
     if (brush_bg_) DeleteObject(brush_bg_);
     if (brush_card_) DeleteObject(brush_card_);
     if (header_icon_) DestroyIcon(header_icon_);
+    if (send_icon_) DestroyIcon(send_icon_);
 }
 
 bool MainWindow::create(bool start_minimized) {
@@ -119,6 +121,7 @@ bool MainWindow::create(bool start_minimized) {
     }
 
     tray_.create(hwnd_, hinst_, WM_APP_TRAY_CALLBACK);
+    apply_global_hotkey(controller_.get_settings().enable_global_hotkey);
     update_connection_ui();
 
     if (!start_minimized) {
@@ -165,6 +168,9 @@ void MainWindow::create_controls() {
     header_icon_ = static_cast<HICON>(LoadImageW(
         hinst_, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON,
         dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 36), LR_DEFAULTCOLOR));
+    send_icon_ = static_cast<HICON>(LoadImageW(
+        hinst_, MAKEINTRESOURCEW(IDI_SEND_ACTION), IMAGE_ICON,
+        dpi_scale(hwnd_, 18), dpi_scale(hwnd_, 18), LR_DEFAULTCOLOR));
 
     lbl_server_meta_ = CreateWindowW(
         L"STATIC", L"",
@@ -391,14 +397,26 @@ void MainWindow::paint_owner_button(const DRAWITEMSTRUCT* dis) {
     SetBkMode(dis->hDC, TRANSPARENT);
     SetTextColor(dis->hDC, RGB(255, 255, 255));
     HFONT old_f = static_cast<HFONT>(SelectObject(dis->hDC, font_btn_primary_));
-    RECT txt_rc = dis->rcItem;
-    DrawTextW(
-        dis->hDC,
-        L"Gửi clipboard đến điện thoại",
-        -1,
-        &txt_rc,
-        DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    const wchar_t* label = L"Gửi clipboard đến điện thoại";
+    RECT calc_rc = {0, 0, 0, 0};
+    DrawTextW(dis->hDC, label, -1, &calc_rc, DT_CALCRECT | DT_SINGLELINE);
+    const int text_w = calc_rc.right - calc_rc.left;
+    const int icon_sz = send_icon_ ? dpi_scale(hwnd_, 18) : 0;
+    const int gap = send_icon_ ? dpi_scale(hwnd_, 8) : 0;
+    const int total_w = text_w + gap + icon_sz;
+    const int btn_w = dis->rcItem.right - dis->rcItem.left;
+    const int btn_h = dis->rcItem.bottom - dis->rcItem.top;
+    const int start_x = dis->rcItem.left + (std::max)(0, (btn_w - total_w) / 2);
+
+    RECT txt_rc = {start_x, dis->rcItem.top, start_x + text_w + 2, dis->rcItem.bottom};
+    DrawTextW(dis->hDC, label, -1, &txt_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     SelectObject(dis->hDC, old_f);
+
+    if (send_icon_) {
+        const int icon_x = start_x + text_w + gap;
+        const int icon_y = dis->rcItem.top + (std::max)(0, (btn_h - icon_sz) / 2);
+        DrawIconEx(dis->hDC, icon_x, icon_y, send_icon_, icon_sz, icon_sz, 0, nullptr, DI_NORMAL);
+    }
 
     if (dis->itemState & ODS_FOCUS) {
         RECT focus_rc = dis->rcItem;
@@ -413,9 +431,34 @@ void MainWindow::open_pairing() {
     update_connection_ui();
 }
 
+void MainWindow::apply_global_hotkey(bool enabled) {
+    if (hwnd_ && hotkey_registered_) {
+        UnregisterHotKey(hwnd_, kHotkeyShowApp);
+        hotkey_registered_ = false;
+    }
+    hotkey_conflict_ = false;
+    if (!enabled || !hwnd_) {
+        return;
+    }
+    if (RegisterHotKey(hwnd_, kHotkeyShowApp, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, '8')) {
+        hotkey_registered_ = true;
+    } else {
+        hotkey_conflict_ = true;
+    }
+}
+
 void MainWindow::open_settings() {
     show_and_focus();
-    show_settings_dialog(hwnd_, hinst_, controller_);
+    const bool saved = show_settings_dialog(hwnd_, hinst_, controller_, hotkey_conflict_);
+    const bool now_enabled = controller_.get_settings().enable_global_hotkey;
+    apply_global_hotkey(now_enabled);
+    if (saved && now_enabled && hotkey_conflict_) {
+        MessageBoxW(
+            hwnd_,
+            L"Không thể đăng ký phím tắt Ctrl+Alt+8 vì đang được ứng dụng khác sử dụng.\n\nBạn có thể tắt tùy chọn này trong Cài đặt.",
+            L"Xung đột phím tắt — Clipboard Quick Send",
+            MB_OK | MB_ICONWARNING);
+    }
     update_connection_ui();
 }
 
@@ -545,7 +588,17 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
             DestroyWindow(hwnd_);
             return 0;
         }
+        case WM_HOTKEY:
+            if (static_cast<int>(wp) == kHotkeyShowApp) {
+                show_and_focus();
+                return 0;
+            }
+            break;
         case WM_DESTROY:
+            if (hotkey_registered_) {
+                UnregisterHotKey(hwnd_, kHotkeyShowApp);
+                hotkey_registered_ = false;
+            }
             controller_.shutdown();
             tray_.remove();
             PostQuitMessage(0);

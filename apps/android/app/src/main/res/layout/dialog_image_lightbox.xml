@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/lightboxRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F00B131A">
+
+    <com.clipquicksend.app.ui.ZoomableImageView
+        android:id="@+id/ivLightboxImage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Xem ảnh phóng to" />
+
+    <LinearLayout
+        android:id="@+id/lightboxTopBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="#800B131A"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/tvLightboxInfo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Chụm/mở 2 ngón tay hoặc chạm đúp để phóng to"
+            android:textColor="#E2E8F0"
+            android:textSize="13sp" />
+
+        <ImageButton
+            android:id="@+id/btnLightboxClose"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Đóng xem ảnh"
+            android:padding="8dp"
+            android:src="@drawable/ic_x"
+            app:tint="@android:color/white" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/lightboxBottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#800B131A"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="16dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLightboxSave"
+            android:layout_width="wrap_content"
+            android:layout_height="46dp"
+            android:paddingHorizontal="24dp"
+            android:text="Lưu ảnh vào máy"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textSize="14.5sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/cqs_teal"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_download"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconSize="18dp"
+            app:iconTint="@android:color/white" />
+    </LinearLayout>
+</FrameLayout>

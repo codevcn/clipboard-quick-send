@@ -422,6 +422,7 @@ AppSettings TrustStore::load_settings() const {
         settings.start_with_windows = j.value("startWithWindows", false);
         settings.minimize_to_tray = j.value("minimizeToTray", true);
         settings.require_receive_confirmation = j.value("requireReceiveConfirmation", false);
+        settings.enable_global_hotkey = j.value("enableGlobalHotkey", true);
         int port = j.value("configuredPort", static_cast<int>(clipqs::protocol::kDefaultPort));
         if (port >= 1024 && port <= 65535) {
             settings.configured_port = static_cast<std::uint16_t>(port);
@@ -438,6 +439,7 @@ bool TrustStore::save_settings(const AppSettings& settings, std::string& out_err
         {"startWithWindows", settings.start_with_windows},
         {"minimizeToTray", settings.minimize_to_tray},
         {"requireReceiveConfirmation", settings.require_receive_confirmation},
+        {"enableGlobalHotkey", settings.enable_global_hotkey},
         {"configuredPort", settings.configured_port},
         {"autoPortFallback", settings.auto_port_fallback},
     };

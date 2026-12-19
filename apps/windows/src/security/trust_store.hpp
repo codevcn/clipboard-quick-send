@@ -44,6 +44,7 @@ struct AppSettings {
     bool start_with_windows = false;
     bool minimize_to_tray = true;
     bool require_receive_confirmation = false;
+    bool enable_global_hotkey = true;
     std::uint16_t configured_port = clipqs::protocol::kDefaultPort;
     bool auto_port_fallback = true;
 };

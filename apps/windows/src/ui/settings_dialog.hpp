@@ -9,6 +9,10 @@
 
 namespace clipqs::ui {
 
-void show_settings_dialog(HWND parent, HINSTANCE hinst, AppController& controller);
+bool show_settings_dialog(
+    HWND parent,
+    HINSTANCE hinst,
+    AppController& controller,
+    bool hotkey_conflict = false);
 
 }  // namespace clipqs::ui

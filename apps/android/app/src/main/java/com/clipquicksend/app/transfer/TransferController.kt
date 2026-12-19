@@ -1,6 +1,7 @@
 package com.clipquicksend.app.transfer
 
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import com.clipquicksend.app.clipboard.CapturedClipRef
@@ -38,6 +39,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,6 +76,13 @@ data class PendingIncomingConfirmation(
     val downloadedFile: File?
 )
 
+data class ReceivedImagePreview(
+    val contentUri: Uri,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val providerFileName: String
+)
+
 data class MainUiState(
     val connectionStatus: ConnectionStatus = ConnectionStatus.NOT_PAIRED,
     val serverName: String? = null,
@@ -84,6 +93,7 @@ data class MainUiState(
     val isTransferActive: Boolean = false,
     val progressPercent: Int = 0,
     val pendingConfirmation: PendingIncomingConfirmation? = null,
+    val lastReceivedImage: ReceivedImagePreview? = null,
     val toastOrError: String? = null
 )
 
@@ -189,6 +199,14 @@ class TransferController(context: Context) {
     private var retiringCtx: TransferContext? = null
     private val inFlightWorkerCount = AtomicInteger(0)
     private var pendingConfirmation: PendingIncomingConfirmation? = null
+    private data class PendingOutgoingShare(
+        val batch: StagedOutgoingBatch,
+        val createdAtMs: Long,
+        val expectedFgGen: Long
+    )
+    private var pendingShare: PendingOutgoingShare? = null
+    private var pendingShareStageJob: Job? = null
+    private var pendingShareTimeoutJob: Job? = null
     private val recentCompletedIds = LinkedHashSet<String>()
     private val activeHttpCalls = Collections.synchronizedSet(HashSet<Call>())
 
@@ -277,6 +295,7 @@ class TransferController(context: Context) {
         synchronized(stateLock) {
             foregroundGeneration++
         }
+        discardPendingShare()
         mdnsManager?.stopDiscovery()
         connectJob?.cancel()
         connectJob = null
@@ -285,6 +304,7 @@ class TransferController(context: Context) {
         cancelAllActiveHttpCalls()
         cancelActiveTransfer("Ứng dụng đã chuyển xuống nền")
         disconnectWs()
+        _uiState.value = _uiState.value.copy(lastReceivedImage = null)
     }
 
     fun destroy() {
@@ -441,6 +461,45 @@ class TransferController(context: Context) {
         throw lastErr ?: ProtocolException("ERR_INTERNAL", "Không thể kết nối tới IP máy tính.")
     }
 
+    fun forceReconnect() {
+        val profile = trustStore.loadPairedServer()
+        if (profile == null) {
+            _uiState.value = _uiState.value.copy(
+                connectionStatus = ConnectionStatus.NOT_PAIRED,
+                serverName = null,
+                connectionSubtitle = "Bấm Quét QR trên màn hình máy tính để kết nối lần đầu.",
+                toastOrError = "Chưa ghép nối máy tính."
+            )
+            return
+        }
+        if (synchronized(stateLock) { activeCtx != null }) {
+            emitError("Đang có lượt truyền dữ liệu. Hãy đợi xong hoặc bấm Hủy trước khi kết nối lại.")
+            return
+        }
+        connectJob?.cancel()
+        connectJob = null
+        disconnectWs()
+        val gen = foregroundGeneration
+        mdnsManager?.stopDiscovery()
+        if (mdnsManager == null) {
+            mdnsManager = MdnsDiscoveryManager(appContext) { list ->
+                if (foregroundGeneration != gen) return@MdnsDiscoveryManager
+                discoveredServers = list
+                val prof = trustStore.loadPairedServer()
+                if (prof != null && wsClient?.isAuthenticated() != true && connectJob?.isActive != true) {
+                    connectIfPaired()
+                }
+            }
+        }
+        mdnsManager?.startForegroundDiscovery()
+        _uiState.value = _uiState.value.copy(
+            connectionStatus = ConnectionStatus.DISCOVERING_OR_CONNECTING,
+            serverName = profile.serverName,
+            connectionSubtitle = "Đang kết nối lại tới ${profile.serverName}..."
+        )
+        connectIfPaired()
+    }
+
     fun connectIfPaired() {
         val expectedGen = foregroundGeneration
         val profile = trustStore.loadPairedServer()
@@ -507,6 +566,7 @@ class TransferController(context: Context) {
             }
 
             if (chosenIp == null || chosenClient == null) {
+                discardPendingShare("Không tìm thấy ${profile.serverName} để tự gửi. Hãy kiểm tra Wi-Fi rồi thử lại.")
                 _uiState.value = _uiState.value.copy(
                     connectionStatus = ConnectionStatus.OFFLINE,
                     serverName = profile.serverName,
@@ -957,6 +1017,237 @@ class TransferController(context: Context) {
             }
         }
 
+    private fun discardPendingShare(errorMessage: String? = null) {
+        val stageJob: Job?
+        val timeoutJob: Job?
+        val shareToClean: PendingOutgoingShare?
+        synchronized(stateLock) {
+            stageJob = pendingShareStageJob.also { pendingShareStageJob = null }
+            timeoutJob = pendingShareTimeoutJob.also { pendingShareTimeoutJob = null }
+            shareToClean = pendingShare.also { pendingShare = null }
+        }
+        stageJob?.cancel()
+        timeoutJob?.cancel()
+        shareToClean?.batch?.cleanup()
+        if (errorMessage != null) {
+            emitError(errorMessage)
+        }
+    }
+
+    private fun handlePreparedAutoSendBatch(batch: StagedOutgoingBatch, expectedFgGen: Long) {
+        if (foregroundGeneration != expectedFgGen) {
+            batch.cleanup()
+            return
+        }
+        val profileStored = trustStore.loadPairedServer()
+        if (profileStored == null) {
+            batch.cleanup()
+            emitError("Chưa ghép nối máy tính. Hãy quét QR trên máy tính rồi thử lại.")
+            return
+        }
+
+        val client: WsTransport?
+        val profile: PairedServerProfile?
+        val http: OkHttpClient?
+        val connGen: Long
+        val busy: Boolean
+        synchronized(stateLock) {
+            client = wsClient
+            profile = activeProfile
+            http = pinnedHttpClient
+            connGen = activeWsGeneration
+            busy = activeCtx != null
+        }
+
+        if (client != null && client.isAuthenticated() && profile != null && http != null) {
+            if (busy) {
+                batch.cleanup()
+                emitError("Đang có một lượt truyền khác đang chạy.")
+                return
+            }
+            if (!quiesceRetiringBeforeStart()) {
+                batch.cleanup()
+                emitError("Đang dọn dẹp lượt truyền trước, vui lòng thử lại sau giây lát.")
+                return
+            }
+            launchOutgoingTransfer(
+                client = client,
+                profile = profile,
+                http = http,
+                connGen = connGen,
+                fgGen = expectedFgGen,
+                hasInputText = false,
+                directText = "",
+                capturedRefs = null,
+                preStagedBatch = batch
+            )
+            return
+        }
+
+        // Not authenticated yet (e.g., cold start from Share Sheet or returning from Photo Picker).
+        val oldShare: PendingOutgoingShare?
+        val oldTimeout: Job?
+        val newPending = PendingOutgoingShare(
+            batch = batch,
+            createdAtMs = System.currentTimeMillis(),
+            expectedFgGen = expectedFgGen
+        )
+        synchronized(stateLock) {
+            if (foregroundGeneration != expectedFgGen) {
+                batch.cleanup()
+                return
+            }
+            oldShare = pendingShare
+            oldTimeout = pendingShareTimeoutJob
+            pendingShare = newPending
+            _uiState.value = _uiState.value.copy(
+                transferMessage = "Đang kết nối tới ${profileStored.serverName} để tự động gửi..."
+            )
+            pendingShareTimeoutJob = scope.launch {
+                delay(20_000L)
+                val expired = synchronized(stateLock) {
+                    if (pendingShare === newPending) {
+                        pendingShare = null
+                        pendingShareTimeoutJob = null
+                        newPending
+                    } else {
+                        null
+                    }
+                }
+                if (expired != null) {
+                    expired.batch.cleanup()
+                    if (foregroundGeneration == expectedFgGen) {
+                        _uiState.value = _uiState.value.copy(
+                            transferMessage = "Hết thời gian chờ kết nối để tự động gửi.",
+                            toastOrError = "Không kết nối kịp tới máy tính để gửi tự động. Hãy bấm 'Kết nối lại' rồi thử lại."
+                        )
+                    }
+                }
+            }
+        }
+        oldTimeout?.cancel()
+        oldShare?.batch?.cleanup()
+        connectIfPaired()
+    }
+
+    fun sendPickedOrSharedUris(uris: List<Uri>, clipMimeHints: List<String> = emptyList()) {
+        if (uris.isEmpty()) {
+            return
+        }
+        if (uris.size > ProtocolConstants.MAX_ITEMS_PER_TRANSFER) {
+            emitError("Chỉ hỗ trợ gửi tối đa ${ProtocolConstants.MAX_ITEMS_PER_TRANSFER} ảnh mỗi lượt.")
+            return
+        }
+        if (trustStore.loadPairedServer() == null) {
+            emitError("Chưa ghép nối máy tính. Hãy quét QR trên máy tính rồi thử lại.")
+            return
+        }
+        val fgGen = foregroundGeneration
+        val refs = uris.mapIndexed { idx, uri ->
+            CapturedClipRef.ContentUriRef(
+                order = idx,
+                itemId = "item-$idx",
+                uri = uri,
+                clipMimeHints = clipMimeHints
+            )
+        }
+        val prevStage: Job?
+        synchronized(stateLock) {
+            prevStage = pendingShareStageJob
+            _uiState.value = _uiState.value.copy(
+                transferMessage = "Đang chuẩn bị ảnh để gửi đến máy tính..."
+            )
+        }
+        prevStage?.cancel()
+        val job = scope.launch(Dispatchers.IO) {
+            var staged: StagedOutgoingBatch? = null
+            try {
+                staged = clipboardRepo.stageClipRefsOffMain(
+                    refs = refs,
+                    isCancelled = { foregroundGeneration != fgGen }
+                )
+                val ready = staged
+                staged = null
+                handlePreparedAutoSendBatch(ready, fgGen)
+            } catch (t: Throwable) {
+                staged?.cleanup()
+                if (foregroundGeneration == fgGen) {
+                    val msg = t.message ?: "Không đọc được ảnh đã chọn."
+                    _uiState.value = _uiState.value.copy(
+                        transferMessage = msg,
+                        toastOrError = msg
+                    )
+                }
+            } finally {
+                synchronized(stateLock) {
+                    if (pendingShareStageJob === coroutineContext[Job]) {
+                        pendingShareStageJob = null
+                    }
+                }
+            }
+        }
+        synchronized(stateLock) {
+            pendingShareStageJob = job
+        }
+    }
+
+    fun sendSharedText(rawText: String) {
+        if (rawText.isEmpty()) {
+            emitError("Nội dung văn bản được chia sẻ đang trống.")
+            return
+        }
+        if (trustStore.loadPairedServer() == null) {
+            emitError("Chưa ghép nối máy tính. Hãy quét QR trên máy tính rồi thử lại.")
+            return
+        }
+        try {
+            val utf8 = ProtocolCodec.encodeStrictUtf8NoNul(rawText)
+            if (utf8.size.toLong() > ProtocolConstants.MAX_TEXT_UTF8_BYTES) {
+                throw ProtocolException("ERR_PAYLOAD_TOO_LARGE", "Văn bản vượt quá giới hạn 8 MiB.")
+            }
+        } catch (pe: ProtocolException) {
+            emitError(pe.message)
+            return
+        }
+        val fgGen = foregroundGeneration
+        val prevStage: Job?
+        synchronized(stateLock) {
+            prevStage = pendingShareStageJob
+            _uiState.value = _uiState.value.copy(
+                transferMessage = "Đang chuẩn bị văn bản chia sẻ để gửi..."
+            )
+        }
+        prevStage?.cancel()
+        val job = scope.launch(Dispatchers.IO) {
+            var staged: StagedOutgoingBatch? = null
+            try {
+                if (foregroundGeneration != fgGen) return@launch
+                staged = clipboardRepo.stageSingleTextDirect(rawText)
+                val ready = staged
+                staged = null
+                handlePreparedAutoSendBatch(ready, fgGen)
+            } catch (t: Throwable) {
+                staged?.cleanup()
+                if (foregroundGeneration == fgGen) {
+                    val msg = t.message ?: "Không gửi được văn bản đã chia sẻ."
+                    _uiState.value = _uiState.value.copy(
+                        transferMessage = msg,
+                        toastOrError = msg
+                    )
+                }
+            } finally {
+                synchronized(stateLock) {
+                    if (pendingShareStageJob === coroutineContext[Job]) {
+                        pendingShareStageJob = null
+                    }
+                }
+            }
+        }
+        synchronized(stateLock) {
+            pendingShareStageJob = job
+        }
+    }
+
     fun sendFromUi(directTextInput: String?) {
         val client: WsTransport?
         val profile: PairedServerProfile?
@@ -1021,12 +1312,37 @@ class TransferController(context: Context) {
             return
         }
 
+        launchOutgoingTransfer(
+            client = client,
+            profile = profile,
+            http = http,
+            connGen = connGen,
+            fgGen = fgGen,
+            hasInputText = hasInputText,
+            directText = trimmedOrRaw,
+            capturedRefs = capturedRefs,
+            preStagedBatch = null
+        )
+    }
+
+    private fun launchOutgoingTransfer(
+        client: WsTransport,
+        profile: PairedServerProfile,
+        http: OkHttpClient,
+        connGen: Long,
+        fgGen: Long,
+        hasInputText: Boolean,
+        directText: String,
+        capturedRefs: List<CapturedClipRef>?,
+        preStagedBatch: StagedOutgoingBatch?
+    ) {
         val acceptDeferred = CompletableDeferred<TransferAccept>()
         val newTid = UUID.randomUUID().toString()
         val ctx: TransferContext
         val workerToken: Long
         synchronized(stateLock) {
             if (activeCtx != null || retiringCtx != null || activeWsGeneration != connGen || wsClient !== client) {
+                preStagedBatch?.cleanup()
                 _uiState.value = _uiState.value.copy(toastOrError = "Đang có một lượt truyền khác đang chạy.")
                 return
             }
@@ -1052,7 +1368,7 @@ class TransferController(context: Context) {
         }
 
         val entered = AtomicBoolean(false)
-        val stagedHolder = AtomicReference<StagedOutgoingBatch?>(null)
+        val stagedHolder = AtomicReference<StagedOutgoingBatch?>(preStagedBatch)
         val job = scope.launch {
             entered.set(true)
             var activeStageJob: Job? = null
@@ -1061,8 +1377,10 @@ class TransferController(context: Context) {
                     throw ProtocolException("ERR_CANCELLED", "Đã hủy gửi.")
                 }
 
-                val currentBatch = if (hasInputText) {
-                    clipboardRepo.stageSingleTextDirect(trimmedOrRaw).also { b ->
+                val currentBatch = if (preStagedBatch != null) {
+                    preStagedBatch
+                } else if (hasInputText) {
+                    clipboardRepo.stageSingleTextDirect(directText).also { b ->
                         stagedHolder.set(b)
                     }
                 } else {
@@ -1401,6 +1719,17 @@ class TransferController(context: Context) {
                     }
                 }
                 prepared = null
+                val previewAfterCommit = if (commitClip is PreparedIncomingClip.ImageUri) {
+                    ReceivedImagePreview(
+                        contentUri = commitClip.contentUri,
+                        mimeType = commitClip.mimeType,
+                        sizeBytes = pending.itemMeta.sizeBytes,
+                        providerFileName = commitClip.providerFileName
+                    )
+                } else {
+                    null
+                }
+                _uiState.value = _uiState.value.copy(lastReceivedImage = previewAfterCommit)
                 clipboardRepo.incomingTempDir(pending.transferId).deleteRecursively()
                 synchronized(stateLock) { recordCompleted(pending.transferId) }
                 terminateActiveTransfer(
@@ -1462,6 +1791,7 @@ class TransferController(context: Context) {
 
     fun unpairServer() {
         synchronized(stateLock) { foregroundGeneration++ }
+        discardPendingShare()
         mdnsManager?.stopDiscovery()
         connectJob?.cancel()
         connectJob = null
@@ -1471,6 +1801,7 @@ class TransferController(context: Context) {
         cancelActiveTransfer("Ngắt ghép nối máy tính")
         disconnectWs()
         trustStore.clearPairedServer()
+        _uiState.value = _uiState.value.copy(lastReceivedImage = null)
         refreshInitialState()
     }
 
@@ -1478,6 +1809,10 @@ class TransferController(context: Context) {
     fun saveSettings(settings: AndroidAppSettings) = trustStore.saveSettings(settings)
     fun clearToast() {
         _uiState.value = _uiState.value.copy(toastOrError = null)
+    }
+
+    fun dismissReceivedImagePreview() {
+        _uiState.value = _uiState.value.copy(lastReceivedImage = null)
     }
 
     private fun handleIncomingOffer(offer: TransferOffer, connGen: Long) {
@@ -1728,6 +2063,17 @@ class TransferController(context: Context) {
                 }
             }
             prepared = null
+            val previewAfterCommit = if (commitClip is PreparedIncomingClip.ImageUri) {
+                ReceivedImagePreview(
+                    contentUri = commitClip.contentUri,
+                    mimeType = commitClip.mimeType,
+                    sizeBytes = item.sizeBytes,
+                    providerFileName = commitClip.providerFileName
+                )
+            } else {
+                null
+            }
+            _uiState.value = _uiState.value.copy(lastReceivedImage = previewAfterCommit)
             destDir?.deleteRecursively()
             synchronized(stateLock) { recordCompleted(transferId) }
             val kindLabel = if (item.kind == ItemKind.IMAGE) "ảnh" else "văn bản"
@@ -1772,6 +2118,11 @@ class TransferController(context: Context) {
 
     private fun createWsListener(connGen: Long): WsEventListener = object : WsEventListener {
         override fun onAuthenticated(serverName: String) {
+            val shareToDispatch: PendingOutgoingShare?
+            val timeoutToCancel: Job?
+            val clientSnap: WsTransport?
+            val profileSnap: PairedServerProfile?
+            val httpSnap: OkHttpClient?
             synchronized(stateLock) {
                 if (connGen != activeWsGeneration || wsClient == null) return
                 _uiState.value = _uiState.value.copy(
@@ -1779,6 +2130,45 @@ class TransferController(context: Context) {
                     serverName = serverName,
                     connectionSubtitle = "Đã kết nối bảo mật với $serverName"
                 )
+                val pending = pendingShare
+                if (pending != null &&
+                    pending.expectedFgGen == foregroundGeneration &&
+                    (System.currentTimeMillis() - pending.createdAtMs) <= 20_000L
+                ) {
+                    shareToDispatch = pending
+                    pendingShare = null
+                    timeoutToCancel = pendingShareTimeoutJob.also { pendingShareTimeoutJob = null }
+                    clientSnap = wsClient
+                    profileSnap = activeProfile
+                    httpSnap = pinnedHttpClient
+                } else {
+                    shareToDispatch = null
+                    timeoutToCancel = null
+                    clientSnap = null
+                    profileSnap = null
+                    httpSnap = null
+                }
+            }
+            timeoutToCancel?.cancel()
+            if (shareToDispatch != null && clientSnap != null && profileSnap != null && httpSnap != null) {
+                scope.launch(Dispatchers.IO) {
+                    if (!quiesceRetiringBeforeStart()) {
+                        shareToDispatch.batch.cleanup()
+                        emitError("Đang dọn dẹp lượt truyền trước, vui lòng thử lại sau giây lát.")
+                        return@launch
+                    }
+                    launchOutgoingTransfer(
+                        client = clientSnap,
+                        profile = profileSnap,
+                        http = httpSnap,
+                        connGen = connGen,
+                        fgGen = shareToDispatch.expectedFgGen,
+                        hasInputText = false,
+                        directText = "",
+                        capturedRefs = null,
+                        preStagedBatch = shareToDispatch.batch
+                    )
+                }
             }
         }
 
@@ -1886,6 +2276,7 @@ class TransferController(context: Context) {
                         connectionStatus = ConnectionStatus.OFFLINE,
                         connectionSubtitle = "Máy tính đã ngắt quyền tin cậy thiết bị này. Hãy ghép nối lại."
                     )
+                    scope.launch { discardPendingShare() }
                 }
                 emitError("$errorMessage ($errorCode)")
             }
