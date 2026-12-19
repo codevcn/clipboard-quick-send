@@ -6,11 +6,11 @@
 ## 1. Release Deliverables & Checksums (`evidence/release-checksums.sha256`)
 | Platform | Artifact | Size (bytes) | SHA-256 |
 | :--- | :--- | ---: | :--- |
-| Android (API 26–36) | `apps/android/app/build/outputs/apk/release/app-release.apk` (Signed R8, v2 scheme) | 2,275,365 | `64668deb474260cb54c1480d4564f2aceedd8f2e025f9fedd2230b2090d92b01` |
-| Windows Installer | `installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe` (Inno Setup 6.7.3) | 6,549,741 | `c99f531e81e713df7145737da1dda431133b6ee4489385bbbbdb4d4524e0a526` |
-| Windows Portable App | `apps/windows/dist/onedir/ClipboardQuickSend.exe` (+ 5 DLLs, OpenSSL `3.6.5`) | 26,569,229 | `b586926b1799cd59366d6a4602edd135ff69160fbe8fb075c90e3203e483fe86` |
+| Android (API 26–36) | `apps/android/app/build/outputs/apk/release/app-release.apk` (Signed R8, v2 scheme) | 2,270,197 | `0e009d48b754f4b4acc76e9b2222ff78fb998d0a17a379026ad9f960c9bb47d4` |
+| Windows Installer | `installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe` (Inno Setup 6.7.3) | 6,518,877 | `7124b513a594a6d91a7defc502232c144bfb89fe654e20b2bc4f265eb1ff508e` |
+| Windows Portable App | `apps/windows/dist/onedir/ClipboardQuickSend.exe` (+ 5 DLLs, OpenSSL `3.6.5`) | 26,558,477 | `d9faf3f475fb7f48cebe0d4305b21440be5626793fc1b909eb91703becc702f5` |
 
-*(Rebuilt after applying the final **08 — Dot Matrix** branding via `branding/logo.svg` + `scripts/sync-branding.py` with transparent background for Windows `app.ico` / installer; application logic is identical to the post-R5 verified snapshot — Clean-PATH Windows smoke test `clean exit=0`, Inno Setup `9.157 s`, Android `:app:assembleRelease` + `:app:lintVitalRelease` + `apksigner` v2 verified.)*
+*(Rebuilt after applying the final **08 — Dot Matrix** branding — white frame dots `#FFFFFF` + Signal Teal arrow `#0D9488`, transparent background on Windows `app.ico` / installer wizard and Deep Slate `#14212B` tile on Android; application logic is identical to the post-R5 verified snapshot — Clean-PATH Windows smoke test `clean exit=0`, Inno Setup `27.453 s`, Android `:app:assembleRelease` + `:app:lintVitalRelease` + `apksigner` v2 verified.)*
 
 ## 2. Summary of Hardening & Verification (`R4-A01`–`R4-A09`, `R5-A01`–`R5-A04`)
 - **Role-Aware Incoming FSM & Writer-Flush Delivery Sync (`R4-A01`, `R5-A01`):** `TransferController.kt` rejects sender-forged receiver states on `WINDOWS_TO_ANDROID`, and `awaitFutureCancellably` invokes `markFinalPayloadSent` synchronously inside `writeFuture.whenComplete` (and `ClipHttpClient.onRequestFlushed` after `sink.flush()`) before coroutine continuation resumes.

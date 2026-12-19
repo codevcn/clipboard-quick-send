@@ -8,10 +8,9 @@
 
 | Tên màu | HEX | Vai trò |
 |---|---|---|
-| Deep Slate | `#14212B` | Khung clipboard, nét chính |
-| Signal Teal | `#0D9488` | Mũi tên launch, màu nhấn chính UI |
-| Mint Highlight | `#2DD4BF` | Mũi tên trên nền tối (Dark Tray) |
-| Ice Surface | `#F8FAFC` | Nền tile icon (Android adaptive background & Windows app tile) |
+| Pure White | `#FFFFFF` | Các chấm khung clipboard (phiên bản gốc trên nền trong suốt) |
+| Signal Teal | `#0D9488` | Các chấm mũi tên gửi nhanh, màu nhấn chính UI |
+| Deep Slate | `#14212B` | Nền tile icon Android/badge & khay hệ thống nền sáng (`tray-light.ico`) |
 
 ## Cách thay logo mới sau này
 

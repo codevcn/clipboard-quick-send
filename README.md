@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="./branding/logo.svg" alt="Clipboard Quick Send logo" width="120" height="120" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./branding/logo.svg" />
+    <img src="./branding/dist/logo-app-tile.svg" alt="Clipboard Quick Send logo" width="120" height="120" />
+  </picture>
 </p>
 
 <h1 align="center">Clipboard Quick Send</h1>
