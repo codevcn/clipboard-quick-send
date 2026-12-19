@@ -23,6 +23,7 @@ constexpr int kIdBtnPair = 5003;
 constexpr int kIdBtnSettings = 5004;
 constexpr int kIdEditInput = 5005;
 constexpr int kIdBtnClearInput = 5006;
+constexpr int kIdBtnExit = 5007;
 constexpr int kHotkeyShowApp = 1;
 constexpr UINT_PTR kInputSubclassId = 101;
 
@@ -326,9 +327,16 @@ void MainWindow::create_controls() {
     btn_settings_ = CreateWindowW(
         L"BUTTON", L"Cài đặt && Thiết bị tin cậy",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-        dpi_scale(hwnd_, 324), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 32),
+        dpi_scale(hwnd_, 236), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 32),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnSettings)), hinst_, nullptr);
     SendMessageW(btn_settings_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
+
+    btn_exit_ = CreateWindowW(
+        L"BUTTON", L"Thoát",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+        dpi_scale(hwnd_, 450), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 80), dpi_scale(hwnd_, 32),
+        hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnExit)), hinst_, nullptr);
+    SendMessageW(btn_exit_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 }
 
 void MainWindow::update_input_hint_state() {
@@ -675,6 +683,9 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
                 case kIdBtnSettings:
                 case kTrayCmdOpenSettings:
                     open_settings();
+                    return 0;
+                case kIdBtnExit:
+                    PostMessageW(hwnd_, WM_CLOSE, 0, 0);
                     return 0;
                 case kTrayCmdShowMain:
                     show_and_focus();

@@ -72,6 +72,7 @@ private:
     HWND lbl_transfer_meta_ = nullptr;
     HWND btn_pair_ = nullptr;
     HWND btn_settings_ = nullptr;
+    HWND btn_exit_ = nullptr;
 
     bool allow_real_close_ = false;
     bool chooser_open_ = false;

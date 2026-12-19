@@ -66,27 +66,27 @@ LRESULT CALLBACK about_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             st->body_font = create_ui_font(hwnd, 9, FW_NORMAL);
             st->logo_icon = static_cast<HICON>(LoadImageW(
                 st->hinst, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON,
-                dpi_scale(hwnd, 44), dpi_scale(hwnd, 44), LR_DEFAULTCOLOR));
+                dpi_scale(hwnd, 40), dpi_scale(hwnd, 40), LR_DEFAULTCOLOR));
 
             HWND lbl_name = CreateWindowW(
                 L"STATIC", L"Clipboard Quick Send",
-                WS_CHILD | WS_VISIBLE,
-                dpi_scale(hwnd, 78), dpi_scale(hwnd, 18), dpi_scale(hwnd, 360), dpi_scale(hwnd, 26),
+                WS_CHILD | WS_VISIBLE | SS_NOPREFIX,
+                dpi_scale(hwnd, 86), dpi_scale(hwnd, 18), dpi_scale(hwnd, 360), dpi_scale(hwnd, 26),
                 hwnd, nullptr, nullptr, nullptr);
             SendMessageW(lbl_name, WM_SETFONT, reinterpret_cast<WPARAM>(st->title_font), TRUE);
 
             const std::wstring ver_text = to_wide("Phiên bản " + std::string(CLIPQS_VERSION_STR) + " (Windows x64)");
             st->lbl_version = CreateWindowW(
                 L"STATIC", ver_text.c_str(),
-                WS_CHILD | WS_VISIBLE,
-                dpi_scale(hwnd, 78), dpi_scale(hwnd, 45), dpi_scale(hwnd, 360), dpi_scale(hwnd, 20),
+                WS_CHILD | WS_VISIBLE | SS_NOPREFIX,
+                dpi_scale(hwnd, 86), dpi_scale(hwnd, 45), dpi_scale(hwnd, 360), dpi_scale(hwnd, 20),
                 hwnd, nullptr, nullptr, nullptr);
             SendMessageW(st->lbl_version, WM_SETFONT, reinterpret_cast<WPARAM>(st->ver_font), TRUE);
 
             HWND lbl_desc = CreateWindowW(
                 L"STATIC",
                 L"Cầu nối truyền nhanh văn bản & ảnh giữa Windows và Android qua mạng nội bộ (LAN). Mã hóa TLS, chỉ hoạt động khi bạn bấm nút — không theo dõi clipboard nền, không qua cloud và không lưu lịch sử.",
-                WS_CHILD | WS_VISIBLE,
+                WS_CHILD | WS_VISIBLE | SS_NOPREFIX,
                 dpi_scale(hwnd, 22), dpi_scale(hwnd, 82), dpi_scale(hwnd, 424), dpi_scale(hwnd, 66),
                 hwnd, nullptr, nullptr, nullptr);
             SendMessageW(lbl_desc, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
@@ -101,7 +101,7 @@ LRESULT CALLBACK about_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 "Mã nguồn: https://github.com/codevcn/clipboard-quick-send";
             HWND lbl_tech = CreateWindowW(
                 L"STATIC", to_wide(tech).c_str(),
-                WS_CHILD | WS_VISIBLE,
+                WS_CHILD | WS_VISIBLE | SS_NOPREFIX,
                 dpi_scale(hwnd, 22), dpi_scale(hwnd, 158), dpi_scale(hwnd, 424), dpi_scale(hwnd, 78),
                 hwnd, nullptr, nullptr, nullptr);
             SendMessageW(lbl_tech, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
@@ -131,25 +131,42 @@ LRESULT CALLBACK about_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_PAINT: {
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwnd, &ps);
+            const int bx = dpi_scale(hwnd, 22);
+            const int by = dpi_scale(hwnd, 14);
+            const int bs = dpi_scale(hwnd, 52);
+            const int br = dpi_scale(hwnd, 12);
+            HBRUSH badge_br = CreateSolidBrush(kColorSlateDark);
+            HPEN badge_pen = CreatePen(PS_SOLID, 1, kColorSlateDark);
+            HGDIOBJ old_br = SelectObject(hdc, badge_br);
+            HGDIOBJ old_pen = SelectObject(hdc, badge_pen);
+            RoundRect(hdc, bx, by, bx + bs, by + bs, br, br);
+            SelectObject(hdc, old_br);
+            SelectObject(hdc, old_pen);
+            DeleteObject(badge_pen);
+            DeleteObject(badge_br);
             if (st && st->logo_icon) {
+                const int icon_sz = dpi_scale(hwnd, 40);
                 DrawIconEx(
                     hdc,
-                    dpi_scale(hwnd, 22), dpi_scale(hwnd, 18),
+                    bx + (bs - icon_sz) / 2,
+                    by + (bs - icon_sz) / 2,
                     st->logo_icon,
-                    dpi_scale(hwnd, 44), dpi_scale(hwnd, 44),
+                    icon_sz, icon_sz,
                     0, nullptr, DI_NORMAL);
             }
             EndPaint(hwnd, &ps);
             return 0;
         }
-        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORSTATIC: {
+            HDC hdc = reinterpret_cast<HDC>(wp);
+            SetBkMode(hdc, TRANSPARENT);
             if (st && reinterpret_cast<HWND>(lp) == st->lbl_version) {
-                HDC hdc = reinterpret_cast<HDC>(wp);
-                SetBkMode(hdc, TRANSPARENT);
                 SetTextColor(hdc, kColorTeal);
-                return reinterpret_cast<LRESULT>(GetSysColorBrush(COLOR_WINDOW));
+            } else {
+                SetTextColor(hdc, kColorSlateDark);
             }
-            break;
+            return reinterpret_cast<LRESULT>(GetSysColorBrush(COLOR_WINDOW));
+        }
         case WM_COMMAND:
             if (LOWORD(wp) == kIdAboutBtnGithub) {
                 ShellExecuteW(
