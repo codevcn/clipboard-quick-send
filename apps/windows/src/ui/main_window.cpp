@@ -59,6 +59,14 @@ LRESULT CALLBACK input_edit_subclass_proc(
     } else if (msg == WM_CHAR && (wp == L'\r' || wp == L'\n') && suppress_return_char) {
         suppress_return_char = false;
         return 0;
+    } else if (msg == WM_SETTEXT) {
+        const LRESULT r = DefSubclassProc(hwnd, msg, wp, lp);
+        PostMessageW(
+            GetParent(hwnd),
+            WM_COMMAND,
+            MAKEWPARAM(kIdEditInput, EN_CHANGE),
+            reinterpret_cast<LPARAM>(hwnd));
+        return r;
     } else if (msg == WM_NCDESTROY) {
         RemoveWindowSubclass(hwnd, input_edit_subclass_proc, subclass_id);
     }
@@ -651,7 +659,9 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
                     return 0;
                 case kIdBtnClearInput:
                     if (edit_input_) {
-                        SetWindowTextW(edit_input_, L"");
+                        SendMessageW(edit_input_, EM_SETSEL, 0, -1);
+                        SendMessageW(edit_input_, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(L""));
+                        update_input_hint_state();
                         SetFocus(edit_input_);
                     }
                     return 0;
