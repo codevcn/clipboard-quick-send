@@ -37,7 +37,9 @@ private:
     void paint_owner_button(const DRAWITEMSTRUCT* dis);
     void open_pairing();
     void open_settings();
-    void apply_global_hotkey(bool enabled);
+    void apply_global_hotkey(bool enabled, UINT modifiers, UINT vk);
+    void update_input_hint_state();
+    void trigger_send_from_input();
 
     HINSTANCE hinst_ = nullptr;
     AppController& controller_;
@@ -50,6 +52,7 @@ private:
     HFONT font_card_title_ = nullptr;
     HFONT font_body_ = nullptr;
     HFONT font_btn_primary_ = nullptr;
+    HFONT font_hint_bold_ = nullptr;
     HBRUSH brush_bg_ = nullptr;
     HBRUSH brush_card_ = nullptr;
     HICON header_icon_ = nullptr;
@@ -58,6 +61,10 @@ private:
     HWND lbl_server_meta_ = nullptr;
     HWND lbl_peer_status_ = nullptr;
     HWND lbl_peer_detail_ = nullptr;
+    HWND lbl_input_title_ = nullptr;
+    HWND edit_input_ = nullptr;
+    HWND btn_clear_input_ = nullptr;
+    HWND lbl_input_hint_ = nullptr;
     HWND btn_send_ = nullptr;
     HWND btn_cancel_ = nullptr;
     HWND progress_bar_ = nullptr;
@@ -70,6 +77,7 @@ private:
     bool chooser_open_ = false;
     bool hotkey_registered_ = false;
     bool hotkey_conflict_ = false;
+    bool input_has_text_ = false;
 };
 
 }  // namespace clipqs::ui

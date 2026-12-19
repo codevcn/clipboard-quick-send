@@ -1,4 +1,4 @@
-Clipboard Quick Send v1.1.0 — Full Third-Party Software Notices & Verbatim Licenses
+Clipboard Quick Send v1.2.0 — Full Third-Party Software Notices & Verbatim Licenses
 ======================================================================================
 
 1. OpenSSL 3.6.5 (Apache License 2.0)

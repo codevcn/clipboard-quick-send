@@ -49,7 +49,7 @@ public:
         return trust_store_.get_identity();
     }
 
-    // Generates fresh 120s pairing QR JSON payload + refreshes mDNS advertisement if needed.
+    // Generates fresh 300s (5 min) pairing QR JSON payload + refreshes mDNS advertisement if needed.
     std::string start_new_pairing_session_json(
         std::string& out_pairing_token,
         std::int64_t& out_expires_at_ms,
@@ -63,8 +63,8 @@ public:
     clipqs::security::AppSettings get_settings() const;
     bool apply_settings(const clipqs::security::AppSettings& settings, std::string& out_error);
 
-    // Trigger Windows -> Android transfer asynchronously from UI button.
-    void trigger_send_from_windows();
+    // Trigger Windows -> Android transfer asynchronously from UI button (copies direct_text first if non-empty).
+    void trigger_send_from_windows(std::string direct_text = {});
     void cancel_active_transfer();
 
     // Adopts owned UI background workers (e.g. chooser Apply/preview on nonblocking teardown) for cleanup on shutdown.

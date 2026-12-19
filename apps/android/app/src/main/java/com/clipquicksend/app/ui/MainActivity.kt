@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -402,20 +403,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateInputHintStyle(hasText: Boolean) {
+        binding.btnClearText.visibility = if (hasText) View.VISIBLE else View.GONE
+        if (hasText) {
+            binding.tvInputHintRule.text =
+                "Bấm gửi sẽ tự động copy văn bản ở trên vào Clipboard rồi gửi đến máy tính"
+            binding.tvInputHintRule.setTypeface(null, Typeface.BOLD)
+            binding.tvInputHintRule.setTextColor(ContextCompat.getColor(this, R.color.cqs_teal))
+        } else {
+            binding.tvInputHintRule.text =
+                "Bạn chưa nhập văn bản vào ô nhập ở trên — bấm gửi sẽ dùng dữ liệu từ clipboard hiện tại"
+            binding.tvInputHintRule.setTypeface(null, Typeface.NORMAL)
+            binding.tvInputHintRule.setTextColor(ContextCompat.getColor(this, R.color.cqs_text_secondary))
+        }
+    }
+
     private fun setupInputControls() {
         binding.etQuickText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                val hasText = !s.isNullOrEmpty()
-                binding.btnClearText.visibility = if (hasText) View.VISIBLE else View.GONE
-                binding.tvInputHintRule.text = if (hasText) {
-                    "Bấm gửi sẽ tự động copy chữ ở trên vào Clipboard rồi gửi đến máy tính."
-                } else {
-                    "Bạn chưa nhập văn bản vào ô nhập ở trên — bấm gửi sẽ dùng dữ liệu từ clipboard hiện tại"
-                }
+                updateInputHintStyle(!s.isNullOrEmpty())
             }
         })
+        updateInputHintStyle(!binding.etQuickText.text.isNullOrEmpty())
 
         // Clears ONLY the input TextField; never touches Android system clipboard!
         binding.btnClearText.setOnClickListener {

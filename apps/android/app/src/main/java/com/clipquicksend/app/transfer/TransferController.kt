@@ -324,7 +324,7 @@ class TransferController(context: Context) {
                 }
                 val qr = ProtocolCodec.parseQrPairingPayload(qrRawText)
                 if (qr.expiresAtMs > 0 && System.currentTimeMillis() > qr.expiresAtMs) {
-                    throw ProtocolException("ERR_PAIRING_EXPIRED", "Mã QR đã hết hạn (quá 120 giây). Hãy bấm 'Tạo mã mới' trên máy tính.")
+                    throw ProtocolException("ERR_PAIRING_EXPIRED", "Mã QR đã hết hạn (quá 5 phút / 300 giây). Hãy bấm 'Tạo mã mới' trên máy tính.")
                 }
                 val pinSpec = PinSpec(
                     expectedServerHost = qr.serverHost,

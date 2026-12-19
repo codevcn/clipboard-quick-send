@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cwchar>
 #include <string>
 #include <string_view>
 
@@ -90,6 +91,86 @@ inline std::string format_byte_size(std::uint64_t bytes) {
         std::snprintf(buf, sizeof(buf), "%.2f MiB", static_cast<double>(bytes) / (1024.0 * 1024.0));
     }
     return buf;
+}
+
+inline bool is_valid_custom_hotkey(UINT modifiers, UINT vk) {
+    constexpr UINT kAllowedMods = MOD_CONTROL | MOD_ALT | MOD_SHIFT;
+    if ((modifiers & ~kAllowedMods) != 0 || (modifiers & kAllowedMods) == 0) {
+        return false;
+    }
+    if (vk < 0x08 || vk > 0xFE) {
+        return false;
+    }
+    switch (vk) {
+        case VK_SHIFT:
+        case VK_LSHIFT:
+        case VK_RSHIFT:
+        case VK_CONTROL:
+        case VK_LCONTROL:
+        case VK_RCONTROL:
+        case VK_MENU:
+        case VK_LMENU:
+        case VK_RMENU:
+        case VK_LWIN:
+        case VK_RWIN:
+        case VK_CAPITAL:
+        case VK_NUMLOCK:
+        case VK_SCROLL:
+        case VK_ESCAPE:
+        case VK_BACK:
+        case VK_RETURN:
+        case VK_TAB:
+        case VK_PACKET:
+            return false;
+        default:
+            return true;
+    }
+}
+
+inline std::wstring vk_to_display_name(UINT vk) {
+    if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) {
+        return std::wstring(1, static_cast<wchar_t>(vk));
+    }
+    if (vk >= VK_F1 && vk <= VK_F24) {
+        return L"F" + std::to_wstring(vk - VK_F1 + 1);
+    }
+    switch (vk) {
+        case VK_SPACE: return L"Space";
+        case VK_INSERT: return L"Insert";
+        case VK_DELETE: return L"Delete";
+        case VK_HOME: return L"Home";
+        case VK_END: return L"End";
+        case VK_PRIOR: return L"Page Up";
+        case VK_NEXT: return L"Page Down";
+        case VK_LEFT: return L"Left";
+        case VK_RIGHT: return L"Right";
+        case VK_UP: return L"Up";
+        case VK_DOWN: return L"Down";
+        default: break;
+    }
+    const UINT scan = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+    if (scan != 0) {
+        wchar_t buf[64] = {};
+        if (GetKeyNameTextW(static_cast<LONG>(scan << 16), buf, 64) > 0) {
+            return std::wstring(buf);
+        }
+    }
+    wchar_t hex[16] = {};
+    std::swprintf(hex, 16, L"0x%02X", vk);
+    return hex;
+}
+
+inline std::wstring format_hotkey_label(UINT modifiers, UINT vk) {
+    std::wstring out;
+    auto append = [&](const wchar_t* part) {
+        if (!out.empty()) out += L" + ";
+        out += part;
+    };
+    if (modifiers & MOD_CONTROL) append(L"Ctrl");
+    if (modifiers & MOD_ALT) append(L"Alt");
+    if (modifiers & MOD_SHIFT) append(L"Shift");
+    append(vk_to_display_name(vk).c_str());
+    return out;
 }
 
 inline constexpr COLORREF kColorSlateDark = RGB(0x14, 0x21, 0x2B);

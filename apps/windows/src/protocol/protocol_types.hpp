@@ -22,7 +22,7 @@ struct ProtocolLimits {
     std::size_t max_concurrent_transfers = 1U;
     std::size_t streaming_chunk_bytes = 131072U;                    // 128 KiB
     std::uint64_t transfer_expiry_seconds = 120ULL;
-    std::uint64_t pairing_ttl_seconds = 120ULL;
+    std::uint64_t pairing_ttl_seconds = 300ULL;
 };
 
 enum class ItemKind { Text, Image };

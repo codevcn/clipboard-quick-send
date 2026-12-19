@@ -8,9 +8,11 @@
 
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <imm.h>
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 namespace clipqs::ui {
 namespace {
@@ -19,7 +21,49 @@ constexpr int kIdBtnSend = 5001;
 constexpr int kIdBtnCancel = 5002;
 constexpr int kIdBtnPair = 5003;
 constexpr int kIdBtnSettings = 5004;
+constexpr int kIdEditInput = 5005;
+constexpr int kIdBtnClearInput = 5006;
 constexpr int kHotkeyShowApp = 1;
+constexpr UINT_PTR kInputSubclassId = 101;
+
+LRESULT CALLBACK input_edit_subclass_proc(
+    HWND hwnd,
+    UINT msg,
+    WPARAM wp,
+    LPARAM lp,
+    UINT_PTR subclass_id,
+    DWORD_PTR) {
+    static bool suppress_return_char = false;
+    if (msg == WM_KEYDOWN && wp == VK_RETURN) {
+        if ((lp & (1L << 30)) != 0) {
+            return 0;  // Ignore key repeat
+        }
+        bool composing = false;
+        if (HIMC himc = ImmGetContext(hwnd)) {
+            composing = (ImmGetCompositionStringW(himc, GCS_COMPSTR, nullptr, 0) > 0);
+            ImmReleaseContext(hwnd, himc);
+        }
+        if (!composing) {
+            if (GetKeyState(VK_SHIFT) & 0x8000) {
+                SendMessageW(hwnd, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(L"\r\n"));
+                return 0;
+            }
+            suppress_return_char = true;
+            PostMessageW(
+                GetParent(hwnd),
+                WM_COMMAND,
+                MAKEWPARAM(kIdBtnSend, BN_CLICKED),
+                reinterpret_cast<LPARAM>(hwnd));
+            return 0;
+        }
+    } else if (msg == WM_CHAR && (wp == L'\r' || wp == L'\n') && suppress_return_char) {
+        suppress_return_char = false;
+        return 0;
+    } else if (msg == WM_NCDESTROY) {
+        RemoveWindowSubclass(hwnd, input_edit_subclass_proc, subclass_id);
+    }
+    return DefSubclassProc(hwnd, msg, wp, lp);
+}
 
 std::string friendly_transfer_state_vi(const clipqs::transfer::TransferSnapshot& snap) {
     using S = clipqs::protocol::TransferState;
@@ -61,6 +105,7 @@ MainWindow::~MainWindow() {
     if (font_card_title_) DeleteObject(font_card_title_);
     if (font_body_) DeleteObject(font_body_);
     if (font_btn_primary_) DeleteObject(font_btn_primary_);
+    if (font_hint_bold_) DeleteObject(font_hint_bold_);
     if (brush_bg_) DeleteObject(brush_bg_);
     if (brush_card_) DeleteObject(brush_card_);
     if (header_icon_) DestroyIcon(header_icon_);
@@ -82,7 +127,7 @@ bool MainWindow::create(bool start_minimized) {
 
     const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
     const int init_w = 560;
-    const int init_h = 460;
+    const int init_h = 574;
     RECT work = {};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     const int x = work.left + ((work.right - work.left) - init_w) / 2;
@@ -103,7 +148,7 @@ bool MainWindow::create(bool start_minimized) {
     }
 
     const int scaled_w = dpi_scale(hwnd_, 560);
-    const int scaled_h = dpi_scale(hwnd_, 450);
+    const int scaled_h = dpi_scale(hwnd_, 566);
     SetWindowPos(hwnd_, nullptr, x, y, scaled_w, scaled_h, SWP_NOMOVE | SWP_NOZORDER);
 
     // Optional Windows 11 dark titlebar harmony for the Slate header strip
@@ -121,7 +166,10 @@ bool MainWindow::create(bool start_minimized) {
     }
 
     tray_.create(hwnd_, hinst_, WM_APP_TRAY_CALLBACK);
-    apply_global_hotkey(controller_.get_settings().enable_global_hotkey);
+    {
+        const auto cfg = controller_.get_settings();
+        apply_global_hotkey(cfg.enable_global_hotkey, cfg.hotkey_modifiers, cfg.hotkey_vk);
+    }
     update_connection_ui();
 
     if (!start_minimized) {
@@ -163,6 +211,7 @@ void MainWindow::create_controls() {
     font_card_title_ = create_ui_font(hwnd_, 10, FW_SEMIBOLD);
     font_body_ = create_ui_font(hwnd_, 9, FW_NORMAL);
     font_btn_primary_ = create_ui_font(hwnd_, 10, FW_SEMIBOLD);
+    font_hint_bold_ = create_ui_font(hwnd_, 8, FW_BOLD);
     brush_bg_ = CreateSolidBrush(kColorBgLight);
     brush_card_ = CreateSolidBrush(kColorCardBg);
     header_icon_ = static_cast<HICON>(LoadImageW(
@@ -201,24 +250,53 @@ void MainWindow::create_controls() {
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnPair)), hinst_, nullptr);
     SendMessageW(btn_pair_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 
-    // Card 2: Primary Action + Live Progress
+    // Card 2: Optional TextField + Clear X + Primary Action + Hint + Progress
+    lbl_input_title_ = CreateWindowW(
+        L"STATIC", L"Nội dung cần gửi (tuỳ chọn) — Enter để gửi, Shift+Enter xuống dòng:",
+        WS_CHILD | WS_VISIBLE,
+        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 182), dpi_scale(hwnd_, 478), dpi_scale(hwnd_, 20),
+        hwnd_, nullptr, hinst_, nullptr);
+    SendMessageW(lbl_input_title_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
+
+    edit_input_ = CreateWindowExW(
+        WS_EX_CLIENTEDGE, L"EDIT", L"",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL,
+        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 440), dpi_scale(hwnd_, 74),
+        hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdEditInput)), hinst_, nullptr);
+    SendMessageW(edit_input_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
+    SetWindowSubclass(edit_input_, input_edit_subclass_proc, kInputSubclassId, 0);
+
+    btn_clear_input_ = CreateWindowW(
+        L"BUTTON", L"X",
+        WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON,
+        dpi_scale(hwnd_, 482), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 32), dpi_scale(hwnd_, 32),
+        hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnClearInput)), hinst_, nullptr);
+    SendMessageW(btn_clear_input_, WM_SETFONT, reinterpret_cast<WPARAM>(font_card_title_), TRUE);
+
     btn_send_ = CreateWindowW(
         L"BUTTON", L"Gửi clipboard đến điện thoại",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
-        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 184), dpi_scale(hwnd_, 380), dpi_scale(hwnd_, 42),
+        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 292), dpi_scale(hwnd_, 380), dpi_scale(hwnd_, 42),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnSend)), hinst_, nullptr);
 
     btn_cancel_ = CreateWindowW(
         L"BUTTON", L"Hủy",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON | WS_DISABLED,
-        dpi_scale(hwnd_, 426), dpi_scale(hwnd_, 184), dpi_scale(hwnd_, 88), dpi_scale(hwnd_, 42),
+        dpi_scale(hwnd_, 426), dpi_scale(hwnd_, 292), dpi_scale(hwnd_, 88), dpi_scale(hwnd_, 42),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnCancel)), hinst_, nullptr);
     SendMessageW(btn_cancel_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
+
+    lbl_input_hint_ = CreateWindowW(
+        L"STATIC", L"",
+        WS_CHILD | WS_VISIBLE,
+        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 340), dpi_scale(hwnd_, 478), dpi_scale(hwnd_, 20),
+        hwnd_, nullptr, hinst_, nullptr);
+    update_input_hint_state();
 
     progress_bar_ = CreateWindowExW(
         0, PROGRESS_CLASSW, nullptr,
         WS_CHILD | WS_VISIBLE | PBS_SMOOTH,
-        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 238), dpi_scale(hwnd_, 478), dpi_scale(hwnd_, 14),
+        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 364), dpi_scale(hwnd_, 478), dpi_scale(hwnd_, 12),
         hwnd_, nullptr, hinst_, nullptr);
     SendMessageW(progress_bar_, PBM_SETRANGE, 0, MAKELPARAM(0, 100));
 
@@ -226,23 +304,61 @@ void MainWindow::create_controls() {
     lbl_transfer_state_ = CreateWindowW(
         L"STATIC", L"Sẵn sàng truyền clipboard theo thao tác của bạn.",
         WS_CHILD | WS_VISIBLE,
-        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 282), dpi_scale(hwnd_, 478), dpi_scale(hwnd_, 22),
+        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 406), dpi_scale(hwnd_, 478), dpi_scale(hwnd_, 22),
         hwnd_, nullptr, hinst_, nullptr);
     SendMessageW(lbl_transfer_state_, WM_SETFONT, reinterpret_cast<WPARAM>(font_card_title_), TRUE);
 
     lbl_transfer_meta_ = CreateWindowW(
         L"STATIC", L"Không theo dõi clipboard nền • Không lưu lịch sử clipboard",
         WS_CHILD | WS_VISIBLE,
-        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 310), dpi_scale(hwnd_, 478), dpi_scale(hwnd_, 36),
+        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 432), dpi_scale(hwnd_, 478), dpi_scale(hwnd_, 36),
         hwnd_, nullptr, hinst_, nullptr);
     SendMessageW(lbl_transfer_meta_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 
     btn_settings_ = CreateWindowW(
         L"BUTTON", L"Cài đặt && Thiết bị tin cậy",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-        dpi_scale(hwnd_, 324), dpi_scale(hwnd_, 364), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 32),
+        dpi_scale(hwnd_, 324), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 32),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnSettings)), hinst_, nullptr);
     SendMessageW(btn_settings_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
+}
+
+void MainWindow::update_input_hint_state() {
+    if (!edit_input_ || !lbl_input_hint_) return;
+    const int len = GetWindowTextLengthW(edit_input_);
+    input_has_text_ = (len > 0);
+    if (btn_clear_input_) {
+        ShowWindow(btn_clear_input_, input_has_text_ ? SW_SHOW : SW_HIDE);
+    }
+    if (input_has_text_) {
+        SetWindowTextW(
+            lbl_input_hint_,
+            L"Bấm gửi sẽ tự động copy văn bản ở trên vào Clipboard rồi gửi đến điện thoại");
+        SendMessageW(lbl_input_hint_, WM_SETFONT, reinterpret_cast<WPARAM>(font_hint_bold_), TRUE);
+    } else {
+        SetWindowTextW(
+            lbl_input_hint_,
+            L"Bạn chưa nhập văn bản vào ô nhập ở trên — bấm gửi sẽ dùng clipboard hiện tại");
+        SendMessageW(lbl_input_hint_, WM_SETFONT, reinterpret_cast<WPARAM>(font_sub_), TRUE);
+    }
+    InvalidateRect(lbl_input_hint_, nullptr, TRUE);
+}
+
+void MainWindow::trigger_send_from_input() {
+    if (!btn_send_ || !IsWindowEnabled(btn_send_)) {
+        return;
+    }
+    std::string utf8;
+    if (edit_input_) {
+        const int len = GetWindowTextLengthW(edit_input_);
+        if (len > 0) {
+            std::wstring wide(static_cast<std::size_t>(len) + 1, L'\0');
+            const int copied = GetWindowTextW(edit_input_, wide.data(), len + 1);
+            wide.resize(copied > 0 ? static_cast<std::size_t>(copied) : 0);
+            utf8 = to_utf8(wide);
+        }
+    }
+    controller_.trigger_send_from_windows(std::move(utf8));
 }
 
 void MainWindow::update_connection_ui() {
@@ -378,8 +494,8 @@ void MainWindow::paint_background(HDC hdc) {
         FrameRect(hdc, &card, border_br);
     };
     draw_card(92, 162);
-    draw_card(172, 262);
-    draw_card(272, 354);
+    draw_card(172, 386);
+    draw_card(396, 476);
     DeleteObject(border_br);
 }
 
@@ -431,7 +547,7 @@ void MainWindow::open_pairing() {
     update_connection_ui();
 }
 
-void MainWindow::apply_global_hotkey(bool enabled) {
+void MainWindow::apply_global_hotkey(bool enabled, UINT modifiers, UINT vk) {
     if (hwnd_ && hotkey_registered_) {
         UnregisterHotKey(hwnd_, kHotkeyShowApp);
         hotkey_registered_ = false;
@@ -440,7 +556,11 @@ void MainWindow::apply_global_hotkey(bool enabled) {
     if (!enabled || !hwnd_) {
         return;
     }
-    if (RegisterHotKey(hwnd_, kHotkeyShowApp, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, '8')) {
+    if (!is_valid_custom_hotkey(modifiers, vk)) {
+        modifiers = MOD_CONTROL | MOD_ALT;
+        vk = '8';
+    }
+    if (RegisterHotKey(hwnd_, kHotkeyShowApp, modifiers | MOD_NOREPEAT, vk)) {
         hotkey_registered_ = true;
     } else {
         hotkey_conflict_ = true;
@@ -449,13 +569,22 @@ void MainWindow::apply_global_hotkey(bool enabled) {
 
 void MainWindow::open_settings() {
     show_and_focus();
+    // Temporarily release active hotkey so pressing it while recording a new one won't interrupt.
+    if (hwnd_ && hotkey_registered_) {
+        UnregisterHotKey(hwnd_, kHotkeyShowApp);
+        hotkey_registered_ = false;
+    }
     const bool saved = show_settings_dialog(hwnd_, hinst_, controller_, hotkey_conflict_);
-    const bool now_enabled = controller_.get_settings().enable_global_hotkey;
-    apply_global_hotkey(now_enabled);
-    if (saved && now_enabled && hotkey_conflict_) {
+    const auto cfg = controller_.get_settings();
+    apply_global_hotkey(cfg.enable_global_hotkey, cfg.hotkey_modifiers, cfg.hotkey_vk);
+    if (saved && cfg.enable_global_hotkey && hotkey_conflict_) {
+        const std::wstring msg =
+            L"Không thể đăng ký phím tắt " +
+            format_hotkey_label(cfg.hotkey_modifiers, cfg.hotkey_vk) +
+            L" vì đang được Windows hoặc ứng dụng khác sử dụng.\n\nBạn có thể đổi sang tổ hợp khác trong Cài đặt.";
         MessageBoxW(
             hwnd_,
-            L"Không thể đăng ký phím tắt Ctrl+Alt+8 vì đang được ứng dụng khác sử dụng.\n\nBạn có thể tắt tùy chọn này trong Cài đặt.",
+            msg.c_str(),
             L"Xung đột phím tắt — Clipboard Quick Send",
             MB_OK | MB_ICONWARNING);
     }
@@ -494,6 +623,10 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
                 static HBRUSH hdr_br = CreateSolidBrush(kColorSlateDark);
                 return reinterpret_cast<LRESULT>(hdr_br);
             }
+            if (ctrl == lbl_input_hint_) {
+                SetTextColor(hdc, input_has_text_ ? kColorTeal : kColorTextMuted);
+                return reinterpret_cast<LRESULT>(brush_card_);
+            }
             if (ctrl == lbl_peer_detail_ || ctrl == lbl_transfer_meta_) {
                 SetTextColor(hdc, kColorTextMuted);
             } else {
@@ -503,10 +636,24 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_COMMAND: {
             const UINT cmd = LOWORD(wp);
+            const UINT notif = HIWORD(wp);
+            if (cmd == kIdEditInput && notif == EN_CHANGE) {
+                update_input_hint_state();
+                return 0;
+            }
             switch (cmd) {
+                case IDOK:
                 case kIdBtnSend:
+                    trigger_send_from_input();
+                    return 0;
                 case kTrayCmdSendToPhone:
                     controller_.trigger_send_from_windows();
+                    return 0;
+                case kIdBtnClearInput:
+                    if (edit_input_) {
+                        SetWindowTextW(edit_input_, L"");
+                        SetFocus(edit_input_);
+                    }
                     return 0;
                 case kIdBtnCancel:
                     controller_.cancel_active_transfer();

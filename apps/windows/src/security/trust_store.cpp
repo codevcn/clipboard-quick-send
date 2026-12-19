@@ -423,6 +423,13 @@ AppSettings TrustStore::load_settings() const {
         settings.minimize_to_tray = j.value("minimizeToTray", true);
         settings.require_receive_confirmation = j.value("requireReceiveConfirmation", false);
         settings.enable_global_hotkey = j.value("enableGlobalHotkey", true);
+        const std::uint32_t mods = j.value("hotkeyModifiers", static_cast<std::uint32_t>(0x0002U | 0x0001U));
+        const std::uint32_t vk = j.value("hotkeyVk", static_cast<std::uint32_t>('8'));
+        constexpr std::uint32_t kAllowedMods = 0x0001U | 0x0002U | 0x0004U;
+        if ((mods & ~kAllowedMods) == 0 && (mods & kAllowedMods) != 0 && vk >= 0x08U && vk <= 0xFEU) {
+            settings.hotkey_modifiers = mods;
+            settings.hotkey_vk = vk;
+        }
         int port = j.value("configuredPort", static_cast<int>(clipqs::protocol::kDefaultPort));
         if (port >= 1024 && port <= 65535) {
             settings.configured_port = static_cast<std::uint16_t>(port);
@@ -440,6 +447,8 @@ bool TrustStore::save_settings(const AppSettings& settings, std::string& out_err
         {"minimizeToTray", settings.minimize_to_tray},
         {"requireReceiveConfirmation", settings.require_receive_confirmation},
         {"enableGlobalHotkey", settings.enable_global_hotkey},
+        {"hotkeyModifiers", settings.hotkey_modifiers},
+        {"hotkeyVk", settings.hotkey_vk},
         {"configuredPort", settings.configured_port},
         {"autoPortFallback", settings.auto_port_fallback},
     };

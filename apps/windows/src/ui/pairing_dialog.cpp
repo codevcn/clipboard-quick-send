@@ -34,6 +34,7 @@ struct PairingDialogState {
     std::vector<int> qr_modules;
     int qr_size = 0;
     bool open = true;
+    bool expired_cancelled = false;
 };
 
 void regenerate_qr(PairingDialogState* st) {
@@ -48,6 +49,7 @@ void regenerate_qr(PairingDialogState* st) {
 
     st->qr_modules.clear();
     st->qr_size = 0;
+    st->expired_cancelled = false;
     if (!st->qr_json.empty()) {
         const auto qr = qrcodegen::QrCode::encodeText(
             st->qr_json.c_str(), qrcodegen::QrCode::Ecc::LOW);
@@ -95,7 +97,10 @@ void update_countdown(PairingDialogState* st) {
     const std::int64_t rem_ms = st->expires_at_ms - clipqs::security::now_unix_ms();
     if (rem_ms <= 0) {
         SetWindowTextW(st->lbl_countdown, L"Mã QR đã hết hạn — bấm 'Tạo mã mới'");
-        st->controller->cancel_pairing_session();
+        if (!st->expired_cancelled) {
+            st->expired_cancelled = true;
+            st->controller->cancel_pairing_session();
+        }
         return;
     }
     const int secs = static_cast<int>((rem_ms + 999) / 1000);

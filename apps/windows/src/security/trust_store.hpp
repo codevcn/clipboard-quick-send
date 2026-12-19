@@ -45,6 +45,8 @@ struct AppSettings {
     bool minimize_to_tray = true;
     bool require_receive_confirmation = false;
     bool enable_global_hotkey = true;
+    std::uint32_t hotkey_modifiers = 0x0002U | 0x0001U;  // MOD_CONTROL | MOD_ALT
+    std::uint32_t hotkey_vk = '8';
     std::uint16_t configured_port = clipqs::protocol::kDefaultPort;
     bool auto_port_fallback = true;
 };
@@ -114,7 +116,7 @@ public:
     AppSettings load_settings() const;
     bool save_settings(const AppSettings& settings, std::string& out_error) const;
 
-    // Single-use 120s pairing session management.
+    // Single-use 300s (5 min) pairing session management.
     ActivePairingSession begin_pairing(std::uint64_t ttl_seconds = clipqs::protocol::ProtocolLimits{}.pairing_ttl_seconds);
     void cancel_pairing();
     std::optional<ActivePairingSession> current_pairing_snapshot() const;

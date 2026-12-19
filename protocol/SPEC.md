@@ -55,7 +55,7 @@ QR chỉ được tạo khi người dùng chủ động mở màn hình Pairing
 }
 ```
 
-- `pairingToken`: 32 byte ngẫu nhiên từ CSPRNG (`BCryptGenRandom` / `RAND_bytes`), mã hóa Base64url không padding (`43` ký tự), **dùng một lần**, TTL **120 giây**, vô hiệu hóa ngay sau khi sử dụng thành công, bị từ chối hoặc khi đóng cửa sổ Pairing.
+- `pairingToken`: 32 byte ngẫu nhiên từ CSPRNG (`BCryptGenRandom` / `RAND_bytes`), mã hóa Base64url không padding (`43` ký tự), **dùng một lần**, TTL **300 giây (5 phút)**, vô hiệu hóa ngay sau khi sử dụng thành công, bị từ chối hoặc khi đóng cửa sổ Pairing.
 - QR **không** chứa private key của server hoặc `deviceSecret` dài hạn.
 
 ---
@@ -285,7 +285,7 @@ Nhánh kết thúc lỗi / hủy: REJECTED | CANCELLED | EXPIRED | FAILED | INTE
 | `ERR_UNSUPPORTED_VERSION` | Không tương thích `protocolVersion` |
 | `ERR_UNAUTHORIZED` | Thiết bị chưa ghép nối, đã bị revoke, hoặc HMAC auth sai |
 | `ERR_PAIRING_INVALID` | `pairingToken` sai hoặc không có phiên pairing đang mở |
-| `ERR_PAIRING_EXPIRED` | `pairingToken` quá 120s hoặc đã dùng |
+| `ERR_PAIRING_EXPIRED` | `pairingToken` quá 300s (5 phút) hoặc đã dùng |
 | `ERR_TOKEN_INVALID` | `transferToken` sai, hết hạn, sai device/transfer/item/method |
 | `ERR_CONCURRENT_TRANSFER` | Đang có 1 transfer khác chạy (`maxConcurrentTransfers = 1`) |
 | `ERR_PAYLOAD_TOO_LARGE` | Vượt giới hạn byte/items/control frame |

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/release-v1.1.0-0D9488" alt="Release v1.1.0" /></a>
+  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/release-v1.2.0-0D9488" alt="Release v1.2.0" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Android%208--16-14212B" alt="Platforms" />
   <img src="https://img.shields.io/badge/protocol-WSS%20%2B%20HTTPS%20(v1--draft)-0D9488" alt="Protocol v1-draft" />
   <img src="https://img.shields.io/badge/privacy-No%20Cloud%20%7C%20No%20History-14212B" alt="Privacy" />
@@ -28,11 +28,11 @@
   - Ảnh tĩnh `PNG`, `JPEG`, `WebP` (kiểm tra dung lượng, kích thước và `SHA-256` trước khi ghi vào clipboard).
 - **Bảo mật nội bộ đơn cổng TLS (`48721`):**
   - Điều khiển bằng `WSS /v1/ws` và truyền tệp/ảnh theo luồng `128 KiB` bằng `HTTPS` trên cùng một cổng TLS 1.2+ (ưu tiên TLS 1.3).
-  - Ghép nối lần đầu bằng mã **QR offline** (token CSPRNG 256-bit dùng 1 lần, hạn `120s`) kèm ghim đầy đủ `certSha256` / `SPKI` và tên host `SAN`.
+  - Ghép nối lần đầu bằng mã **QR offline** (token CSPRNG 256-bit dùng 1 lần, hạn `300s` / 5 phút) kèm ghim đầy đủ `certSha256` / `SPKI` và tên host `SAN`.
   - Lưu khóa an toàn bằng **Windows DPAPI** (`CurrentUser`) và **Android Keystore** (`AES-256-GCM`).
 - **Giao diện tối giản cho người dùng cuối:**
   - **Android:** Ô nhập chữ nhanh (không tự focus khi mở app, chạm ngoài để ẩn bàn phím, nút `X` chỉ xóa ô nhập), nút **"Chọn ảnh từ thư viện"** (Android Photo Picker gửi ngay), nhận chia sẻ từ **Share Sheet** (`image/*` & `text/plain`, kèm Direct Share shortcut tự gửi khi kết nối), nút **"Kết nối lại"**, thanh nút **"Gửi đến máy tính"** cố định ở đáy (tự đổi trạng thái khi chưa kết nối), **preview ảnh vừa nhận** kèm **Lightbox pinch-to-zoom** & nút lưu ảnh gốc về máy (`Pictures/ClipboardQuickSend`), và hộp thoại **Giới thiệu ứng dụng**.
-  - **Windows:** Một tiến trình gọn nhẹ có biểu tượng khay hệ thống (System Tray), phím tắt toàn cục **`Ctrl+Alt+8`** để mở nhanh (mặc định bật, tắt được trong Cài đặt), tùy chọn ẩn xuống khay khi bấm `[X]`, khởi động cùng Windows, hộp thoại chọn mục khi nhận nhiều mục, icon gửi đồng bộ (`lucide:send-horizontal`) và hộp thoại **Giới thiệu ứng dụng**.
+  - **Windows:** Một tiến trình gọn nhẹ có ô nhập văn bản nhanh (có nút `X`, `Enter` để gửi / `Shift+Enter` xuống dòng, để trống gửi clipboard hiện tại), biểu tượng khay hệ thống (System Tray), phím tắt toàn cục tùy chỉnh (`Ctrl`/`Alt`/`Shift` + phím, mặc định `Ctrl+Alt+8`), tùy chọn ẩn xuống khay khi bấm `[X]`, khởi động cùng Windows, hộp thoại chọn mục khi nhận nhiều mục, icon gửi đồng bộ (`lucide:send-horizontal`) và hộp thoại **Giới thiệu ứng dụng**.
 - **Tự tìm thấy nhau trong mạng LAN:** Windows quảng bá DNS-SD và Android dò qua `NsdManager`, hỗ trợ nhập IP/cổng thủ công làm phương án dự phòng mà không bỏ qua kiểm tra TLS pinning.
 - **Branding đơn nguồn:** Một tệp [branding/logo.svg](./branding/logo.svg) duy nhất (*08 — Dot Matrix*) tự động sinh bộ icon cho Android, Windows App/Tray và trình cài đặt Inno Setup.
 
@@ -44,8 +44,8 @@
 
 ## Bắt đầu nhanh (Dành cho người dùng)
 
-1. **Tải bản cài đặt** tại trang [Releases v1.1.0](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.1.0):
-   - Windows (`x64`): `ClipboardQuickSend-Setup-1.1.0-win64.exe`
+1. **Tải bản cài đặt** tại trang [Releases v1.2.0](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.2.0):
+   - Windows (`x64`): `ClipboardQuickSend-Setup-1.2.0-win64.exe`
    - Android (`API 26–36`): `app-release.apk`
 2. **Cài đặt trên Windows:** Nháy chuột phải vào file Setup → **Run as administrator** (để tự thêm quy tắc tường lửa `Clipboard Quick Send (LAN TLS)` cho mạng Private/Domain LocalSubnet).
 3. **Cài đặt trên Android:** Mở `app-release.apk` và cài đặt.
@@ -105,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File scripts/package-windows-onedir.ps1
 ```
 Đầu ra:
 - Portable `onedir`: `apps/windows/dist/onedir/ClipboardQuickSend.exe` (kèm 5 DLL OpenSSL/MinGW và `THIRD_PARTY_LICENSES.txt`)
-- Bộ cài: `installer/dist/ClipboardQuickSend-Setup-1.1.0-win64.exe`
+- Bộ cài: `installer/dist/ClipboardQuickSend-Setup-1.2.0-win64.exe`
 
 *(Điều chỉnh đường dẫn `MSYS2` và `CMake` theo máy của bạn.)*
 

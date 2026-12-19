@@ -221,6 +221,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app_main.cpp")
         comctl32
         dwmapi
         uxtheme
+        imm32
     )
     if(MSVC)
         target_compile_options(ClipboardQuickSend PRIVATE /W4 /utf-8)

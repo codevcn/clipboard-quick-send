@@ -5,6 +5,7 @@
 #include "resource.h"
 #include "ui/win_ui_helpers.hpp"
 
+#include <commctrl.h>
 #include <shellapi.h>
 
 #include <algorithm>
@@ -24,6 +25,10 @@ constexpr int kIdBtnSave = 3006;
 constexpr int kIdBtnCancel = 3007;
 constexpr int kIdChkGlobalHotkey = 3008;
 constexpr int kIdBtnAbout = 3009;
+constexpr int kIdEditHotkey = 3010;
+constexpr int kIdBtnRecordHotkey = 3011;
+constexpr int kIdBtnResetHotkey = 3012;
+constexpr UINT_PTR kHotkeySubclassId = 201;
 
 constexpr int kIdAboutBtnGithub = 3101;
 constexpr int kIdAboutBtnLicenses = 3102;
@@ -240,16 +245,80 @@ struct SettingsDialogState {
     HWND lbl_min_tray_note = nullptr;
     HWND chk_confirm_recv = nullptr;
     HWND chk_global_hotkey = nullptr;
+    HWND edit_hotkey = nullptr;
+    HWND btn_record_hotkey = nullptr;
+    HWND btn_reset_hotkey = nullptr;
     HWND lbl_hotkey_note = nullptr;
     HWND list_devices = nullptr;
     HFONT title_font = nullptr;
     HFONT body_font = nullptr;
     HFONT note_font = nullptr;
+    UINT pending_hotkey_mods = MOD_CONTROL | MOD_ALT;
+    UINT pending_hotkey_vk = '8';
+    bool capturing_hotkey = false;
     bool hotkey_conflict = false;
     std::vector<clipqs::security::TrustedDevice> devices;
     bool open = true;
     bool saved = false;
 };
+
+void refresh_hotkey_display(SettingsDialogState* st) {
+    if (!st || !st->edit_hotkey || !st->btn_record_hotkey) return;
+    if (st->capturing_hotkey) {
+        SetWindowTextW(st->edit_hotkey, L"Nhấn tổ hợp phím…");
+        SetWindowTextW(st->btn_record_hotkey, L"Hủy (Esc)");
+    } else {
+        SetWindowTextW(st->edit_hotkey, format_hotkey_label(st->pending_hotkey_mods, st->pending_hotkey_vk).c_str());
+        SetWindowTextW(st->btn_record_hotkey, L"Đổi phím tắt");
+    }
+}
+
+LRESULT CALLBACK hotkey_edit_subclass_proc(
+    HWND hwnd,
+    UINT msg,
+    WPARAM wp,
+    LPARAM lp,
+    UINT_PTR subclass_id,
+    DWORD_PTR ref_data) {
+    auto* st = reinterpret_cast<SettingsDialogState*>(ref_data);
+    if (st && st->capturing_hotkey) {
+        if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) {
+            if (wp == VK_ESCAPE) {
+                st->capturing_hotkey = false;
+                refresh_hotkey_display(st);
+                return 0;
+            }
+            // Ignore standalone modifier key presses while waiting for the main key.
+            if (wp == VK_CONTROL || wp == VK_LCONTROL || wp == VK_RCONTROL ||
+                wp == VK_MENU || wp == VK_LMENU || wp == VK_RMENU ||
+                wp == VK_SHIFT || wp == VK_LSHIFT || wp == VK_RSHIFT ||
+                wp == VK_LWIN || wp == VK_RWIN) {
+                return 0;
+            }
+            UINT mods = 0;
+            if (GetKeyState(VK_CONTROL) & 0x8000) mods |= MOD_CONTROL;
+            if (GetKeyState(VK_MENU) & 0x8000) mods |= MOD_ALT;
+            if (GetKeyState(VK_SHIFT) & 0x8000) mods |= MOD_SHIFT;
+            const UINT vk = static_cast<UINT>(wp);
+            if (!is_valid_custom_hotkey(mods, vk)) {
+                SetWindowTextW(st->edit_hotkey, L"Cần Ctrl/Alt/Shift + phím");
+                return 0;
+            }
+            st->pending_hotkey_mods = mods;
+            st->pending_hotkey_vk = vk;
+            st->capturing_hotkey = false;
+            refresh_hotkey_display(st);
+            return 0;
+        }
+        if (msg == WM_CHAR || msg == WM_SYSCHAR || msg == WM_SYSKEYUP) {
+            return 0;
+        }
+    }
+    if (msg == WM_NCDESTROY) {
+        RemoveWindowSubclass(hwnd, hotkey_edit_subclass_proc, subclass_id);
+    }
+    return DefSubclassProc(hwnd, msg, wp, lp);
+}
 
 void refresh_device_list(SettingsDialogState* st) {
     SendMessageW(st->list_devices, LB_RESETCONTENT, 0, 0);
@@ -276,6 +345,8 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             st->note_font = create_ui_font(hwnd, 8, FW_NORMAL);
 
             const auto cfg = st->controller->get_settings();
+            st->pending_hotkey_mods = cfg.hotkey_modifiers;
+            st->pending_hotkey_vk = cfg.hotkey_vk;
 
             HWND lbl_gen = CreateWindowW(
                 L"STATIC", L"Tùy chọn ứng dụng",
@@ -301,33 +372,63 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SendMessageW(st->chk_min_tray, BM_SETCHECK, cfg.minimize_to_tray ? BST_CHECKED : BST_UNCHECKED, 0);
 
             st->lbl_min_tray_note = CreateWindowW(
-                L"STATIC", L"Không theo dõi clipboard; thoát hẳn từ icon khay hệ thống.",
+                L"STATIC", L"Không ngầm theo dõi clipboard, bạn thoát hẳn ứng dụng bằng icon ở khay hệ thống",
                 WS_CHILD | WS_VISIBLE,
-                dpi_scale(hwnd, 40), dpi_scale(hwnd, 95), dpi_scale(hwnd, 448), dpi_scale(hwnd, 18),
+                dpi_scale(hwnd, 40), dpi_scale(hwnd, 95), dpi_scale(hwnd, 448), dpi_scale(hwnd, 32),
                 hwnd, nullptr, nullptr, nullptr);
             SendMessageW(st->lbl_min_tray_note, WM_SETFONT, reinterpret_cast<WPARAM>(st->note_font), TRUE);
 
             st->chk_confirm_recv = CreateWindowW(
                 L"BUTTON", L"Hỏi xác nhận trước khi ghi đè clipboard máy tính",
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
-                dpi_scale(hwnd, 20), dpi_scale(hwnd, 118), dpi_scale(hwnd, 468), dpi_scale(hwnd, 24),
+                dpi_scale(hwnd, 20), dpi_scale(hwnd, 130), dpi_scale(hwnd, 468), dpi_scale(hwnd, 24),
                 hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdChkConfirmRecv)), nullptr, nullptr);
             SendMessageW(st->chk_confirm_recv, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
             SendMessageW(st->chk_confirm_recv, BM_SETCHECK, cfg.require_receive_confirmation ? BST_CHECKED : BST_UNCHECKED, 0);
 
             st->chk_global_hotkey = CreateWindowW(
-                L"BUTTON", L"Bật phím tắt nhanh Ctrl+Alt+8 để mở ứng dụng",
+                L"BUTTON", L"Bật phím tắt nhanh để mở ứng dụng:",
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
-                dpi_scale(hwnd, 20), dpi_scale(hwnd, 146), dpi_scale(hwnd, 468), dpi_scale(hwnd, 24),
+                dpi_scale(hwnd, 20), dpi_scale(hwnd, 158), dpi_scale(hwnd, 468), dpi_scale(hwnd, 24),
                 hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdChkGlobalHotkey)), nullptr, nullptr);
             SendMessageW(st->chk_global_hotkey, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
             SendMessageW(st->chk_global_hotkey, BM_SETCHECK, cfg.enable_global_hotkey ? BST_CHECKED : BST_UNCHECKED, 0);
 
+            st->edit_hotkey = CreateWindowExW(
+                WS_EX_CLIENTEDGE, L"EDIT", L"",
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_READONLY | ES_CENTER,
+                dpi_scale(hwnd, 40), dpi_scale(hwnd, 186), dpi_scale(hwnd, 200), dpi_scale(hwnd, 26),
+                hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdEditHotkey)), nullptr, nullptr);
+            SendMessageW(st->edit_hotkey, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
+            SetWindowSubclass(
+                st->edit_hotkey,
+                hotkey_edit_subclass_proc,
+                kHotkeySubclassId,
+                reinterpret_cast<DWORD_PTR>(st));
+
+            st->btn_record_hotkey = CreateWindowW(
+                L"BUTTON", L"Đổi phím tắt",
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+                dpi_scale(hwnd, 248), dpi_scale(hwnd, 186), dpi_scale(hwnd, 108), dpi_scale(hwnd, 26),
+                hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnRecordHotkey)), nullptr, nullptr);
+            SendMessageW(st->btn_record_hotkey, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
+
+            st->btn_reset_hotkey = CreateWindowW(
+                L"BUTTON", L"Mặc định",
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+                dpi_scale(hwnd, 364), dpi_scale(hwnd, 186), dpi_scale(hwnd, 86), dpi_scale(hwnd, 26),
+                hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnResetHotkey)), nullptr, nullptr);
+            SendMessageW(st->btn_reset_hotkey, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
+            refresh_hotkey_display(st);
+
             if (st->hotkey_conflict && cfg.enable_global_hotkey) {
+                const std::wstring note =
+                    L"Lưu ý: " + format_hotkey_label(cfg.hotkey_modifiers, cfg.hotkey_vk) +
+                    L" đang được ứng dụng khác sử dụng.";
                 st->lbl_hotkey_note = CreateWindowW(
-                    L"STATIC", L"Lưu ý: Ctrl+Alt+8 đang được ứng dụng khác sử dụng.",
+                    L"STATIC", note.c_str(),
                     WS_CHILD | WS_VISIBLE,
-                    dpi_scale(hwnd, 40), dpi_scale(hwnd, 169), dpi_scale(hwnd, 448), dpi_scale(hwnd, 18),
+                    dpi_scale(hwnd, 40), dpi_scale(hwnd, 215), dpi_scale(hwnd, 448), dpi_scale(hwnd, 18),
                     hwnd, nullptr, nullptr, nullptr);
                 SendMessageW(st->lbl_hotkey_note, WM_SETFONT, reinterpret_cast<WPARAM>(st->note_font), TRUE);
             }
@@ -335,21 +436,21 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             HWND lbl_dev = CreateWindowW(
                 L"STATIC", L"Thiết bị đã ghép nối tin cậy:",
                 WS_CHILD | WS_VISIBLE,
-                dpi_scale(hwnd, 20), dpi_scale(hwnd, 194), dpi_scale(hwnd, 468), dpi_scale(hwnd, 22),
+                dpi_scale(hwnd, 20), dpi_scale(hwnd, 240), dpi_scale(hwnd, 468), dpi_scale(hwnd, 22),
                 hwnd, nullptr, nullptr, nullptr);
             SendMessageW(lbl_dev, WM_SETFONT, reinterpret_cast<WPARAM>(st->title_font), TRUE);
 
             st->list_devices = CreateWindowExW(
                 WS_EX_CLIENTEDGE, L"LISTBOX", L"",
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT,
-                dpi_scale(hwnd, 20), dpi_scale(hwnd, 220), dpi_scale(hwnd, 468), dpi_scale(hwnd, 102),
+                dpi_scale(hwnd, 20), dpi_scale(hwnd, 266), dpi_scale(hwnd, 468), dpi_scale(hwnd, 96),
                 hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdListDevices)), nullptr, nullptr);
             SendMessageW(st->list_devices, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
 
             HWND btn_revoke = CreateWindowW(
                 L"BUTTON", L"Ngắt ghép nối thiết bị đã chọn",
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-                dpi_scale(hwnd, 20), dpi_scale(hwnd, 330), dpi_scale(hwnd, 250), dpi_scale(hwnd, 30),
+                dpi_scale(hwnd, 20), dpi_scale(hwnd, 370), dpi_scale(hwnd, 250), dpi_scale(hwnd, 30),
                 hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnRevoke)), nullptr, nullptr);
             SendMessageW(btn_revoke, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
 
@@ -362,28 +463,28 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             HWND lbl_fw = CreateWindowW(
                 L"STATIC", to_wide(fw_text).c_str(),
                 WS_CHILD | WS_VISIBLE,
-                dpi_scale(hwnd, 20), dpi_scale(hwnd, 368), dpi_scale(hwnd, 468), dpi_scale(hwnd, 46),
+                dpi_scale(hwnd, 20), dpi_scale(hwnd, 408), dpi_scale(hwnd, 468), dpi_scale(hwnd, 46),
                 hwnd, nullptr, nullptr, nullptr);
             SendMessageW(lbl_fw, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
 
             HWND btn_about = CreateWindowW(
                 L"BUTTON", L"Giới thiệu…",
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-                dpi_scale(hwnd, 20), dpi_scale(hwnd, 424), dpi_scale(hwnd, 110), dpi_scale(hwnd, 32),
+                dpi_scale(hwnd, 20), dpi_scale(hwnd, 464), dpi_scale(hwnd, 110), dpi_scale(hwnd, 32),
                 hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnAbout)), nullptr, nullptr);
             SendMessageW(btn_about, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
 
             HWND btn_save = CreateWindowW(
                 L"BUTTON", L"Lưu thay đổi",
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
-                dpi_scale(hwnd, 278), dpi_scale(hwnd, 424), dpi_scale(hwnd, 110), dpi_scale(hwnd, 32),
+                dpi_scale(hwnd, 278), dpi_scale(hwnd, 464), dpi_scale(hwnd, 110), dpi_scale(hwnd, 32),
                 hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnSave)), nullptr, nullptr);
             SendMessageW(btn_save, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
 
             HWND btn_cancel = CreateWindowW(
                 L"BUTTON", L"Đóng",
                 WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-                dpi_scale(hwnd, 398), dpi_scale(hwnd, 424), dpi_scale(hwnd, 90), dpi_scale(hwnd, 32),
+                dpi_scale(hwnd, 398), dpi_scale(hwnd, 464), dpi_scale(hwnd, 90), dpi_scale(hwnd, 32),
                 hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnCancel)), nullptr, nullptr);
             SendMessageW(btn_cancel, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
 
@@ -407,12 +508,25 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         refresh_device_list(st);
                     }
                 }
+            } else if (LOWORD(wp) == kIdBtnRecordHotkey) {
+                st->capturing_hotkey = !st->capturing_hotkey;
+                refresh_hotkey_display(st);
+                if (st->capturing_hotkey) {
+                    SetFocus(st->edit_hotkey);
+                }
+            } else if (LOWORD(wp) == kIdBtnResetHotkey) {
+                st->capturing_hotkey = false;
+                st->pending_hotkey_mods = MOD_CONTROL | MOD_ALT;
+                st->pending_hotkey_vk = '8';
+                refresh_hotkey_display(st);
             } else if (LOWORD(wp) == kIdBtnSave) {
                 auto cfg = st->controller->get_settings();
                 cfg.start_with_windows = (SendMessageW(st->chk_autostart, BM_GETCHECK, 0, 0) == BST_CHECKED);
                 cfg.minimize_to_tray = (SendMessageW(st->chk_min_tray, BM_GETCHECK, 0, 0) == BST_CHECKED);
                 cfg.require_receive_confirmation = (SendMessageW(st->chk_confirm_recv, BM_GETCHECK, 0, 0) == BST_CHECKED);
                 cfg.enable_global_hotkey = (SendMessageW(st->chk_global_hotkey, BM_GETCHECK, 0, 0) == BST_CHECKED);
+                cfg.hotkey_modifiers = st->pending_hotkey_mods;
+                cfg.hotkey_vk = st->pending_hotkey_vk;
                 std::string err;
                 if (!st->controller->apply_settings(cfg, err)) {
                     MessageBoxW(hwnd, to_wide("Không thể lưu cài đặt: " + err).c_str(), L"Lỗi", MB_OK | MB_ICONERROR);
@@ -487,7 +601,7 @@ bool show_settings_dialog(
     st.hotkey_conflict = hotkey_conflict;
 
     const int w = dpi_scale(parent, 520);
-    const int h = dpi_scale(parent, 514);
+    const int h = dpi_scale(parent, 554);
     RECT pr = {};
     GetWindowRect(parent, &pr);
     const int x = pr.left + (std::max)(0L, ((pr.right - pr.left) - w) / 2);
@@ -507,6 +621,16 @@ bool show_settings_dialog(
     EnableWindow(parent, FALSE);
     MSG msg;
     while (st.open && GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (st.capturing_hotkey &&
+            (msg.message == WM_KEYDOWN || msg.message == WM_SYSKEYDOWN ||
+             msg.message == WM_KEYUP || msg.message == WM_SYSKEYUP ||
+             msg.message == WM_CHAR || msg.message == WM_SYSCHAR)) {
+            if (msg.hwnd != st.edit_hotkey) {
+                msg.hwnd = st.edit_hotkey;
+            }
+            DispatchMessageW(&msg);
+            continue;
+        }
         if (!IsDialogMessageW(dlg, &msg)) {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);

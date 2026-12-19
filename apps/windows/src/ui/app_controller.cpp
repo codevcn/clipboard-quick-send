@@ -313,8 +313,25 @@ bool AppController::apply_settings(const clipqs::security::AppSettings& settings
     return trust_store_.save_settings(settings, out_error);
 }
 
-void AppController::trigger_send_from_windows() {
+void AppController::trigger_send_from_windows(std::string direct_text) {
     if (shutting_down_.load()) {
+        return;
+    }
+    if (direct_text.size() > clipqs::protocol::ProtocolLimits{}.max_text_utf8_bytes) {
+        clipqs::transfer::TransferSnapshot err_snap;
+        err_snap.direction = clipqs::protocol::Direction::WindowsToAndroid;
+        err_snap.state = clipqs::protocol::TransferState::Failed;
+        err_snap.error_code = "ERR_PAYLOAD_TOO_LARGE";
+        err_snap.error_message = "Văn bản vượt quá giới hạn 8 MiB.";
+        HWND target = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(ui_mutex_);
+            pending_transfer_ = err_snap;
+            target = ui_hwnd_;
+        }
+        if (target && !shutting_down_.load()) {
+            PostMessageW(target, WM_APP_TRANSFER_UPDATED, 0, 0);
+        }
         return;
     }
     std::lock_guard<std::mutex> wlock(send_workers_mutex_);
@@ -334,9 +351,25 @@ void AppController::trigger_send_from_windows() {
     }
     auto done = std::make_shared<std::atomic<bool>>(false);
     send_workers_.push_back(SendWorker{
-        std::thread([this, done]() {
+        std::thread([this, done, text = std::move(direct_text)]() {
             if (!shutting_down_.load()) {
-                const auto snap = coordinator_.start_send_from_windows_clipboard();
+                clipqs::transfer::TransferSnapshot snap;
+                bool ready = true;
+                if (!text.empty()) {
+                    const auto apply_res = clipboard_bridge_.apply_text(text);
+                    if (!apply_res.ok) {
+                        ready = false;
+                        snap.direction = clipqs::protocol::Direction::WindowsToAndroid;
+                        snap.state = clipqs::protocol::TransferState::Failed;
+                        snap.error_code = apply_res.error_code;
+                        snap.error_message = apply_res.error_message.empty()
+                                                 ? "Không thể chép văn bản vào Clipboard Windows."
+                                                 : apply_res.error_message;
+                    }
+                }
+                if (ready) {
+                    snap = coordinator_.start_send_from_windows_clipboard();
+                }
                 HWND target = nullptr;
                 {
                     std::lock_guard<std::mutex> lock(ui_mutex_);
