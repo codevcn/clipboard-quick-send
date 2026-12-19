@@ -1,0 +1,4 @@
+C24_MDNS_DISCOVERED=true count=1
+C35_100_BIDIR_TRANSFERS_PASS=true uniqueTids=100 tempLeftover=0 auditLeak=0 outgoingStaging=0 incomingStaging=0 providerCacheCount=19 c35Csv=/storage/emulated/0/Android/data/com.clipquicksend.app.debug/files/clipqs_c35_transfers_r5.csv
+C37_WARM_TEXT_RAW_MS=[195.11,129.14,145.75,126.29,104.78,109.29,113.34,118.49,128.66,123.65,129.14,120.43,308.58,131.88,139.87,105.29,109.11,123.58,111.71,134.10,154.30,101.41,101.65,104.41,128.95,123.03,101.80,286.19,124.99,274.44]
+C37_ANDROID_WARM_TEXT_30_P50_MS=124.99 P95_MS=286.19

@@ -1,0 +1,4 @@
+Hello Cross-Device Clipboard Transfer!
+Tiếng Việt đầy đủ dấu: ă â đ ê ô ơ ư Ắ Ệ Ổ Ứ ỳ
+Emoji & ZWJ sequence: 🚀 🧑‍💻 🔐 📋 🇻🇳
+Symbols & URL: https://example.com/path?a=1&b=2#fragment — € ₫ ¥ ©

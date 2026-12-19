@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Swap Sheets - Clipboard Quick Send">
+  <title>01 — Swap Sheets</title>
+  <g fill="currentColor">
+    <!-- Rear PC sheet (top-left) -->
+    <path fill-rule="evenodd" d="
+      M 24 14 H 58 A 8 8 0 0 1 66 22 V 36 H 54 V 26 H 26 V 66 H 36 V 78 H 24 A 8 8 0 0 1 16 70 V 22 A 8 8 0 0 1 24 14 Z
+    "/>
+    <!-- Clasp notch on rear sheet -->
+    <rect x="33" y="10" width="16" height="8" rx="4"/>
+  </g>
+  <!-- Front Phone/Send sheet (bottom-right) with clean transfer corner arrow -->
+  <g fill="var(--cqs-accent, #0D9488)">
+    <path fill-rule="evenodd" d="
+      M 44 38 H 76 A 8 8 0 0 1 84 46 V 78 A 8 8 0 0 1 76 86 H 44 A 8 8 0 0 1 36 78 V 46 A 8 8 0 0 1 44 38 Z
+      M 53 54 H 66.5 L 51.5 69 A 3.2 3.2 0 0 0 56 73.5 L 71 58.5 V 72 A 3.2 3.2 0 0 0 77.4 72 V 51.2 A 3.6 3.6 0 0 0 73.8 47.6 H 53 A 3.2 3.2 0 0 0 53 54 Z
+    "/>
+  </g>
+</svg>

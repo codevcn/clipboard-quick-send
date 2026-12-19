@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/header_title"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="12dp"
+            android:text="@string/header_subtitle"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnReadClipboard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Read Current Clipboard" />
+
+        <Button
+            android:id="@+id/btnWriteSampleText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Write Sample Text (Unicode + Emoji)" />
+
+        <Button
+            android:id="@+id/btnWriteSensitiveText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Write Sensitive Text (API 33+)" />
+
+        <Button
+            android:id="@+id/btnWriteSampleImage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Write Sample PNG (ContentProvider URI)" />
+
+        <Button
+            android:id="@+id/btnWriteMultiText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Write Multi-Item Clip (2 Texts)" />
+
+        <Button
+            android:id="@+id/btnWriteMixedClip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Write Mixed Clip (Text + Image URI)" />
+
+        <Button
+            android:id="@+id/btnClearClipboard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Clear Clipboard" />
+
+        <Button
+            android:id="@+id/btnDelayedBgRead"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Delayed Read in 5s (Background Test)" />
+
+        <Button
+            android:id="@+id/btnOpenPasteTarget"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Open External Paste Target App" />
+
+        <ImageView
+            android:id="@+id/ivPreview"
+            android:layout_width="160dp"
+            android:layout_height="160dp"
+            android:layout_marginTop="12dp"
+            android:background="#EEEEEE"
+            android:contentDescription="Clipboard image preview"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvOutput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="#F5F5F5"
+            android:fontFamily="monospace"
+            android:padding="12dp"
+            android:text="Ready. Tap a button above."
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

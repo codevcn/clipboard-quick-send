@@ -1,0 +1,71 @@
+#pragma once
+
+#include "ui/app_controller.hpp"
+#include "ui/tray_icon.hpp"
+
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+
+namespace clipqs::ui {
+
+inline constexpr wchar_t kMainWindowClass[] = L"ClipQS_MainWindowClass";
+inline constexpr wchar_t kShowMainBroadcastName[] = L"ClipQS_ShowMainWindow_v1";
+
+class MainWindow {
+public:
+    MainWindow(HINSTANCE hinst, AppController& controller, UINT show_msg_id);
+    ~MainWindow();
+
+    MainWindow(const MainWindow&) = delete;
+    MainWindow& operator=(const MainWindow&) = delete;
+
+    bool create(bool start_minimized);
+    HWND hwnd() const { return hwnd_; }
+    void show_and_focus();
+
+private:
+    static LRESULT CALLBACK static_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+    LRESULT wnd_proc(UINT msg, WPARAM wp, LPARAM lp);
+
+    void create_controls();
+    void update_connection_ui();
+    void update_transfer_ui(const clipqs::transfer::TransferSnapshot& snap);
+    void handle_pairing_approval_request();
+    void paint_background(HDC hdc);
+    void paint_owner_button(const DRAWITEMSTRUCT* dis);
+    void open_pairing();
+    void open_settings();
+
+    HINSTANCE hinst_ = nullptr;
+    AppController& controller_;
+    UINT show_broadcast_msg_ = 0;
+    HWND hwnd_ = nullptr;
+    TrayIcon tray_;
+
+    HFONT font_header_ = nullptr;
+    HFONT font_sub_ = nullptr;
+    HFONT font_card_title_ = nullptr;
+    HFONT font_body_ = nullptr;
+    HFONT font_btn_primary_ = nullptr;
+    HBRUSH brush_bg_ = nullptr;
+    HBRUSH brush_card_ = nullptr;
+    HICON header_icon_ = nullptr;
+
+    HWND lbl_server_meta_ = nullptr;
+    HWND lbl_peer_status_ = nullptr;
+    HWND lbl_peer_detail_ = nullptr;
+    HWND btn_send_ = nullptr;
+    HWND btn_cancel_ = nullptr;
+    HWND progress_bar_ = nullptr;
+    HWND lbl_transfer_state_ = nullptr;
+    HWND lbl_transfer_meta_ = nullptr;
+    HWND btn_pair_ = nullptr;
+    HWND btn_settings_ = nullptr;
+
+    bool allow_real_close_ = false;
+    bool chooser_open_ = false;
+};
+
+}  // namespace clipqs::ui

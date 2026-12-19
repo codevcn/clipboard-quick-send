@@ -1,0 +1,630 @@
+{
+  "schema_version": 1,
+  "round": 5,
+  "phase": "prebuild_source_snapshot",
+  "captured_at_utc": "2026-12-19T14:12:01Z",
+  "file_count": 124,
+  "prebuild_source_tree_sha256": "433855ecfd81dfbad4d3a0058591358c647bac9b879aebc47dacb41b37460e65",
+  "files": [
+    {
+      "path": "apps/android/app/build.gradle.kts",
+      "sizeBytes": 3829,
+      "sha256": "5fdb52486d17d084a2fe59b40fbfbaf553528d6845417fe2acc9270c1d13d605"
+    },
+    {
+      "path": "apps/android/app/proguard-rules.pro",
+      "sizeBytes": 507,
+      "sha256": "f2b9e701cd5b576821b2b7bcc2ffcb79106808c11bb595a5fc9d9377170b4ada"
+    },
+    {
+      "path": "apps/android/app/src/androidTest/AndroidManifest.xml",
+      "sizeBytes": 410,
+      "sha256": "1c70d8db0f8bf7651d5a0cda9a0e16f2fe4de315d99c9fc1ef483bda7c52517b"
+    },
+    {
+      "path": "apps/android/app/src/androidTest/java/com/clipquicksend/app/DeviceE2eAndReliabilityTest.kt",
+      "sizeBytes": 93616,
+      "sha256": "b53eee4e591e5b2961656830c78105d3a4808eb59fbd69ea446ebe9c39cee140"
+    },
+    {
+      "path": "apps/android/app/src/androidTest/java/com/clipquicksend/app/LifecycleAndSnapshotRegressionTest.kt",
+      "sizeBytes": 74875,
+      "sha256": "6d14f75bf235245bf8102c3aff1708e3648ee19ec9ae3d1d3ebad0b56814bcbe"
+    },
+    {
+      "path": "apps/android/app/src/androidTest/java/com/clipquicksend/app/TestMutableImageProvider.java",
+      "sizeBytes": 11949,
+      "sha256": "d3919326d0dbbe17fd901f44afce86c06d826fc3a5667c7f0be67db6bf213344"
+    },
+    {
+      "path": "apps/android/app/src/main/AndroidManifest.xml",
+      "sizeBytes": 2101,
+      "sha256": "58477e0cf75885b716f363849895b3e4a4146a11328463fa4a1ef645ade58767"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/clipboard/ClipboardImageProvider.kt",
+      "sizeBytes": 14084,
+      "sha256": "58a526fb78aca736b490f00e56cc5fc4479009fea02fbc6d5e4f93f3b07b81f6"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/clipboard/ClipboardRepository.kt",
+      "sizeBytes": 32332,
+      "sha256": "34d3e8e462f6322acc2a1cb6a1597e7a1dfd13feb758b750ed84b9922ccfeead"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/discovery/MdnsDiscoveryManager.kt",
+      "sizeBytes": 6225,
+      "sha256": "89721a28839f568126f1840b48bca0d4e2feaac7277afdfcf9fa2b6e450b9041"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/network/ClipHttpClient.kt",
+      "sizeBytes": 14108,
+      "sha256": "a34de9607cdac8f5751c8cb46733cedd041f04ce73f42ed29ac973393ff9b8ef"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/network/ClipWsClient.kt",
+      "sizeBytes": 33914,
+      "sha256": "f8d20d260972119c49d5f30278f1ca5874f3c85ba486d55eb8d2cd923ea11255"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/protocol/ProtocolCodec.kt",
+      "sizeBytes": 31079,
+      "sha256": "3141632362dd67c737985c50cd451bc477812821710ed31e4cfc0b6f103c9ba1"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/protocol/ProtocolModels.kt",
+      "sizeBytes": 4910,
+      "sha256": "976e80482e5e3d78c48f91368785a4fb7d161d0402446ba2b07cc7018c3693de"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/security/KeystoreTrustStore.kt",
+      "sizeBytes": 7456,
+      "sha256": "98ff1f02a59bb8e0af553ce973693dd606f84eb17ecbad12c09adc080ff229ae"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/security/TlsPinning.kt",
+      "sizeBytes": 10767,
+      "sha256": "47eb7d1197d007e18077a956cc2d19aee7f9dbb75e931be078a36b5f1c341ee8"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/transfer/TransferController.kt",
+      "sizeBytes": 93455,
+      "sha256": "078efef394e81e8ddd1b69a4c36772004ec6b67666a1dee031a807aae11c0dd2"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/clipquicksend/app/ui/MainActivity.kt",
+      "sizeBytes": 13146,
+      "sha256": "fe59600620995d78e0ebf6f62935d1bf4279cdb703b2376ab3ad85f826da553a"
+    },
+    {
+      "path": "apps/android/app/src/main/res/color/selector_teal_btn.xml",
+      "sizeBytes": 233,
+      "sha256": "b1d9cbce2f0013867f7c757f42c9c27e3eaa143f584375dcdee1e5834f5e632e"
+    },
+    {
+      "path": "apps/android/app/src/main/res/drawable/bg_card_rounded.xml",
+      "sizeBytes": 307,
+      "sha256": "48516d14f6d02094f946e2068cfd95bd86a90f1ef86804ce23df10a005ebc371"
+    },
+    {
+      "path": "apps/android/app/src/main/res/drawable/bg_logo_badge.xml",
+      "sizeBytes": 216,
+      "sha256": "9d171f35ad6ed47bfffe6e8d17142802f9bea38f138c80059536d4368fb84485"
+    },
+    {
+      "path": "apps/android/app/src/main/res/drawable/bg_status_dot.xml",
+      "sizeBytes": 182,
+      "sha256": "a2fc06dd1147d05b6992c1eba9b932e740df219e8e9ca5b2ae20e2cd581c3f1e"
+    },
+    {
+      "path": "apps/android/app/src/main/res/drawable/ic_brand_logo.xml",
+      "sizeBytes": 854,
+      "sha256": "d0ce3ad0fe6ee61c1890273cb105c58241d7dcaa31a10428defe9bbf2a80d4d4"
+    },
+    {
+      "path": "apps/android/app/src/main/res/drawable/ic_launcher_foreground.xml",
+      "sizeBytes": 856,
+      "sha256": "ef805568d3ebe1f5b42dc98d0b285a12f508409f7bae3da6c6294aa00b1b3a9a"
+    },
+    {
+      "path": "apps/android/app/src/main/res/drawable/ic_launcher_monochrome.xml",
+      "sizeBytes": 856,
+      "sha256": "ef805568d3ebe1f5b42dc98d0b285a12f508409f7bae3da6c6294aa00b1b3a9a"
+    },
+    {
+      "path": "apps/android/app/src/main/res/layout/activity_main.xml",
+      "sizeBytes": 15114,
+      "sha256": "659f1b69131527ad07ae2498574d2f1a05b9bc979c5bc63f54752ccb60d0ec72"
+    },
+    {
+      "path": "apps/android/app/src/main/res/layout/dialog_manual_pair.xml",
+      "sizeBytes": 2084,
+      "sha256": "42d8a99c4cb356d38e08a74d327c96e4cfbf4696051190ffae61f6eb929c7b32"
+    },
+    {
+      "path": "apps/android/app/src/main/res/layout/dialog_settings.xml",
+      "sizeBytes": 906,
+      "sha256": "37819c1c9b53b0a839b2e3b32303ac06903a778e7b2f77fac0485ee5628da15b"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "sizeBytes": 344,
+      "sha256": "6de102a54bc45129f8d9d34dd5b92c72e52305f278abdd2df206174868f44cfa"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "sizeBytes": 344,
+      "sha256": "6de102a54bc45129f8d9d34dd5b92c72e52305f278abdd2df206174868f44cfa"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-hdpi/ic_launcher.webp",
+      "sizeBytes": 1744,
+      "sha256": "19cb1c916b415b13f5b6a7e07280ac5d4272213b2e8da347a54eaff7d3fd6abc"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-hdpi/ic_launcher_round.webp",
+      "sizeBytes": 1162,
+      "sha256": "45b1cb98a2fdecffdd546c7cae7b6460c8b62a1adf302ec975395f89689aaa6d"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-mdpi/ic_launcher.webp",
+      "sizeBytes": 1108,
+      "sha256": "561fbf558c8afca3efa6c89e83d81f509820406cadbd4f3a439c802dcb6b9ef4"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-mdpi/ic_launcher_round.webp",
+      "sizeBytes": 824,
+      "sha256": "c19b8c9aff774d95762e5d960fb6856a2ce5a4ac39c2e8982cae31af627791cb"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-xhdpi/ic_launcher.webp",
+      "sizeBytes": 2320,
+      "sha256": "8cd5cfd40495dd3070191c4017fd610223930366010a0f3b8bd43f8414297775"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp",
+      "sizeBytes": 1510,
+      "sha256": "7eecbce61025b959bf6d0d2ed4d95bec3ce9c263bd12bb7f43571866c243e092"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.webp",
+      "sizeBytes": 3166,
+      "sha256": "536b3cb956cf9be1d1d9387e5479158cbdd07a9c8706e907b70dc8bbbbf4d088"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp",
+      "sizeBytes": 2318,
+      "sha256": "72646ece8c1c609976ff6592b4eb44b04f66b1f3d1f7b31e814ad94c2f582514"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+      "sizeBytes": 4334,
+      "sha256": "31bce105ddc03a4791130807fe6ab77c63a2838873b3d47e38cefbc55e6ae9d8"
+    },
+    {
+      "path": "apps/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp",
+      "sizeBytes": 2978,
+      "sha256": "b23ddf4111433ff63a46912b1b21ffd477d014dd2e151887a6bd6cccc4060a5f"
+    },
+    {
+      "path": "apps/android/app/src/main/res/values/colors.xml",
+      "sizeBytes": 642,
+      "sha256": "1c42aec48f58d00bb3cdf6853c6c8001c5eeee2bc9911b630d796b3e3876a684"
+    },
+    {
+      "path": "apps/android/app/src/main/res/values/ic_launcher_background.xml",
+      "sizeBytes": 125,
+      "sha256": "4c5285618c48e151605e16742cc2f400ff5c63d897a0c6d1f8829c3177a927ea"
+    },
+    {
+      "path": "apps/android/app/src/main/res/values/strings.xml",
+      "sizeBytes": 616,
+      "sha256": "a7ccd51204303655ca3aba461ea40f0bccf6b4afc05bdbe9dfd90f9b48ab55c8"
+    },
+    {
+      "path": "apps/android/app/src/main/res/values/themes.xml",
+      "sizeBytes": 568,
+      "sha256": "429baea7e2c50c154a4a93c7a40be5edb883aef31993811a27620c1c1dc4de29"
+    },
+    {
+      "path": "apps/android/app/src/main/res/xml/data_extraction_rules.xml",
+      "sizeBytes": 356,
+      "sha256": "99d7a03772183be08a562552112f1ebaa5d153da2d6ed132e21ccd624c1574bd"
+    },
+    {
+      "path": "apps/android/app/src/main/res/xml/network_security_config.xml",
+      "sizeBytes": 146,
+      "sha256": "dea35ebed76536c24c13f74036f02dc874f944147cb3a49c2ad0550f71e3e0c7"
+    },
+    {
+      "path": "apps/android/app/src/test/java/com/clipquicksend/app/protocol/ProtocolCodecTest.kt",
+      "sizeBytes": 7794,
+      "sha256": "3b95e11bda629de8ac61ac3d39d991f7f8eb2be4fb9e82023de16a0a4ccece9a"
+    },
+    {
+      "path": "apps/android/app/src/test/java/com/clipquicksend/app/security/ClipboardAndWsSecurityTest.kt",
+      "sizeBytes": 29668,
+      "sha256": "1912e1ebc0b76d52a38964f0af67c8f75ae42a0a3ba1448ff5d6f78ea24b4727"
+    },
+    {
+      "path": "apps/android/app/src/test/java/com/clipquicksend/app/security/TlsPinningAndHttpSecurityTest.kt",
+      "sizeBytes": 8873,
+      "sha256": "ae1338d7e61b131b7783373085ec998349caadbf29f957f328518e5800b40d93"
+    },
+    {
+      "path": "apps/android/build.gradle.kts",
+      "sizeBytes": 143,
+      "sha256": "c23a24eb139d950e09f5b2197f92a740d5415744625af33e47328c054415ff1d"
+    },
+    {
+      "path": "apps/android/gradle.properties",
+      "sizeBytes": 136,
+      "sha256": "678c35a27eeda302d6a960484179d118d08fb1edf05c1b40745bc7aed6e88f03"
+    },
+    {
+      "path": "apps/android/gradle/wrapper/gradle-wrapper.jar",
+      "sizeBytes": 43705,
+      "sha256": "81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f"
+    },
+    {
+      "path": "apps/android/gradle/wrapper/gradle-wrapper.properties",
+      "sizeBytes": 251,
+      "sha256": "cdab1ffb439219b1db125e3c99a86cf2424f8762b9b3faa404ed061e3635ecde"
+    },
+    {
+      "path": "apps/android/paste-target/build.gradle.kts",
+      "sizeBytes": 869,
+      "sha256": "7a5a576980a5d9bb83ac5ff4e837436037c6bedadc83d0c5e53445984b3ff9df"
+    },
+    {
+      "path": "apps/android/paste-target/src/main/AndroidManifest.xml",
+      "sizeBytes": 716,
+      "sha256": "b42d58ef83420ba33583be8fafdde94d81ba07feadbc93ec487d7a9371cbf1ff"
+    },
+    {
+      "path": "apps/android/paste-target/src/main/java/com/cliptransfer/pastetarget/PasteTargetActivity.kt",
+      "sizeBytes": 6027,
+      "sha256": "3d544b3cee98cc5f6c8ed17850cb0af46de6e459078a01ca7a9aba310ad9cae8"
+    },
+    {
+      "path": "apps/android/paste-target/src/main/res/layout/activity_paste_target.xml",
+      "sizeBytes": 2598,
+      "sha256": "74c39f51ba9910ad462d6506e6c718e922b5aa591c5cc3ae34c0827ef54bc9ef"
+    },
+    {
+      "path": "apps/android/paste-target/src/main/res/values/strings.xml",
+      "sizeBytes": 323,
+      "sha256": "858deb389b40d9d6d4dfa9250c5c4ca8820dc6a6d54d9661f0518ea82e344149"
+    },
+    {
+      "path": "apps/android/settings.gradle.kts",
+      "sizeBytes": 393,
+      "sha256": "bc11eca4a8a77cfc6a76ed044a1d3dfc2c91f3bc46082af7799a6c68afac2c9c"
+    },
+    {
+      "path": "apps/windows/CMakeLists.txt",
+      "sizeBytes": 7673,
+      "sha256": "3f22f39c017c97d3d6411aff9e6898f94c27834f63fba8cc6e1011cfb526c81c"
+    },
+    {
+      "path": "apps/windows/src/app_main.cpp",
+      "sizeBytes": 1821,
+      "sha256": "80354f970aefdd4e5ad6649d0d4dd6ebb59e89e034bb119d0387c9b8cbc2f54d"
+    },
+    {
+      "path": "apps/windows/src/clipboard/clipboard_bridge.cpp",
+      "sizeBytes": 16657,
+      "sha256": "cb6e6a061f8277b3f0c8aaf65da9c28d557271984e7ed0cbda38ea0734739b57"
+    },
+    {
+      "path": "apps/windows/src/clipboard/clipboard_bridge.hpp",
+      "sizeBytes": 2714,
+      "sha256": "b564cf57bedc5a7491419bd8f85db930c557fcaade4d370553a09f9e33958bf7"
+    },
+    {
+      "path": "apps/windows/src/clipboard/temp_transfer_storage.cpp",
+      "sizeBytes": 12207,
+      "sha256": "e72f9532f18f90cc9cf9fc55fa5737320a41fd974646235684454f7cb1ee3dd2"
+    },
+    {
+      "path": "apps/windows/src/clipboard/temp_transfer_storage.hpp",
+      "sizeBytes": 3663,
+      "sha256": "e0c5404518dba5e37a3ad5bcc3e56dd58e51372cd86d8b89c0a68d5418529a0e"
+    },
+    {
+      "path": "apps/windows/src/clipboard/webp_codec.cpp",
+      "sizeBytes": 4858,
+      "sha256": "548ba175d80e5fed217f6d97eb0369c2df2ede2c2ca3eb4af2f95a5512e15df3"
+    },
+    {
+      "path": "apps/windows/src/clipboard/webp_codec.hpp",
+      "sizeBytes": 1177,
+      "sha256": "ae854f258cfb3bee78f79071cde4c27b7abdec4ba54247ba9a776249a1488ab4"
+    },
+    {
+      "path": "apps/windows/src/clipboard_win.cpp",
+      "sizeBytes": 33240,
+      "sha256": "4327d7029791763d31a53d8ec7b216c65da8a9a6e48a7d4dd0e02e89d385bc5e"
+    },
+    {
+      "path": "apps/windows/src/clipboard_win.hpp",
+      "sizeBytes": 3802,
+      "sha256": "6ad46d334f10d7f0b18b1f07886f0847296e75741efd86f4d2e8dc7bef37ae5d"
+    },
+    {
+      "path": "apps/windows/src/discovery/mdns_win.cpp",
+      "sizeBytes": 8712,
+      "sha256": "c277472639ef22300065a9ad4417ea8115bc2602dd75f0f79b7512a237b841f6"
+    },
+    {
+      "path": "apps/windows/src/discovery/mdns_win.hpp",
+      "sizeBytes": 888,
+      "sha256": "b294b6b8336dd675e5b1d0009ad7d7b60bfa9af99d888b0ee4451385079b2e2a"
+    },
+    {
+      "path": "apps/windows/src/discovery/network_utils.cpp",
+      "sizeBytes": 12189,
+      "sha256": "6413471a0bb06bdd7f038e670caab5fbe6cfd167b2779bcba6a082eaa0e28139"
+    },
+    {
+      "path": "apps/windows/src/discovery/network_utils.hpp",
+      "sizeBytes": 1788,
+      "sha256": "e117114b3664188630cf71771800a26e6afc54e8cf9d5ea28ba15888cec5a194"
+    },
+    {
+      "path": "apps/windows/src/image_wic.cpp",
+      "sizeBytes": 29180,
+      "sha256": "371dbf3b2621bd54e66f37404900ec0b0088ada066809144d38752c2f34fa334"
+    },
+    {
+      "path": "apps/windows/src/image_wic.hpp",
+      "sizeBytes": 2687,
+      "sha256": "648fea632a1d7656eb75b5294ff65805a642a56af8c41ddb1affdb20250822b8"
+    },
+    {
+      "path": "apps/windows/src/main.cpp",
+      "sizeBytes": 16611,
+      "sha256": "847e65fa031155d80f05a1d100f493c934024e55ab05e87fbcc63bcafc2fad7d"
+    },
+    {
+      "path": "apps/windows/src/protocol/protocol_codec.cpp",
+      "sizeBytes": 24597,
+      "sha256": "eb34894bc087a38b929c5f30e7a4cf235b755ad7ccf355f75871cae6f5743749"
+    },
+    {
+      "path": "apps/windows/src/protocol/protocol_codec.hpp",
+      "sizeBytes": 3331,
+      "sha256": "b04cf332bfa11e883ad373a500276b9e4e0a1466d08e30f25b2e354c9ee6e75e"
+    },
+    {
+      "path": "apps/windows/src/protocol/protocol_types.hpp",
+      "sizeBytes": 4418,
+      "sha256": "579e31c2e3a010e666eb774e485f4e44625b08490af763742a3509a50c0da607"
+    },
+    {
+      "path": "apps/windows/src/security/crypto_win.cpp",
+      "sizeBytes": 15056,
+      "sha256": "4f542f7908838152a0ba8a117364665c964076ab22cb74526e71773d1706024e"
+    },
+    {
+      "path": "apps/windows/src/security/crypto_win.hpp",
+      "sizeBytes": 2277,
+      "sha256": "b442e50fab9829443cc81363393be673ffa9e6ccf6b0adca5f113c6f6e66d185"
+    },
+    {
+      "path": "apps/windows/src/security/trust_store.cpp",
+      "sizeBytes": 29300,
+      "sha256": "8c5f18766df2ced45ee3f8ecd9ff6e68b0f36df99e0e5e1f29eb2d3afa080dda"
+    },
+    {
+      "path": "apps/windows/src/security/trust_store.hpp",
+      "sizeBytes": 7364,
+      "sha256": "70f85be097d81d6d9357bb50f93ae29939eb3108e19d9d64762916452c3e90c0"
+    },
+    {
+      "path": "apps/windows/src/sha256_cng.cpp",
+      "sizeBytes": 2622,
+      "sha256": "2e01b43f6c126a9a194edac8fba971600a25bf0d6350265e7ade8dc23d9af954"
+    },
+    {
+      "path": "apps/windows/src/sha256_cng.hpp",
+      "sizeBytes": 310,
+      "sha256": "faf10ec8bd27d0c9e9940d1ffd4bd3f639a6461c5684dffd9256a40d2d7c70ca"
+    },
+    {
+      "path": "apps/windows/src/transfer/transfer_coordinator.cpp",
+      "sizeBytes": 68483,
+      "sha256": "de38959ed5f7e5a2a20b83da0f956419f38df26772be908c81bb9f1efdb49fb0"
+    },
+    {
+      "path": "apps/windows/src/transfer/transfer_coordinator.hpp",
+      "sizeBytes": 12371,
+      "sha256": "0559ca587b639c40b2491488421a91e472f8d3370b3e004d3df5cef4f92b38a7"
+    },
+    {
+      "path": "apps/windows/src/transport/tls_server.cpp",
+      "sizeBytes": 74916,
+      "sha256": "0834c267efb13ee677473a8ad38dbea4e35184f6c5c51b1594390441b022577c"
+    },
+    {
+      "path": "apps/windows/src/transport/tls_server.hpp",
+      "sizeBytes": 1604,
+      "sha256": "829d2afbb8c4b4b44f57a0385ea70b9427b56d45987094ffa423df1e23942f32"
+    },
+    {
+      "path": "apps/windows/src/ui/app_controller.cpp",
+      "sizeBytes": 12978,
+      "sha256": "7a11b2f6cc56199533171498c494d5ff164dc858b446d42900b58f54f80b9f61"
+    },
+    {
+      "path": "apps/windows/src/ui/app_controller.hpp",
+      "sizeBytes": 4329,
+      "sha256": "4c778b1013e481e6b949738e4ad8125badafda8349d75571e54b6a1bc700a87f"
+    },
+    {
+      "path": "apps/windows/src/ui/chooser_dialog.cpp",
+      "sizeBytes": 19346,
+      "sha256": "7ef2714c5c1c954831b746188c5e30bac83a54fc02057c0567a220ad8a282ae4"
+    },
+    {
+      "path": "apps/windows/src/ui/chooser_dialog.hpp",
+      "sizeBytes": 337,
+      "sha256": "7d4a8b7103ea33967a5b3ed8d741868b98988250abf974e5b6dc360c1f74e374"
+    },
+    {
+      "path": "apps/windows/src/ui/main_window.cpp",
+      "sizeBytes": 22487,
+      "sha256": "71fe344c100aadb1580015c8dbe8a0b4a117608ff37bf0c5eddb380d17d371e2"
+    },
+    {
+      "path": "apps/windows/src/ui/main_window.hpp",
+      "sizeBytes": 2020,
+      "sha256": "05aa22d69b3305af9c7de46362db69765c576fdd210a4ea51222c09fda3aae6f"
+    },
+    {
+      "path": "apps/windows/src/ui/pairing_dialog.cpp",
+      "sizeBytes": 12881,
+      "sha256": "a2c81488c1caece602c1cf787ef922bc6057fea20e4c7758f635de7f9da5cd18"
+    },
+    {
+      "path": "apps/windows/src/ui/pairing_dialog.hpp",
+      "sizeBytes": 268,
+      "sha256": "eb185fefbe8816d8bdeda592e9416fc64f9883234c4ce8201bc3e40abeee4f93"
+    },
+    {
+      "path": "apps/windows/src/ui/settings_dialog.cpp",
+      "sizeBytes": 11472,
+      "sha256": "af4274cfa596229685f0e81b80a44c72663a47822edd2cde19b1570624163e7b"
+    },
+    {
+      "path": "apps/windows/src/ui/settings_dialog.hpp",
+      "sizeBytes": 269,
+      "sha256": "d9879f972a5039d5b02c6b189eaad157bfa3b270b6a96b9f6b8497c3f89e02b3"
+    },
+    {
+      "path": "apps/windows/src/ui/tray_icon.cpp",
+      "sizeBytes": 4518,
+      "sha256": "741ddf14bc6b830535aa089c50318670980b144722e00674432bdbd0f0ce3b41"
+    },
+    {
+      "path": "apps/windows/src/ui/tray_icon.hpp",
+      "sizeBytes": 1122,
+      "sha256": "d2ca0717a7854c81b3037cbe75aab046aaa63ad99ad5440fe977f6556481b4ce"
+    },
+    {
+      "path": "apps/windows/src/ui/win_ui_helpers.hpp",
+      "sizeBytes": 3608,
+      "sha256": "c8e76cc0ee3104aadea7d742fb1d2729a05d97eccc23f9060494f3643c3348a0"
+    },
+    {
+      "path": "apps/windows/tests/clipboard_tests.cpp",
+      "sizeBytes": 18293,
+      "sha256": "0a4f897f5b355ab01b91f20557c63a232fd36e228b6183b05be1e8479fb933a5"
+    },
+    {
+      "path": "apps/windows/tests/clipqs_benchmark.cpp",
+      "sizeBytes": 60597,
+      "sha256": "092280a549d92a0afd125bfa61994e25c711a63c8cc5062522952f91ff1234c3"
+    },
+    {
+      "path": "apps/windows/tests/clipqs_lan_harness.cpp",
+      "sizeBytes": 20155,
+      "sha256": "59518d3322a7a126d10480c5e55e69d15b8b8d971014de881317748450882ef9"
+    },
+    {
+      "path": "apps/windows/tests/clipqs_tests.cpp",
+      "sizeBytes": 70096,
+      "sha256": "b5be5e17ef6308ad66cfaac7019f1034dddd49491e92041fdc4175ade8a428dd"
+    },
+    {
+      "path": "apps/windows/third_party/qrcodegen/LICENSE.txt",
+      "sizeBytes": 4032,
+      "sha256": "eea862d8e975c6df197b050e5bd6c93b70c046952ac704b4ee1d213f2393f52a"
+    },
+    {
+      "path": "apps/windows/third_party/qrcodegen/qrcodegen.cpp",
+      "sizeBytes": 27296,
+      "sha256": "8948b57053deb5d132bfc675ca2688b7abef9f03ec633c0de59770c945a66fc9"
+    },
+    {
+      "path": "apps/windows/third_party/qrcodegen/qrcodegen.hpp",
+      "sizeBytes": 20433,
+      "sha256": "675b7c4f8e849b8bcd2b0bc9113c007d9917357d44d42fb7bf52ea563ca39c3c"
+    },
+    {
+      "path": "branding/README.md",
+      "sizeBytes": 1788,
+      "sha256": "a430372085beb84c7de9e2b120e7eb80b8bc5ada93ec3ad685019d9c6a100e18"
+    },
+    {
+      "path": "branding/logo.svg",
+      "sizeBytes": 838,
+      "sha256": "7fdff54c1dfdfd33f1aa3098465296a99d2ce818758de79599ecf9f638c03763"
+    },
+    {
+      "path": "installer/ClipboardQuickSend.iss",
+      "sizeBytes": 3844,
+      "sha256": "fbc73ba1a32b0fda8341a9346fe5f5f26bbb7b476092e755b39aedfb7fa6b648"
+    },
+    {
+      "path": "installer/THIRD_PARTY_LICENSES.txt",
+      "sizeBytes": 90407,
+      "sha256": "26f4f894b7baa0408caff79a75590c1113c9953fd20a836bc3221c9506416d91"
+    },
+    {
+      "path": "protocol/README.md",
+      "sizeBytes": 423,
+      "sha256": "bc6f1476fe4df5e8d44d5154c200315b3c8539d14cf1606bd05f4ffe243ce31b"
+    },
+    {
+      "path": "protocol/SPEC.md",
+      "sizeBytes": 19901,
+      "sha256": "251136e603fb64b3899bd73787973b80ebd32d00eb427583111369ffd634a06a"
+    },
+    {
+      "path": "protocol/schemas/envelope.schema.json",
+      "sizeBytes": 10131,
+      "sha256": "98b325600cd1ed8893af36cc60e80620017fe9673f21fedc72e072848731462b"
+    },
+    {
+      "path": "protocol/test-vectors/vectors.json",
+      "sizeBytes": 14276,
+      "sha256": "9e17d94fb8586db584fdf6301ce3c7d3deee4eb4e6df50e529e1ad744830bfc4"
+    },
+    {
+      "path": "scripts/fetch-windows-deps.ps1",
+      "sizeBytes": 2695,
+      "sha256": "4581cc79e85b69b4b24c70a0cf128d9752020d3ee3e773a18484c19aec4100aa"
+    },
+    {
+      "path": "scripts/package-windows-onedir.ps1",
+      "sizeBytes": 4022,
+      "sha256": "fbf63dbac06f8662f0e333fdd8354871832fc352ca9d214c350a94eb693fd380"
+    },
+    {
+      "path": "scripts/record-build-provenance.py",
+      "sizeBytes": 10034,
+      "sha256": "389430d08fe919071e03366f9f976f40922e51cc918a41b0d0c3782c8c3e4717"
+    },
+    {
+      "path": "scripts/run-android-poc.ps1",
+      "sizeBytes": 2957,
+      "sha256": "8cda1b557a3832b27b85a8a93049301ed97f7279ff0415257a53915f3da15f81"
+    },
+    {
+      "path": "scripts/run-lan-e2e-on-device.ps1",
+      "sizeBytes": 4041,
+      "sha256": "971bf6425b39942d53e9ab69ce79138c473ba56c714be7f189f3d4433f56fd60"
+    },
+    {
+      "path": "scripts/run-windows-poc.ps1",
+      "sizeBytes": 1696,
+      "sha256": "708e1af860a0312e07079ff0d73cf9c77b7babfe15bece64959499b82a7b4d13"
+    },
+    {
+      "path": "scripts/sync-branding.py",
+      "sizeBytes": 15690,
+      "sha256": "d0276ddf7c3fda4da4127546ba43cb76a26374952582a50929881ae27c43004b"
+    }
+  ]
+}

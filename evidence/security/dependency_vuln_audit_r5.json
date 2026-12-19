@@ -1,0 +1,774 @@
+{
+  "audit_version": "r5",
+  "audit_timestamp_utc": "2026-12-19T14:18:42Z",
+  "tls_policy": "Strict certificate verification enabled (ssl.create_default_context(cafile=certifi.where())); zero TLS bypasses.",
+  "sources": {
+    "android_maven": {
+      "endpoint": "https://api.osv.dev/v1/querybatch",
+      "ecosystem": "Maven",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:17:45Z",
+      "response_bytes": 247,
+      "response_sha256": "29d715b2212c209ee38cf0a93ae147e23e5eda0314ff917d4c40ee446eb16694"
+    },
+    "native_osv_ossfuzz": {
+      "endpoint": "https://api.osv.dev/v1/querybatch",
+      "ecosystem": "OSS-Fuzz",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:17:46Z",
+      "response_bytes": 169,
+      "response_sha256": "a9301b103804b719be42f16a6f02885878349738345c1daf0fe9bab383ddd7df"
+    },
+    "nvd_api_v2": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+    "circl_api": "https://vulnerability.circl.lu/api/search"
+  },
+  "coverage": {
+    "android_release_runtime_maven_total": 78,
+    "android_release_runtime_maven_queried": 78,
+    "android_coverage_pct": 100.0,
+    "windows_native_and_vendored_total": 7,
+    "windows_native_osv_queried": 7,
+    "windows_native_nvd_queried": 7,
+    "windows_coverage_pct": 100.0
+  },
+  "vendored_artifacts": {
+    "qrcodegen.hpp_sha256": "675b7c4f8e849b8bcd2b0bc9113c007d9917357d44d42fb7bf52ea563ca39c3c",
+    "qrcodegen.cpp_sha256": "8948b57053deb5d132bfc675ca2688b7abef9f03ec633c0de59770c945a66fc9"
+  },
+  "android_vuln_hits_count": 0,
+  "android_vuln_hits": [],
+  "android_dependencies": [
+    {
+      "coordinate": "androidx.activity:activity-ktx:1.13.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.activity:activity:1.13.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.annotation:annotation-experimental:1.4.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.annotation:annotation-jvm:1.9.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.annotation:annotation:1.9.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.appcompat:appcompat-resources:1.7.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.appcompat:appcompat:1.7.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.arch.core:core-common:2.2.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.arch.core:core-runtime:2.2.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.cardview:cardview:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.collection:collection-jvm:1.4.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.collection:collection:1.4.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.compose.runtime:runtime-annotation-android:1.9.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.compose.runtime:runtime-annotation:1.9.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.concurrent:concurrent-futures:1.1.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.constraintlayout:constraintlayout-core:1.1.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.constraintlayout:constraintlayout:2.2.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.coordinatorlayout:coordinatorlayout:1.1.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.core:core-ktx:1.18.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.core:core-viewtree:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.core:core:1.18.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.cursoradapter:cursoradapter:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.customview:customview:1.1.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.databinding:viewbinding:8.13.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.documentfile:documentfile:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.drawerlayout:drawerlayout:1.1.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.dynamicanimation:dynamicanimation:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.emoji2:emoji2-views-helper:1.3.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.emoji2:emoji2:1.3.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.fragment:fragment:1.5.4",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.interpolator:interpolator:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.legacy:legacy-support-core-utils:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-common:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-livedata-core:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-livedata:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-process:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-runtime-ktx:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-runtime:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.lifecycle:lifecycle-viewmodel:2.6.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.loader:loader:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.localbroadcastmanager:localbroadcastmanager:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.navigationevent:navigationevent-android:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.navigationevent:navigationevent:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.print:print:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.profileinstaller:profileinstaller:1.4.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.recyclerview:recyclerview:1.1.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.resourceinspection:resourceinspection-annotation:1.0.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.savedstate:savedstate-ktx:1.2.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.savedstate:savedstate:1.2.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.startup:startup-runtime:1.1.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.tracing:tracing:1.2.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.transition:transition:1.5.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.vectordrawable:vectordrawable-animated:1.1.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.vectordrawable:vectordrawable:1.1.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.versionedparcelable:versionedparcelable:1.1.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.viewpager2:viewpager2:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "androidx.viewpager:viewpager:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "com.google.android.material:material:1.12.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "com.google.errorprone:error_prone_annotations:2.15.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "com.google.guava:listenablefuture:1.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "com.google.zxing:core:3.4.1",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "com.journeyapps:zxing-android-embedded:4.3.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "com.squareup.okhttp3:okhttp:4.12.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "com.squareup.okio:okio-jvm:3.6.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "com.squareup.okio:okio:3.6.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-bom:1.8.22",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib-common:2.3.20",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.3.20",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.10.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jetbrains:annotations:23.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "coordinate": "org.jspecify:jspecify:1.0.0",
+      "osv_vuln_count": 0,
+      "osv_ids": []
+    }
+  ],
+  "native_osv_results": [
+    {
+      "component": "OpenSSL 3.6.5",
+      "linkage": "shared_dll (libcrypto-3-x64.dll, libssl-3-x64.dll)",
+      "query": {
+        "ecosystem": "OSS-Fuzz",
+        "package": "openssl",
+        "version": "3.6.5"
+      },
+      "vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "component": "Boost (Asio/Beast) 1.90.0",
+      "linkage": "static/header-only",
+      "query": {
+        "ecosystem": "OSS-Fuzz",
+        "package": "boost",
+        "version": "1.90.0"
+      },
+      "vuln_count": 2,
+      "osv_ids": [
+        "OSV-2024-112",
+        "OSV-2024-914"
+      ]
+    },
+    {
+      "component": "libwebp 1.5.0",
+      "linkage": "static",
+      "query": {
+        "ecosystem": "OSS-Fuzz",
+        "package": "libwebp",
+        "version": "1.5.0"
+      },
+      "vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "component": "nlohmann/json 3.12.0",
+      "linkage": "header-only",
+      "query": {
+        "ecosystem": "OSS-Fuzz",
+        "package": "json",
+        "version": "3.12.0"
+      },
+      "vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "component": "Project Nayuki QR-Code-generator (vendored C++ MIT)",
+      "linkage": "static_vendored",
+      "query": {
+        "ecosystem": "OSS-Fuzz",
+        "package": "qr-code-generator",
+        "version": "1.8.0"
+      },
+      "vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "component": "MSYS2 UCRT64 gcc-libs 15.2.0-13 (libstdc++-6.dll, libgcc_s_seh-1.dll)",
+      "linkage": "bundled_runtime_dll",
+      "query": {
+        "ecosystem": "OSS-Fuzz",
+        "package": "gcc",
+        "version": "15.2.0"
+      },
+      "vuln_count": 0,
+      "osv_ids": []
+    },
+    {
+      "component": "MSYS2 UCRT64 winpthreads 14.0.0.r1.gbd663f0e1-1 (libwinpthread-1.dll)",
+      "linkage": "bundled_runtime_dll",
+      "query": {
+        "ecosystem": "OSS-Fuzz",
+        "package": "mingw-w64",
+        "version": "14.0.0"
+      },
+      "vuln_count": 0,
+      "osv_ids": []
+    }
+  ],
+  "osv_finding_details": [
+    {
+      "id": "OSV-2024-112",
+      "summary": "Stack-overflow in boost::read_graphviz_detail::parser::parse_subgraph",
+      "details": "OSS-Fuzz report: https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=66719\n\n```\nCrash type: Stack-overflow\nCrash state:\nboost::read_graphviz_detail::parser::parse_subgraph\nboost::read_graphviz_detail::parser::parse_endpoint_rest\nboost::read_graphviz_detail::parser::parse_stmt\n```\n",
+      "query_sha256": "20d14fdcb57607c0e060d3e108b5173edb53604d50e064b44c709a68f4b55828",
+      "timestamp_utc": "2026-12-19T14:17:46Z"
+    },
+    {
+      "id": "OSV-2024-914",
+      "summary": "UNKNOWN READ in boost::re_detail_500::basic_regex_formatter<std::__1::ostream_iterator<char, cha",
+      "details": "OSS-Fuzz report: https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=66851\n\n```\nCrash type: UNKNOWN READ\nCrash state:\nboost::re_detail_500::basic_regex_formatter<std::__1::ostream_iterator<char, cha\nboost::re_detail_500::basic_regex_formatter<std::__1::ostream_iterator<char, cha\nstd::__1::ostream_iterator<char, char, std::__1::char_traits<char> > boost::re_d\n```\n",
+      "query_sha256": "9b3ee27250bb7f60818ea286c77c2be6bea3cfd4d353cbddaf5ed152cde4964c",
+      "timestamp_utc": "2026-12-19T14:17:47Z"
+    }
+  ],
+  "native_nvd_v2_results": [
+    {
+      "component": "OpenSSL 3.6.5",
+      "query_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cpeName=cpe%3A2.3%3Aa%3Aopenssl%3Aopenssl%3A3.6.5%3A%2A%3A%2A%3A%2A%3A%2A%3A%2A%3A%2A%3A%2A&resultsPerPage=20",
+      "query_params": {
+        "cpeName": "cpe:2.3:a:openssl:openssl:3.6.5:*:*:*:*:*:*:*"
+      },
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:17:47Z",
+      "response_bytes": 29580,
+      "response_sha256": "5d7b7726ea7d94334f2ce760f5726d7868eb8fb54b368d5560fe0f85ce02eefd",
+      "total_results": 5,
+      "cves": [
+        {
+          "id": "CVE-2009-1390",
+          "vulnStatus": "Modified",
+          "cvssScore": 6.8,
+          "severity": "MEDIUM",
+          "summary": "Mutt 1.5.19, when linked against (1) OpenSSL (mutt_ssl.c) or (2) GnuTLS (mutt_ssl_gnutls.c), allows connections when only one TLS certificate in the chain is accepted instead of verifying the entire chain, which allows remote attackers to s"
+        },
+        {
+          "id": "CVE-2009-3765",
+          "vulnStatus": "Modified",
+          "cvssScore": 6.8,
+          "severity": "MEDIUM",
+          "summary": "mutt_ssl.c in mutt 1.5.19 and 1.5.20, when OpenSSL is used, does not properly handle a '\\0' character in a domain name in the subject's Common Name (CN) field of an X.509 certificate, which allows man-in-the-middle attackers to spoof arbitr"
+        },
+        {
+          "id": "CVE-2009-3766",
+          "vulnStatus": "Modified",
+          "cvssScore": 6.8,
+          "severity": "MEDIUM",
+          "summary": "mutt_ssl.c in mutt 1.5.16 and other versions before 1.5.19, when OpenSSL is used, does not verify the domain name in the subject's Common Name (CN) field of an X.509 certificate, which allows man-in-the-middle attackers to spoof SSL servers"
+        },
+        {
+          "id": "CVE-2009-3767",
+          "vulnStatus": "Modified",
+          "cvssScore": 4.3,
+          "severity": "MEDIUM",
+          "summary": "libraries/libldap/tls_o.c in OpenLDAP 2.2 and 2.4, and possibly other versions, when OpenSSL is used, does not properly handle a '\\0' character in a domain name in the subject's Common Name (CN) field of an X.509 certificate, which allows m"
+        },
+        {
+          "id": "CVE-2019-0190",
+          "vulnStatus": "Modified",
+          "cvssScore": 7.5,
+          "severity": "HIGH",
+          "summary": "A bug exists in the way mod_ssl handled client renegotiations. A remote attacker could send a carefully crafted request that would cause mod_ssl to enter a loop leading to a denial of service. This bug can be only triggered with Apache HTTP"
+        }
+      ],
+      "error": null
+    },
+    {
+      "component": "Boost (Asio/Beast) 1.90.0",
+      "query_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=boost+1.90&resultsPerPage=20",
+      "query_params": {
+        "keywordSearch": "boost 1.90"
+      },
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:17:54Z",
+      "response_bytes": 146,
+      "response_sha256": "561f505babee6fdb66fef089b2f9034465a3ab8dbfe51726a598542298859504",
+      "total_results": 0,
+      "cves": [],
+      "error": null
+    },
+    {
+      "component": "libwebp 1.5.0",
+      "query_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cpeName=cpe%3A2.3%3Aa%3Awebmproject%3Alibwebp%3A1.5.0%3A%2A%3A%2A%3A%2A%3A%2A%3A%2A%3A%2A%3A%2A&resultsPerPage=20",
+      "query_params": {
+        "cpeName": "cpe:2.3:a:webmproject:libwebp:1.5.0:*:*:*:*:*:*:*"
+      },
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:02Z",
+      "response_bytes": 146,
+      "response_sha256": "09b5f6243262e475bc78021fedf9d0105bd2028b501e5e37aeb323de2ec791a1",
+      "total_results": 0,
+      "cves": [],
+      "error": null
+    },
+    {
+      "component": "nlohmann/json 3.12.0",
+      "query_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=nlohmann+json&resultsPerPage=20",
+      "query_params": {
+        "keywordSearch": "nlohmann json"
+      },
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:10Z",
+      "response_bytes": 6906,
+      "response_sha256": "a8060df8c248212a4e326879fd31fe3ced860808681e5d9db46b18436e4306bd",
+      "total_results": 2,
+      "cves": [
+        {
+          "id": "CVE-2024-34363",
+          "vulnStatus": "Modified",
+          "cvssScore": 7.5,
+          "severity": "HIGH",
+          "summary": "Envoy is a cloud-native, open source edge and service proxy. Due to how Envoy invoked the nlohmann JSON library, the library could throw an uncaught exception from downstream data if incomplete UTF-8 strings were serialized. The uncaught ex"
+        },
+        {
+          "id": "CVE-2026-42355",
+          "vulnStatus": "Analyzed",
+          "cvssScore": 3.3,
+          "severity": "LOW",
+          "summary": "NanaZip is an open source file archive. From 5.0.1252.0 to before 6.0.1698.0, an uncontrolled recursion vulnerability exists in the Electron Archive (ASAR) parser in NanaZip. When opening a crafted .asar file with deeply nested JSON in the "
+        }
+      ],
+      "error": null
+    },
+    {
+      "component": "Project Nayuki QR-Code-generator (vendored C++ MIT)",
+      "query_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=qrcodegen+nayuki&resultsPerPage=20",
+      "query_params": {
+        "keywordSearch": "qrcodegen nayuki"
+      },
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:20Z",
+      "response_bytes": 146,
+      "response_sha256": "9e846c66f1c5a744660553915e2c5c066cc8a25db5723862ca0fd2501f05c437",
+      "total_results": 0,
+      "cves": [],
+      "error": null
+    },
+    {
+      "component": "MSYS2 UCRT64 gcc-libs 15.2.0-13 (libstdc++-6.dll, libgcc_s_seh-1.dll)",
+      "query_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=gcc+libstdc%2B%2B+15&resultsPerPage=20",
+      "query_params": {
+        "keywordSearch": "gcc libstdc++ 15"
+      },
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:27Z",
+      "response_bytes": 146,
+      "response_sha256": "7982e0b62102d75d5ebb9dabf312c147cfdfa43b9e592f20b4869486eb1a582c",
+      "total_results": 0,
+      "cves": [],
+      "error": null
+    },
+    {
+      "component": "MSYS2 UCRT64 winpthreads 14.0.0.r1.gbd663f0e1-1 (libwinpthread-1.dll)",
+      "query_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=mingw-w64+winpthreads&resultsPerPage=20",
+      "query_params": {
+        "keywordSearch": "mingw-w64 winpthreads"
+      },
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:36Z",
+      "response_bytes": 146,
+      "response_sha256": "6db264db4f43fae52f8e123d1a747f2cb17512cfdf224cb9b38a21e0f835f665",
+      "total_results": 0,
+      "cves": [],
+      "error": null
+    }
+  ],
+  "native_circl_results": [
+    {
+      "component": "OpenSSL 3.6.5",
+      "query_url": "https://vulnerability.circl.lu/api/search/openssl/openssl",
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:39Z",
+      "response_bytes": 212105,
+      "response_sha256": "b481ec023b37c38755ab1138684f174679da22f350d80d840b16deef4f4dbd52",
+      "sample_ids_head": [
+        "CVE-2016-2183",
+        "CVE-2025-15467"
+      ],
+      "error": null
+    },
+    {
+      "component": "Boost (Asio/Beast) 1.90.0",
+      "query_url": "https://vulnerability.circl.lu/api/search/boost/boost",
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:40Z",
+      "response_bytes": 95618,
+      "response_sha256": "da42fad240da414478f3f83bcd08899b73b9a9185158bd01d44e6fddb74db538",
+      "sample_ids_head": [
+        "CVE-2016-9840",
+        "CVE-2013-0252",
+        "CVE-2008-0172",
+        "CVE-2008-0171"
+      ],
+      "error": null
+    },
+    {
+      "component": "libwebp 1.5.0",
+      "query_url": "https://vulnerability.circl.lu/api/search/webmproject/libwebp",
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:41Z",
+      "response_bytes": 63966,
+      "response_sha256": "1a7c47fecd1b07d32b9296fec3b884893c17fe6fa2b81a4edd78a1af6290d403",
+      "sample_ids_head": [
+        "CVE-2023-4863",
+        "CVE-2023-1999",
+        "CVE-2020-36332",
+        "CVE-2020-36331",
+        "CVE-2020-36330"
+      ],
+      "error": null
+    },
+    {
+      "component": "nlohmann/json 3.12.0",
+      "query_url": "https://vulnerability.circl.lu/api/search/nlohmann/json",
+      "tls_verification": "strict_certifi_verified",
+      "http_status": 200,
+      "timestamp_utc": "2026-12-19T14:18:42Z",
+      "response_bytes": 62,
+      "response_sha256": "990c96b18c211d8025f0b89dbb51578148e736b72b6cfaf5f1e4636ec7397b80",
+      "sample_ids_head": [],
+      "error": null
+    }
+  ],
+  "triage_conclusions": [
+    {
+      "id": "OSV-2024-112",
+      "component": "Boost 1.90.0",
+      "status": "NOT_AFFECTED",
+      "reason": "Affects boost::read_graphviz_detail::parser (Boost.Graph); CMakeLists configures BOOST_INCLUDE_LIBRARIES='beast;asio' only."
+    },
+    {
+      "id": "OSV-2024-914",
+      "component": "Boost 1.90.0",
+      "status": "NOT_AFFECTED",
+      "reason": "Affects boost::re_detail_500 (Boost.Regex); Boost.Regex is neither built nor included."
+    },
+    {
+      "id": "CVE-2019-0190 / CVE-2009-1390 / CVE-2009-3765 / CVE-2009-3766 / CVE-2009-3767",
+      "component": "OpenSSL 3.6.5 (libcrypto-3-x64.dll, libssl-3-x64.dll)",
+      "status": "NOT_AFFECTED_CPE_NOISE",
+      "reason": "Upgraded MSYS2 UCRT64 OpenSSL from 3.6.1 to 3.6.5 (fixing all 49 2026 CVEs reported against <=3.6.4). The only 5 NVD matches for openssl:3.6.5 are un-bounded legacy third-party app CVEs (Mutt 1.5.x, OpenLDAP 2.2/2.4, Apache mod_ssl 2.4.37 with TLS renegotiation disabled/not TLS 1.3), none affecting ClipQS or OpenSSL 3.6.5."
+    },
+    {
+      "id": "CVE-2024-34363 / CVE-2026-42355",
+      "component": "nlohmann/json 3.12.0",
+      "status": "NOT_AFFECTED_CPE_NOISE",
+      "reason": "Keyword search matches other projects (Envoy proxy C++ usage / NanaZip ASAR depth limit). ClipQS strictly validates bounded <=64 KiB JSON control payloads with strict UTF-8 and duplicate-key rejection."
+    }
+  ]
+}

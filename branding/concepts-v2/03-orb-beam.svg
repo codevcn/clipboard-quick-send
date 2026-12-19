@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Orb Beam - Clipboard Quick Send">
+  <title>03 — Orb Beam</title>
+  <!-- Source clipboard tile (bottom-left) -->
+  <g fill="currentColor">
+    <path fill-rule="evenodd" d="
+      M 21 38 H 25 V 35 A 4 4 0 0 1 29 31 H 41 A 4 4 0 0 1 45 35 V 38 H 49 A 8 8 0 0 1 57 46 V 78 A 8 8 0 0 1 49 86 H 21 A 8 8 0 0 1 13 78 V 46 A 8 8 0 0 1 21 38 Z
+      M 23 48 V 76 H 47 V 48 H 43 A 3 3 0 0 1 40 50 H 30 A 3 3 0 0 1 27 48 Z
+      M 30 37 V 44 H 40 V 37 Z
+    "/>
+  </g>
+  <!-- Direct local wireless arcs & target node (top-right) -->
+  <g fill="none" stroke="var(--cqs-accent, #0D9488)" stroke-width="6.5" stroke-linecap="round">
+    <path d="M 48 26 A 26 26 0 0 1 74 52"/>
+    <path d="M 48 13 A 39 39 0 0 1 87 52"/>
+  </g>
+  <circle cx="77" cy="23" r="8" fill="var(--cqs-accent, #0D9488)"/>
+</svg>

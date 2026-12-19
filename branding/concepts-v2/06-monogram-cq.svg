@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Monogram CQ - Clipboard Quick Send">
+  <title>06 — Monogram CQ</title>
+  <!-- Bold geometric C (Clipboard) optically centered -->
+  <path fill="currentColor" d="
+    M 60 28 A 29 29 0 1 0 60 72 L 50 62 A 15 15 0 1 1 50 38 Z
+  "/>
+  <!-- Core dot inside C -->
+  <circle cx="40" cy="50" r="7.5" fill="currentColor"/>
+  <!-- Crisp NE quick-send arrow forming Q tail -->
+  <path fill="var(--cqs-accent, #0D9488)" d="
+    M 57 35 H 84 A 3 3 0 0 1 87 38 V 65 A 3 3 0 0 1 81.9 67.1 L 75 60.2 L 60.5 74.7 A 5 5 0 0 1 53.4 67.6 L 67.9 53.1 L 54.9 40.1 A 3 3 0 0 1 57 35 Z
+  "/>
+</svg>

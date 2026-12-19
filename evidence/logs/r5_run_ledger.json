@@ -1,0 +1,278 @@
+[
+  {
+    "step": "branding_check",
+    "command": "D:\\Python-3-12\\python.exe scripts/sync-branding.py --check",
+    "started_at_utc": "2026-12-19T12:14:41Z",
+    "finished_at_utc": "2026-12-19T12:14:50Z",
+    "duration_s": 8.91,
+    "exit_code": 0,
+    "target_binary_or_apk": "branding/",
+    "outputs": [
+      "evidence/logs/branding_idempotency_r5.log"
+    ]
+  },
+  {
+    "step": "windows_cmake_clean_build",
+    "command": "powershell -NoProfile -Command cmake -S apps\\windows -B apps\\windows\\build -G Ninja; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; cmake --build apps\\windows\\build --clean-first",
+    "started_at_utc": "2026-12-19T12:14:50Z",
+    "finished_at_utc": "2026-12-19T12:14:50Z",
+    "duration_s": 0.75,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/windows/build/ClipboardQuickSend.exe",
+    "outputs": [
+      "evidence/logs/windows_build_r5.log"
+    ]
+  },
+  {
+    "step": "clip_poc_tests",
+    "command": "D:\\D-Personal\\projects-ver-later\\clipboard-quick-send\\apps\\windows\\build\\clip_poc_tests.exe",
+    "started_at_utc": "2026-12-19T12:14:50Z",
+    "finished_at_utc": "2026-12-19T12:14:51Z",
+    "duration_s": 0.45,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/windows/build/clip_poc_tests.exe",
+    "outputs": [
+      "evidence/logs/clip_poc_tests_r5.log"
+    ]
+  },
+  {
+    "step": "clipqs_tests",
+    "command": "D:\\D-Personal\\projects-ver-later\\clipboard-quick-send\\apps\\windows\\build\\clipqs_tests.exe",
+    "started_at_utc": "2026-12-19T12:14:51Z",
+    "finished_at_utc": "2026-12-19T12:14:54Z",
+    "duration_s": 3.02,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/windows/build/clipqs_tests.exe",
+    "outputs": [
+      "evidence/logs/clipqs_tests_r5.log"
+    ]
+  },
+  {
+    "step": "gdb_teardown",
+    "command": "D:\\Programs-ver-Later\\msys64\\ucrt64\\bin\\gdb.exe -batch -ex set pagination off -ex run -ex info threads -ex quit D:\\D-Personal\\projects-ver-later\\clipboard-quick-send\\apps\\windows\\build\\clipqs_tests.exe",
+    "started_at_utc": "2026-12-19T12:14:54Z",
+    "finished_at_utc": "2026-12-19T12:14:59Z",
+    "duration_s": 4.92,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/windows/build/clipqs_tests.exe",
+    "outputs": [
+      "evidence/logs/gdb_teardown_r5.log"
+    ]
+  },
+  {
+    "step": "windows_packaging",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows-onedir.ps1",
+    "started_at_utc": "2026-12-19T12:14:59Z",
+    "finished_at_utc": "2026-12-19T12:15:12Z",
+    "duration_s": 13.59,
+    "exit_code": 0,
+    "target_binary_or_apk": "installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe",
+    "outputs": [
+      "evidence/logs/windows_packaging_r5.log",
+      "apps/windows/dist/onedir/ClipboardQuickSend.exe",
+      "installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe"
+    ]
+  },
+  {
+    "step": "windows_binary_inspection",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\dell\\.gemini\\antigravity\\brain\\3f21f056-0a86-48ae-838f-cbac3e5ad0c8\\scratch\\_inspect_win_r5.ps1",
+    "started_at_utc": "2026-12-19T12:15:12Z",
+    "finished_at_utc": "2026-12-19T12:15:18Z",
+    "duration_s": 5.23,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/windows/dist/onedir/ClipboardQuickSend.exe",
+    "outputs": [
+      "evidence/logs/windows_binary_inspection_r5.log"
+    ]
+  },
+  {
+    "step": "objdump_dlls",
+    "command": "powershell -NoProfile -Command & 'D:\\Programs-ver-Later\\msys64\\ucrt64\\bin\\objdump.exe' -p apps\\windows\\dist\\onedir\\ClipboardQuickSend.exe | Select-String -Pattern '^(Characteristics|Time/Date|MajorSubsystem|MinorSubsystem|Subsystem|DllCharacteristics|\\tDLL Name:)' | ForEach-Object { $_.Line }",
+    "started_at_utc": "2026-12-19T12:15:18Z",
+    "finished_at_utc": "2026-12-19T12:15:22Z",
+    "duration_s": 4.19,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/windows/dist/onedir/ClipboardQuickSend.exe",
+    "outputs": [
+      "evidence/logs/objdump_dlls_r5.log"
+    ]
+  },
+  {
+    "step": "windows_loopback_benchmark",
+    "command": "D:\\D-Personal\\projects-ver-later\\clipboard-quick-send\\apps\\windows\\build\\clipqs_benchmark.exe --out-csv evidence/benchmark/windows_loopback_r5.csv --iterations 10",
+    "started_at_utc": "2026-12-19T12:15:22Z",
+    "finished_at_utc": "2026-12-19T12:21:36Z",
+    "duration_s": 373.95,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/windows/build/clipqs_benchmark.exe",
+    "outputs": [
+      "evidence/logs/windows_benchmark_r5.log",
+      "evidence/benchmark/windows_loopback_r5.csv"
+    ]
+  },
+  {
+    "step": "windows_installer_lifecycle_and_idle",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\dell\\.gemini\\antigravity\\brain\\3f21f056-0a86-48ae-838f-cbac3e5ad0c8\\scratch\\win_installer_lifecycle_r5.ps1",
+    "started_at_utc": "2026-12-19T12:52:55Z",
+    "finished_at_utc": "2026-12-19T12:58:49Z",
+    "duration_s": 354.45,
+    "exit_code": 0,
+    "target_binary_or_apk": "installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe",
+    "outputs": [
+      "evidence/logs/win_installer_runner_r5.log",
+      "evidence/logs/inno_install_r5.log",
+      "evidence/logs/inno_upgrade_r5.log",
+      "evidence/logs/inno_uninstall_r5.log",
+      "evidence/logs/win_installer_startup_idle_r5.log"
+    ]
+  },
+  {
+    "step": "android_gradle_build_and_unit_tests",
+    "command": "powershell -NoProfile -Command Push-Location apps\\android; .\\gradlew.bat --no-daemon --console=plain --rerun-tasks :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:lintVitalRelease :paste-target:assembleDebug; $rc = $LASTEXITCODE; Pop-Location; exit $rc",
+    "started_at_utc": "2026-12-19T14:12:01Z",
+    "finished_at_utc": "2026-12-19T14:17:07Z",
+    "duration_s": 306.09,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/android/app/build/outputs/apk/release/app-release.apk",
+    "outputs": [
+      "evidence/logs/android_gradle_r5.log",
+      "apps/android/app/build/outputs/apk/release/app-release.apk",
+      "apps/android/app/build/outputs/apk/debug/app-debug.apk",
+      "apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+    ]
+  },
+  {
+    "step": "android_release_dependencies",
+    "command": "powershell -NoProfile -Command Push-Location apps\\android; .\\gradlew.bat --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath; $rc = $LASTEXITCODE; Pop-Location; exit $rc",
+    "started_at_utc": "2026-12-19T14:17:07Z",
+    "finished_at_utc": "2026-12-19T14:17:44Z",
+    "duration_s": 36.23,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/android/app/build.gradle.kts",
+    "outputs": [
+      "evidence/logs/android_release_deps_r5.txt"
+    ]
+  },
+  {
+    "step": "dependency_vuln_audit",
+    "command": "D:\\Python-3-12\\python.exe C:\\Users\\dell\\.gemini\\antigravity\\brain\\3f21f056-0a86-48ae-838f-cbac3e5ad0c8\\scratch\\run_dep_audit_r5.py",
+    "started_at_utc": "2026-12-19T14:17:44Z",
+    "finished_at_utc": "2026-12-19T14:18:42Z",
+    "duration_s": 58.84,
+    "exit_code": 0,
+    "target_binary_or_apk": "evidence/logs/android_release_deps_r5.txt",
+    "outputs": [
+      "evidence/logs/dependency_audit_runner_r5.log",
+      "evidence/security/dependency_vuln_audit_r5.json"
+    ]
+  },
+  {
+    "step": "apksigner_verify",
+    "command": "D:\\Programs-ver-Later\\Android\\build-tools\\35.0.0\\apksigner.bat verify --verbose --print-certs apps/android/app/build/outputs/apk/release/app-release.apk",
+    "started_at_utc": "2026-12-19T14:18:43Z",
+    "finished_at_utc": "2026-12-19T14:18:43Z",
+    "duration_s": 0.76,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/android/app/build/outputs/apk/release/app-release.apk",
+    "outputs": [
+      "evidence/logs/apksigner_verify_r5.log"
+    ]
+  },
+  {
+    "step": "android_binary_inspection",
+    "command": "powershell -NoProfile -Command & 'D:\\Programs-ver-Later\\Android\\build-tools\\35.0.0\\apksigner.bat' verify --verbose --print-certs 'apps/android/app/build/outputs/apk/release/app-release.apk'; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; Write-Output ''; Write-Output '=== AAPT2 BADGING ==='; & 'D:\\Programs-ver-Later\\Android\\build-tools\\35.0.0\\aapt2.exe' dump badging 'apps/android/app/build/outputs/apk/release/app-release.apk'; Write-Output ''; Write-Output '=== AAPT2 PERMISSIONS ==='; & 'D:\\Programs-ver-Later\\Android\\build-tools\\35.0.0\\aapt2.exe' dump permissions 'apps/android/app/build/outputs/apk/release/app-release.apk'",
+    "started_at_utc": "2026-12-19T14:18:43Z",
+    "finished_at_utc": "2026-12-19T14:18:45Z",
+    "duration_s": 1.59,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/android/app/build/outputs/apk/release/app-release.apk",
+    "outputs": [
+      "evidence/logs/android_binary_inspection_r5.log"
+    ]
+  },
+  {
+    "step": "sm_a505f_lifecycle_regression",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\dell\\.gemini\\antigravity\\brain\\3f21f056-0a86-48ae-838f-cbac3e5ad0c8\\scratch\\_run_lifecycle_r5.ps1",
+    "started_at_utc": "2026-12-19T14:18:45Z",
+    "finished_at_utc": "2026-12-19T14:19:41Z",
+    "duration_s": 56.31,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+    "outputs": [
+      "evidence/logs/android_lifecycle_regression_r5.log"
+    ]
+  },
+  {
+    "step": "sm_a505f_lan_e2e_and_benchmark",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-lan-e2e-on-device.ps1",
+    "started_at_utc": "2026-12-19T14:19:41Z",
+    "finished_at_utc": "2026-12-19T14:50:44Z",
+    "duration_s": 1862.94,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/android/app/build/outputs/apk/debug/app-debug.apk",
+    "outputs": [
+      "evidence/logs/lan_e2e_wrapper_r5.log",
+      "evidence/test-results/sm_a505f_lan_e2e_r5.log",
+      "evidence/test-results/c35_transfers_r5.csv",
+      "evidence/test-results/sm_a505f_e2e_metrics_r5.txt",
+      "evidence/benchmark/sm_a505f_wifi_lan_bench.csv"
+    ]
+  },
+  {
+    "step": "install_release_apk_and_pastetarget",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\dell\\.gemini\\antigravity\\brain\\3f21f056-0a86-48ae-838f-cbac3e5ad0c8\\scratch\\_install_release_r5.ps1",
+    "started_at_utc": "2026-12-19T14:50:44Z",
+    "finished_at_utc": "2026-12-19T14:50:59Z",
+    "duration_s": 15.19,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/android/app/build/outputs/apk/release/app-release.apk",
+    "outputs": []
+  },
+  {
+    "step": "live_release_interop_and_c13",
+    "command": "D:\\Python-3-12\\python.exe C:\\Users\\dell\\.gemini\\antigravity\\brain\\3f21f056-0a86-48ae-838f-cbac3e5ad0c8\\scratch\\live_release_interop_r5.py",
+    "started_at_utc": "2026-12-19T14:50:59Z",
+    "finished_at_utc": "2026-12-19T14:54:29Z",
+    "duration_s": 210.05,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/windows/dist/onedir/ClipboardQuickSend.exe",
+    "outputs": [
+      "evidence/logs/live_release_interop_runner_r5.log",
+      "evidence/logs/live_release_interop_r5.log",
+      "evidence/logs/c13_provider_lifecycle_r5.log",
+      "evidence/screenshots/windows_main.png",
+      "evidence/screenshots/windows_pairing.png",
+      "evidence/screenshots/windows_main_connected.png",
+      "evidence/screenshots/android_release_ui.png",
+      "evidence/screenshots/android_release_connected.png",
+      "evidence/screenshots/android_qr_scanner.png"
+    ]
+  },
+  {
+    "step": "android_cold_start_30_and_meminfo",
+    "command": "D:\\Programs-ver-Later\\Android\\platform-tools\\adb.exe -s R58M48142LT shell am start -W -S com.clipquicksend.app/.ui.MainActivity (x30) + dumpsys meminfo",
+    "started_at_utc": "2026-12-19T14:54:29Z",
+    "finished_at_utc": "2026-12-19T14:55:16Z",
+    "duration_s": 46.58,
+    "exit_code": 0,
+    "target_binary_or_apk": "apps/android/app/build/outputs/apk/release/app-release.apk",
+    "outputs": [
+      "evidence/logs/android_cold_start_30_r5.log",
+      "evidence/logs/android_meminfo_release_r5.log"
+    ]
+  },
+  {
+    "step": "compute_benchmark_stats",
+    "command": "D:\\Python-3-12\\python.exe C:\\Users\\dell\\.gemini\\antigravity\\brain\\3f21f056-0a86-48ae-838f-cbac3e5ad0c8\\scratch\\compute_r5_benchmarks.py",
+    "started_at_utc": "2026-12-19T14:55:16Z",
+    "finished_at_utc": "2026-12-19T14:55:16Z",
+    "duration_s": 0.19,
+    "exit_code": 0,
+    "target_binary_or_apk": "evidence/benchmark/raw-results.csv",
+    "outputs": [
+      "evidence/logs/compute_benchmarks_r5.log",
+      "evidence/benchmark/raw-results.csv",
+      "evidence/benchmark/stats_summary_r5.txt"
+    ]
+  }
+]

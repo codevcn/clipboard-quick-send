@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Dot Matrix - Clipboard Quick Send">
+  <title>08 — Dot Matrix</title>
+  <!-- Uniform 5x5 grid dots forming clipboard silhouette (step 15px: 20, 35, 50, 65, 80) -->
+  <g fill="currentColor">
+    <!-- Top clasp -->
+    <circle cx="35" cy="14" r="4.6"/>
+    <circle cx="50" cy="14" r="4.6"/>
+    <circle cx="65" cy="14" r="4.6"/>
+    <!-- Row 1 -->
+    <circle cx="20" cy="29" r="4.8"/>
+    <circle cx="35" cy="29" r="4.8"/>
+    <!-- Row 2 -->
+    <circle cx="20" cy="44" r="4.8"/>
+    <circle cx="35" cy="44" r="4.8"/>
+    <!-- Row 3 -->
+    <circle cx="20" cy="59" r="4.8"/>
+    <circle cx="80" cy="59" r="4.8"/>
+    <!-- Row 4 -->
+    <circle cx="20" cy="74" r="4.8"/>
+    <circle cx="50" cy="74" r="4.8"/>
+    <circle cx="65" cy="74" r="4.8"/>
+    <circle cx="80" cy="74" r="4.8"/>
+    <!-- Row 5 -->
+    <circle cx="20" cy="88" r="4.8"/>
+    <circle cx="35" cy="88" r="4.8"/>
+    <circle cx="50" cy="88" r="4.8"/>
+    <circle cx="65" cy="88" r="4.8"/>
+    <circle cx="80" cy="88" r="4.8"/>
+  </g>
+  <!-- Bold accent NE arrow dots on exact grid -->
+  <g fill="var(--cqs-accent, #0D9488)">
+    <circle cx="35" cy="74" r="5.9"/>
+    <circle cx="50" cy="59" r="5.9"/>
+    <circle cx="65" cy="44" r="5.9"/>
+    <circle cx="80" cy="29" r="6.4"/>
+    <circle cx="65" cy="29" r="5.9"/>
+    <circle cx="50" cy="29" r="5.4"/>
+    <circle cx="80" cy="44" r="5.9"/>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Clipboard Quick Send logo</title>
+  <!-- 08 — Dot Matrix: uniform 5x5 clipboard matrix (Deep Slate #14212B) + NE kinetic send arrow (Signal Teal #0D9488) -->
+  <!-- Top clasp -->
+  <circle cx="89.6" cy="35.84" r="11.78" fill="#14212B"/>
+  <circle cx="128" cy="35.84" r="11.78" fill="#14212B"/>
+  <circle cx="166.4" cy="35.84" r="11.78" fill="#14212B"/>
+  <!-- Row 1 -->
+  <circle cx="51.2" cy="74.24" r="12.29" fill="#14212B"/>
+  <circle cx="89.6" cy="74.24" r="12.29" fill="#14212B"/>
+  <!-- Row 2 -->
+  <circle cx="51.2" cy="112.64" r="12.29" fill="#14212B"/>
+  <circle cx="89.6" cy="112.64" r="12.29" fill="#14212B"/>
+  <!-- Row 3 -->
+  <circle cx="51.2" cy="151.04" r="12.29" fill="#14212B"/>
+  <circle cx="204.8" cy="151.04" r="12.29" fill="#14212B"/>
+  <!-- Row 4 -->
+  <circle cx="51.2" cy="189.44" r="12.29" fill="#14212B"/>
+  <circle cx="128" cy="189.44" r="12.29" fill="#14212B"/>
+  <circle cx="166.4" cy="189.44" r="12.29" fill="#14212B"/>
+  <circle cx="204.8" cy="189.44" r="12.29" fill="#14212B"/>
+  <!-- Row 5 -->
+  <circle cx="51.2" cy="225.28" r="12.29" fill="#14212B"/>
+  <circle cx="89.6" cy="225.28" r="12.29" fill="#14212B"/>
+  <circle cx="128" cy="225.28" r="12.29" fill="#14212B"/>
+  <circle cx="166.4" cy="225.28" r="12.29" fill="#14212B"/>
+  <circle cx="204.8" cy="225.28" r="12.29" fill="#14212B"/>
+  <!-- Bold accent NE kinetic arrow dots -->
+  <circle cx="89.6" cy="189.44" r="15.1" fill="#0D9488"/>
+  <circle cx="128" cy="151.04" r="15.1" fill="#0D9488"/>
+  <circle cx="166.4" cy="112.64" r="15.1" fill="#0D9488"/>
+  <circle cx="204.8" cy="74.24" r="16.38" fill="#0D9488"/>
+  <circle cx="166.4" cy="74.24" r="15.1" fill="#0D9488"/>
+  <circle cx="128" cy="74.24" r="13.82" fill="#0D9488"/>
+  <circle cx="204.8" cy="112.64" r="15.1" fill="#0D9488"/>
+</svg>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.clipquicksend.app.security.TlsPinningAndHttpSecurityTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-19T14:14:35.519Z" hostname="LTH-KARINA-PC" time="0.894">
+  <properties/>
+  <testcase name="pairingCompleteRejectsWrongServerHostOrProtocolVersion" classname="com.clipquicksend.app.security.TlsPinningAndHttpSecurityTest" time="0.588"/>
+  <testcase name="mismatchedCertPinIsRejected" classname="com.clipquicksend.app.security.TlsPinningAndHttpSecurityTest" time="0.071"/>
+  <testcase name="cleartextHttpRejectedByTlsConnectionSpec" classname="com.clipquicksend.app.security.TlsPinningAndHttpSecurityTest" time="0.015"/>
+  <testcase name="wrongSanHostnameRejectedEvenWhenCertPinMatches" classname="com.clipquicksend.app.security.TlsPinningAndHttpSecurityTest" time="0.091"/>
+  <testcase name="validPinnedCertAndSanSucceeds" classname="com.clipquicksend.app.security.TlsPinningAndHttpSecurityTest" time="0.128"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 19, 2026 9:14:36 PM okhttp3.internal.platform.Platform log
+INFO: Http2Connection.Listener failure for MockWebServer kubernetes.docker.internal
+java.io.IOException: closed
+	at okhttp3.internal.http2.Http2Writer.data(Http2Writer.kt:150)
+	at okhttp3.internal.http2.Http2Connection.writeData(Http2Connection.kt:332)
+	at okhttp3.internal.http2.Http2Stream$FramingSink.emitFrame(Http2Stream.kt:565)
+	at okhttp3.internal.http2.Http2Stream$FramingSink.write(Http2Stream.kt:532)
+	at okio.RealBufferedSink.emitCompleteSegments(RealBufferedSink.kt:256)
+	at okio.RealBufferedSink.write(RealBufferedSink.kt:147)
+	at okhttp3.mockwebserver.MockWebServer.throttledTransfer(MockWebServer.kt:887)
+	at okhttp3.mockwebserver.MockWebServer.access$throttledTransfer(MockWebServer.kt:101)
+	at okhttp3.mockwebserver.MockWebServer$Http2SocketHandler.writeResponse(MockWebServer.kt:1098)
+	at okhttp3.mockwebserver.MockWebServer$Http2SocketHandler.onStream(MockWebServer.kt:977)
+	at okhttp3.internal.http2.Http2Connection$ReaderRunnable$headers$lambda$2$$inlined$execute$default$1.runOnce(TaskQueue.kt:220)
+	at okhttp3.internal.concurrent.TaskRunner.runTask(TaskRunner.kt:116)
+	at okhttp3.internal.concurrent.TaskRunner.access$runTask(TaskRunner.kt:42)
+	at okhttp3.internal.concurrent.TaskRunner$runnable$1.run(TaskRunner.kt:65)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+	Suppressed: okhttp3.internal.http2.StreamResetException: stream was reset: CANCEL
+		at okhttp3.internal.http2.Http2Stream.checkOutNotClosed$okhttp(Http2Stream.kt:646)
+		at okhttp3.internal.http2.Http2Stream$FramingSink.emitFrame(Http2Stream.kt:557)
+		at okhttp3.internal.http2.Http2Stream$FramingSink.close(Http2Stream.kt:612)
+		at okio.RealBufferedSink.close(RealBufferedSink.kt:287)
+		at kotlin.io.CloseableKt.closeFinally(Closeable.kt:50)
+		at okhttp3.mockwebserver.MockWebServer$Http2SocketHandler.writeResponse(MockWebServer.kt:1096)
+		... 8 more
+
+]]></system-err>
+</testsuite>

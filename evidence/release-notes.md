@@ -1,0 +1,23 @@
+# Clipboard Quick Send v1.0.0 — Release Notes (Post-R5 Verified Candidate)
+
+**Release Version:** `1.0.0` (Post-R5 Local Verification)  
+**Protocol:** `v1-draft` (`protocol/SPEC.md`)
+
+## 1. Release Deliverables & Checksums (`evidence/release-checksums.sha256`)
+| Platform | Artifact | Size (bytes) | SHA-256 |
+| :--- | :--- | ---: | :--- |
+| Android (API 26–36) | `apps/android/app/build/outputs/apk/release/app-release.apk` (Signed R8, v2 scheme) | 2,275,365 | `64668deb474260cb54c1480d4564f2aceedd8f2e025f9fedd2230b2090d92b01` |
+| Windows Installer | `installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe` (Inno Setup 6.7.3) | 6,563,982 | `10da5e777875b6aefe9f351669edd24482245e9e52ccb0347a71bdd831e0d7e1` |
+| Windows Portable App | `apps/windows/dist/onedir/ClipboardQuickSend.exe` (+ 5 DLLs, OpenSSL `3.6.5`) | 26,574,349 | `971825f95206bf799231bf58cdd8dfffaf7d69f7b3aa1aa9fc7776a6525ddda2` |
+
+*(Rebuilt after applying the final **08 — Dot Matrix** branding via `branding/logo.svg` + `scripts/sync-branding.py`; application logic is identical to the post-R5 verified snapshot — Clean-PATH Windows smoke test `clean exit=0`, Inno Setup `19.766 s`, Android `:app:assembleRelease` + `:app:lintVitalRelease` + `apksigner` v2 verified.)*
+
+## 2. Summary of Hardening & Verification (`R4-A01`–`R4-A09`, `R5-A01`–`R5-A04`)
+- **Role-Aware Incoming FSM & Writer-Flush Delivery Sync (`R4-A01`, `R5-A01`):** `TransferController.kt` rejects sender-forged receiver states on `WINDOWS_TO_ANDROID`, and `awaitFutureCancellably` invokes `markFinalPayloadSent` synchronously inside `writeFuture.whenComplete` (and `ClipHttpClient.onRequestFlushed` after `sink.flush()`) before coroutine continuation resumes.
+- **Atomic Tokenized Worker Handoff, Single-Owner Staging & Dialog Focus Continuity (`R5-A02`, `R5-A03`):** Tokenized worker ownership (`workerTokenSeq`) retires workers cleanly after disk/resource cleanup strictly before publishing `AWAITING_SELECTION`; `sendFromUi` retains `stagedHolder` ownership until atomic `stateLock` transfer into `ctx.stagingBatch`; `MainActivity` preserves focus continuity across in-app `AlertDialog` confirmation; `TlsPinning` keeps idle HTTP pool `< 15 s` Windows timeout (`10 s`) with repeatable file streaming.
+- **Zero Main-Thread `ContentResolver` I/O & Write-Stall Watchdog (`R4-A03`, `R4-A05`):** UI thread captures only immutable text or `Uri` handles (`30 s` bounded IO staging, 50/100 MiB caps including `UNKNOWN_LENGTH = -1` and `pwriteSameLen`); `ClipWsClient.kt` enforces an independent `ClipQS-WSS-Wd-$port` write-stall watchdog (`8,000 ms` prod default).
+- **Immutable Provenance (`R5-A04`) & Device Validation:** ChatGPT Web Round 5 (`ab267c50...`, max round `5/5` -> `ESCALATED`) identified `R5-A01..A03`; all 3 were resolved and verified post-R5 (`source-inputs-r5.json` `433855ec...` -> `execution-provenance-r5.json` `unchanged = true`) with Android JVM `17/17`, `SM-A505F` lifecycle/barrier suite **`9/9` (`19,698 s`)**, `C35` `100/100`, Android `30x` cold start `P50 = 446.5 ms P95 = 502 ms` / `55,676 KB` PSS, Warm text `P50 = 124.99 ms P95 = 286.19 ms`, untouched Desktop Clean-PATH `30x` startup `P50 = 96.52 ms P95 = 149.19 ms`, Tray `P50 = 31.65 ms P95 = 119.28 ms`, and 300s idle `0.0156%` CPU / `22.83 MiB` RSS.
+
+## 3. Installation & Known Limitations Notice
+- Windows installer (`PrivilegesRequired=admin`, `PrivilegesRequiredOverridesAllowed=commandline`) configures `Clipboard Quick Send (LAN TLS)` for Private/Domain LocalSubnet when elevated; non-elevated installs rely on the Windows Defender Private-network prompt on first run.
+- Review [evidence/known-limitations.md](known-limitations.md) and [evidence/manual-verification-checklist.md](manual-verification-checklist.md) for `ALIGN-001` throughput diagnostics (`C37`), `B1`–`B5`, and manual verification runbook `M1`–`M8`.

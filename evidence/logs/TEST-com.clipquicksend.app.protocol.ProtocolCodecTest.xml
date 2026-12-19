@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.clipquicksend.app.protocol.ProtocolCodecTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-19T14:14:28.295Z" hostname="LTH-KARINA-PC" time="0.574">
+  <properties/>
+  <testcase name="tlsPinningRequiresFull64HexAndRejectsShortOrMalformedPin" classname="com.clipquicksend.app.protocol.ProtocolCodecTest" time="0.19"/>
+  <testcase name="validAndInvalidVectorMessagesMatchContract" classname="com.clipquicksend.app.protocol.ProtocolCodecTest" time="0.233"/>
+  <testcase name="serializedTransferTextByteSizeDetectsEscapedOverflow" classname="com.clipquicksend.app.protocol.ProtocolCodecTest" time="0.041"/>
+  <testcase name="authHmacMatchesSharedVector" classname="com.clipquicksend.app.protocol.ProtocolCodecTest" time="0.089"/>
+  <testcase name="qrPairingPayloadRejectsMissingSecurityFields" classname="com.clipquicksend.app.protocol.ProtocolCodecTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

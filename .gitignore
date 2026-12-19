@@ -1,0 +1,41 @@
+# Build outputs
+build/
+out/
+cmake-build-*/
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.dll
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+local-signing.properties
+*.jks
+*.keystore
+*.iml
+.idea/
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+apps/windows/dist/
+installer/dist/
+
+# Temp / test artifacts
+*.tmp
+*.log
+tests/tmp/
+!tests/**/*.png
+!tests/**/*.txt
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

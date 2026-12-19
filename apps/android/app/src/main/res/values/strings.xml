@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clipboard Quick Send</string>
+    <string name="btn_send_to_pc">Gửi đến máy tính</string>
+    <string name="hint_text_input">Nhập văn bản muốn gửi… (hoặc để trống để gửi nội dung đang copy)</string>
+    <string name="cd_clear_text">Xóa văn bản đã nhập</string>
+    <string name="btn_pair_qr">Quét QR kết nối</string>
+    <string name="btn_pair_manual">Nhập thủ công</string>
+    <string name="btn_settings">Cài đặt</string>
+    <string name="btn_cancel">Hủy</string>
+</resources>

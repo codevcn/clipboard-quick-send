@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Hex Shield - Clipboard Quick Send">
+  <title>07 — Hex Shield</title>
+  <!-- Outer chamfered hexagon (TLS encrypted LAN shield) -->
+  <path fill="currentColor" fill-rule="evenodd" d="
+    M 50 10 L 84 29 A 5 5 0 0 1 86.5 33.3 V 66.7 A 5 5 0 0 1 84 71 L 50 90 L 16 71 A 5 5 0 0 1 13.5 66.7 V 33.3 A 5 5 0 0 1 16 29 Z
+    M 50 22 L 24 37 V 63 L 50 78 L 76 63 V 37 Z
+  "/>
+  <!-- Split dual transfer chevrons inside shield -->
+  <g fill="var(--cqs-accent, #0D9488)">
+    <!-- Upper-right send chevron -->
+    <polygon points="34,42 56,42 56,35 70,46 56,57 56,50 34,50"/>
+    <!-- Lower-left receive chevron -->
+    <polygon points="66,64 44,64 44,71 30,60 44,49 44,56 66,56" opacity="0.72"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Paste Target PoC</string>
+    <string name="title">External Paste Target App (Separate UID)</string>
+    <string name="subtitle">Verifies cross-app ContentProvider URI permissions, MIME types, and EditText paste behavior.</string>
+</resources>

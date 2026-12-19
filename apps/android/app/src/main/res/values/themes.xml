@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ClipboardQuickSend" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/cqs_teal</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSecondary">@color/cqs_slate_dark</item>
+        <item name="android:colorBackground">@color/cqs_bg_page</item>
+        <item name="android:statusBarColor">@color/cqs_slate_dark</item>
+        <item name="android:navigationBarColor">@color/cqs_bg_page</item>
+    </style>
+</resources>

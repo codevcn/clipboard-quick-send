@@ -1,0 +1,454 @@
+{
+  "protocolVersion": 1,
+  "auth_hmac_vector": {
+    "deviceSecretBase64Url": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "sessionId": "11111111-2222-4333-8444-555555555555",
+    "serverNonce": "c2VydmVyLW5vbmNlLTAxMjM0",
+    "clientNonce": "Y2xpZW50LW5vbmNlLTAx",
+    "deviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "serverId": "99999999-8888-4777-8666-555555555555",
+    "expectedTranscript": "clipqs-v1-auth|11111111-2222-4333-8444-555555555555|c2VydmVyLW5vbmNlLTAxMjM0|Y2xpZW50LW5vbmNlLTAx|aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee|99999999-8888-4777-8666-555555555555",
+    "expectedAuthProofBase64Url": "hnhKFlG2biUd8Xh--7yEtNyTk5PUaoBhihTEbBm1HWE"
+  },
+  "valid_messages": [
+    {
+      "name": "device_hello_v1",
+      "json": {
+        "protocolVersion": 1,
+        "type": "device.hello",
+        "messageId": "msg-001",
+        "seq": 1,
+        "deviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "deviceName": "Samsung SM-A505F",
+        "minSupportedVersion": 1,
+        "maxSupportedVersion": 1,
+        "clientNonce": "Y2xpZW50LW5vbmNlLTAx"
+      }
+    },
+    {
+      "name": "transfer_offer_inline_text",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-002",
+        "seq": 2,
+        "transferId": "tr-001",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078400000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "text",
+            "mimeType": "text/plain",
+            "sizeBytes": 28,
+            "sha256": "3b73a09d5dd66874c7dc0cec9a63fa48b765b12dcd855628a5f413fb6ecf5653",
+            "textEncoding": "utf-8",
+            "payloadTransport": "wss_inline"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transfer_offer_multi_item_mixed",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-003",
+        "seq": 3,
+        "transferId": "tr-002",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078405000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "text",
+            "mimeType": "text/plain",
+            "sizeBytes": 12,
+            "sha256": "d238d52752008b023359352c965edab7df981d00ed781a89ee6843a2efb622fa",
+            "textEncoding": "utf-8",
+            "payloadTransport": "https"
+          },
+          {
+            "itemId": "item-1",
+            "order": 1,
+            "kind": "image",
+            "mimeType": "image/png",
+            "sizeBytes": 1730,
+            "sha256": "e90cba8a7710061e2271cbee5ac7e47ad868c4486d74d9ca00fafa9d80e01721",
+            "payloadTransport": "https"
+          }
+        ]
+      }
+    },
+    {
+      "name": "error_message_v1",
+      "json": {
+        "protocolVersion": 1,
+        "type": "error",
+        "messageId": "msg-err-001",
+        "seq": 4,
+        "errorCode": "ERR_TRANSFER_BUSY",
+        "errorMessage": "Another transfer is currently active",
+        "transferId": "tr-001"
+      }
+    },
+    {
+      "name": "transfer_progress_v1",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.progress",
+        "messageId": "msg-004",
+        "seq": 5,
+        "transferId": "tr-002",
+        "completedItems": 1,
+        "totalItems": 2,
+        "bytesTransferred": 12,
+        "totalBytes": 1742
+      }
+    },
+    {
+      "name": "transfer_offer_windows_to_android_https_v1",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-005",
+        "seq": 6,
+        "transferId": "tr-003",
+        "senderDeviceId": "99999999-8888-4777-8666-555555555555",
+        "direction": "windows_to_android",
+        "createdAtMs": 1766078406000,
+        "transferToken": "tok-win-android-1234567890",
+        "expiresAtMs": 1766078526000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "image",
+            "mimeType": "image/png",
+            "sizeBytes": 1730,
+            "sha256": "e90cba8a7710061e2271cbee5ac7e47ad868c4486d74d9ca00fafa9d80e01721",
+            "payloadTransport": "https"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid_messages": [
+    {
+      "name": "unsupported_version",
+      "expectedError": "ERR_UNSUPPORTED_VERSION",
+      "json": {
+        "protocolVersion": 99,
+        "type": "device.hello",
+        "messageId": "msg-bad-1",
+        "seq": 1
+      }
+    },
+    {
+      "name": "oversized_image_item",
+      "expectedError": "ERR_PAYLOAD_TOO_LARGE",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-2",
+        "seq": 4,
+        "transferId": "tr-bad",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078410000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "image",
+            "mimeType": "image/png",
+            "sizeBytes": 52428801,
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "payloadTransport": "https"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported_mime_svg",
+      "expectedError": "ERR_UNSUPPORTED_MIME",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-3",
+        "seq": 5,
+        "transferId": "tr-bad-mime",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078415000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "image",
+            "mimeType": "image/svg+xml",
+            "sizeBytes": 120,
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+            "payloadTransport": "https"
+          }
+        ]
+      }
+    },
+    {
+      "name": "too_many_items",
+      "expectedError": "ERR_PAYLOAD_TOO_LARGE",
+      "validationLayer": "schema+codec",
+      "itemsCount": 9
+    },
+    {
+      "name": "missing_offer_fields",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-4",
+        "seq": 6
+      }
+    },
+    {
+      "name": "dot_segment_transfer_id",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-5",
+        "seq": 7,
+        "transferId": "../escape",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078420000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "text",
+            "mimeType": "text/plain",
+            "sizeBytes": 5,
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            "textEncoding": "utf-8",
+            "payloadTransport": "wss_inline"
+          }
+        ]
+      }
+    },
+    {
+      "name": "zero_size_item",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-6",
+        "seq": 8,
+        "transferId": "tr-zero",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078421000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "text",
+            "mimeType": "text/plain",
+            "sizeBytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "textEncoding": "utf-8",
+            "payloadTransport": "wss_inline"
+          }
+        ]
+      }
+    },
+    {
+      "name": "non_contiguous_order",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "semantic_codec",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-7",
+        "seq": 9,
+        "transferId": "tr-order",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078422000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "text",
+            "mimeType": "text/plain",
+            "sizeBytes": 5,
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            "textEncoding": "utf-8",
+            "payloadTransport": "https"
+          },
+          {
+            "itemId": "item-1",
+            "order": 2,
+            "kind": "text",
+            "mimeType": "text/plain",
+            "sizeBytes": 5,
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            "textEncoding": "utf-8",
+            "payloadTransport": "https"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bad_text_encoding",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-8",
+        "seq": 10,
+        "transferId": "tr-enc",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078423000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "text",
+            "mimeType": "text/plain",
+            "sizeBytes": 5,
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            "textEncoding": "utf-16",
+            "payloadTransport": "wss_inline"
+          }
+        ]
+      }
+    },
+    {
+      "name": "transfer_progress_missing_fields",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "schema+codec",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.progress",
+        "messageId": "msg-bad-9",
+        "seq": 11
+      }
+    },
+    {
+      "name": "windows_to_android_missing_https_credentials",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "schema+codec",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-10",
+        "seq": 12,
+        "transferId": "tr-missing-tok",
+        "senderDeviceId": "99999999-8888-4777-8666-555555555555",
+        "direction": "windows_to_android",
+        "createdAtMs": 1766078424000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 0,
+            "kind": "image",
+            "mimeType": "image/png",
+            "sizeBytes": 1730,
+            "sha256": "e90cba8a7710061e2271cbee5ac7e47ad868c4486d74d9ca00fafa9d80e01721",
+            "payloadTransport": "https"
+          }
+        ]
+      }
+    },
+    {
+      "name": "integer_overflow_order",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "schema+codec",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.offer",
+        "messageId": "msg-bad-11",
+        "seq": 13,
+        "transferId": "tr-ovf-order",
+        "senderDeviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "direction": "android_to_windows",
+        "createdAtMs": 1766078425000,
+        "items": [
+          {
+            "itemId": "item-0",
+            "order": 4294967296,
+            "kind": "text",
+            "mimeType": "text/plain",
+            "sizeBytes": 5,
+            "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+            "textEncoding": "utf-8",
+            "payloadTransport": "wss_inline"
+          }
+        ]
+      }
+    },
+    {
+      "name": "integer_overflow_seq",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "schema+codec",
+      "json": {
+        "protocolVersion": 1,
+        "type": "ping",
+        "messageId": "msg-bad-12",
+        "seq": 9223372036854775808,
+        "timestampMs": 1766078426000
+      }
+    },
+    {
+      "name": "integer_overflow_protocol_version",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "schema+codec",
+      "json": {
+        "protocolVersion": 4294967297,
+        "type": "ping",
+        "messageId": "msg-bad-13",
+        "seq": 14,
+        "timestampMs": 1766078427000
+      }
+    },
+    {
+      "name": "malformed_optional_min_version",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "schema+codec",
+      "json": {
+        "protocolVersion": 1,
+        "type": "device.hello",
+        "messageId": "msg-bad-14",
+        "seq": 15,
+        "deviceId": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        "deviceName": "Bad Hello",
+        "minSupportedVersion": "1",
+        "maxSupportedVersion": 1,
+        "clientNonce": "Y2xpZW50LW5vbmNlLTAx"
+      }
+    },
+    {
+      "name": "unsupported_message_type",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "schema+codec",
+      "json": {
+        "protocolVersion": 1,
+        "type": "transfer.unknown",
+        "messageId": "msg-bad-15",
+        "seq": 16
+      }
+    },
+    {
+      "name": "duplicate_json_key",
+      "expectedError": "ERR_MALFORMED_MESSAGE",
+      "validationLayer": "codec_lexer",
+      "rawJson": "{\"protocolVersion\":1,\"protocolVersion\":2,\"type\":\"ping\",\"messageId\":\"msg-bad-16\",\"seq\":17,\"timestampMs\":1766078428000}"
+    }
+  ]
+}

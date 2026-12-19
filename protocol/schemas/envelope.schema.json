@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clipboard-quick-send.local/schemas/v1/envelope.schema.json",
+  "title": "Clipboard Quick Send Wire Protocol v1",
+  "type": "object",
+  "required": ["protocolVersion", "type", "messageId", "seq"],
+  "properties": {
+    "protocolVersion": { "type": "integer", "const": 1 },
+    "type": {
+      "type": "string",
+      "enum": [
+        "device.hello",
+        "device.challenge",
+        "device.auth",
+        "device.ready",
+        "transfer.offer",
+        "transfer.accept",
+        "transfer.text",
+        "transfer.progress",
+        "transfer.status",
+        "transfer.cancel",
+        "error",
+        "ping",
+        "pong"
+      ]
+    },
+    "messageId": { "$ref": "#/$defs/wireId128" },
+    "seq": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "device.hello" } }, "required": ["type"] },
+      "then": {
+        "required": ["deviceId", "deviceName", "minSupportedVersion", "maxSupportedVersion", "clientNonce"],
+        "properties": {
+          "deviceId": { "$ref": "#/$defs/wireId128" },
+          "deviceName": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "minSupportedVersion": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+          "maxSupportedVersion": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+          "clientNonce": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "device.challenge" } }, "required": ["type"] },
+      "then": {
+        "required": ["sessionId", "serverId", "serverNonce", "negotiatedVersion"],
+        "properties": {
+          "sessionId": { "$ref": "#/$defs/wireId128" },
+          "serverId": { "$ref": "#/$defs/wireId128" },
+          "serverNonce": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "negotiatedVersion": { "type": "integer", "const": 1 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "device.auth" } }, "required": ["type"] },
+      "then": {
+        "required": ["sessionId", "authProof"],
+        "properties": {
+          "sessionId": { "$ref": "#/$defs/wireId128" },
+          "authProof": { "type": "string", "minLength": 16, "maxLength": 256 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "device.ready" } }, "required": ["type"] },
+      "then": {
+        "required": ["sessionId", "serverId", "serverName"],
+        "properties": {
+          "sessionId": { "$ref": "#/$defs/wireId128" },
+          "serverId": { "$ref": "#/$defs/wireId128" },
+          "serverName": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "maxControlMessageBytes": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+              "inlineTextThresholdBytes": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+              "maxTextUtf8Bytes": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
+              "maxImageEncodedBytes": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
+              "maxImageWidth": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+              "maxImageHeight": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+              "maxImagePixels": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
+              "maxItemsPerTransfer": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+              "maxAggregatePayloadBytes": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
+              "maxConcurrentTransfers": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "transfer.offer" } }, "required": ["type"] },
+      "then": {
+        "required": ["transferId", "senderDeviceId", "direction", "createdAtMs", "items"],
+        "dependentRequired": {
+          "transferToken": ["expiresAtMs"]
+        },
+        "properties": {
+          "transferId": { "$ref": "#/$defs/wireId128" },
+          "senderDeviceId": { "$ref": "#/$defs/wireId128" },
+          "direction": { "type": "string", "enum": ["android_to_windows", "windows_to_android"] },
+          "createdAtMs": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
+          "expiresAtMs": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
+          "transferToken": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": { "$ref": "#/$defs/clipboardItem" }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": ["direction", "items"],
+              "properties": {
+                "direction": { "const": "windows_to_android" },
+                "items": {
+                  "contains": {
+                    "type": "object",
+                    "required": ["payloadTransport"],
+                    "properties": {
+                      "payloadTransport": { "const": "https" }
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": ["transferToken", "expiresAtMs"],
+              "properties": {
+                "transferToken": { "type": "string", "minLength": 1, "maxLength": 256 },
+                "expiresAtMs": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "transfer.accept" } }, "required": ["type"] },
+      "then": {
+        "required": ["transferId", "transferToken", "expiresAtMs"],
+        "properties": {
+          "transferId": { "$ref": "#/$defs/wireId128" },
+          "transferToken": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "expiresAtMs": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "transfer.text" } }, "required": ["type"] },
+      "then": {
+        "required": ["transferId", "itemId", "text"],
+        "properties": {
+          "transferId": { "$ref": "#/$defs/wireId128" },
+          "itemId": { "$ref": "#/$defs/wireId64" },
+          "text": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "transfer.progress" } }, "required": ["type"] },
+      "then": {
+        "required": ["transferId", "completedItems", "totalItems", "bytesTransferred", "totalBytes"],
+        "properties": {
+          "transferId": { "$ref": "#/$defs/wireId128" },
+          "completedItems": { "type": "integer", "minimum": 0, "maximum": 8 },
+          "totalItems": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "bytesTransferred": { "type": "integer", "minimum": 0, "maximum": 104857600 },
+          "totalBytes": { "type": "integer", "minimum": 1, "maximum": 104857600 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "transfer.status" } }, "required": ["type"] },
+      "then": {
+        "required": ["transferId", "state"],
+        "properties": {
+          "transferId": { "$ref": "#/$defs/wireId128" },
+          "state": {
+            "type": "string",
+            "enum": [
+              "IDLE", "OFFERED", "ACCEPTED", "TRANSFERRING", "VERIFYING",
+              "RECEIVED", "AWAITING_SELECTION", "APPLYING", "COMPLETED",
+              "REJECTED", "CANCELLED", "EXPIRED", "INTEGRITY_FAILED", "FAILED"
+            ]
+          },
+          "appliedItemId": { "$ref": "#/$defs/wireId64" },
+          "errorCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "errorMessage": { "type": "string", "maxLength": 512 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "transfer.cancel" } }, "required": ["type"] },
+      "then": {
+        "required": ["transferId"],
+        "properties": {
+          "transferId": { "$ref": "#/$defs/wireId128" },
+          "reason": { "type": "string", "maxLength": 512 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "error" } }, "required": ["type"] },
+      "then": {
+        "required": ["errorCode", "errorMessage"],
+        "properties": {
+          "errorCode": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "errorMessage": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "transferId": { "$ref": "#/$defs/wireId128" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["ping", "pong"] } }, "required": ["type"] },
+      "then": {
+        "required": ["timestampMs"],
+        "properties": {
+          "timestampMs": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "wireId128": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" },
+    "wireId64": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "clipboardItem": {
+      "type": "object",
+      "required": ["itemId", "order", "kind", "mimeType", "sizeBytes", "sha256", "payloadTransport"],
+      "properties": {
+        "itemId": { "$ref": "#/$defs/wireId64" },
+        "order": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "kind": { "type": "string", "enum": ["text", "image"] },
+        "mimeType": {
+          "type": "string",
+          "enum": ["text/plain", "image/png", "image/jpeg", "image/webp"]
+        },
+        "sizeBytes": { "type": "integer", "minimum": 1, "maximum": 52428800 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "textEncoding": { "type": "string", "const": "utf-8" },
+        "payloadTransport": { "type": "string", "enum": ["wss_inline", "https"] }
+      }
+    }
+  }
+}

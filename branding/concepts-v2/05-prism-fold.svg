@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Prism Fold - Clipboard Quick Send">
+  <title>05 — Prism Fold</title>
+  <!-- Left isometric vertical plane (origin device) -->
+  <polygon points="16,18 35,12 35,88 16,80" fill="currentColor"/>
+  <!-- Right isometric vertical plane (destination device) -->
+  <polygon points="65,12 84,20 84,82 65,88" fill="currentColor"/>
+  <!-- Clean folded Z-ribbon connecting origin top to destination bottom -->
+  <polygon points="35,12 65,58 65,88 35,42" fill="var(--cqs-accent, #0D9488)"/>
+  <!-- Subtle crisp upper fold accent triangle -->
+  <polygon points="35,58 65,12 65,30 35,76" fill="var(--cqs-accent, #0D9488)" opacity="0.45"/>
+</svg>

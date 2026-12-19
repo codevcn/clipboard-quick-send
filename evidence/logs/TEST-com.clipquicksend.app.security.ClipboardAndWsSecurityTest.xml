@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.clipquicksend.app.security.ClipboardAndWsSecurityTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-19T14:14:28.884Z" hostname="LTH-KARINA-PC" time="6.622">
+  <properties/>
+  <testcase name="wsClientCloseIsNonBlockingDuringStalledTlsHandshakeAndBlockedWriter" classname="com.clipquicksend.app.security.ClipboardAndWsSecurityTest" time="4.653"/>
+  <testcase name="encodeStrictUtf8RejectsUnpairedSurrogatesAndNul" classname="com.clipquicksend.app.security.ClipboardAndWsSecurityTest" time="0.002"/>
+  <testcase name="strictUtf8DecoderRejectsInvalidBytesAndEmbeddedNul" classname="com.clipquicksend.app.security.ClipboardAndWsSecurityTest" time="0.001"/>
+  <testcase name="wsClientRejectsMismatchedChallengeServerIdAndOversizedText" classname="com.clipquicksend.app.security.ClipboardAndWsSecurityTest" time="0.684"/>
+  <testcase name="boundedRfc6455ReaderRejectsOversizedFrameHeaderBeforeBuffering" classname="com.clipquicksend.app.security.ClipboardAndWsSecurityTest" time="0.694"/>
+  <testcase name="protocolIdentifierRejectsTraversalAndDotSegments" classname="com.clipquicksend.app.security.ClipboardAndWsSecurityTest" time="0.0"/>
+  <testcase name="wsClientAsyncTextFutureCompletesAfterFlushAndIndependentWatchdogAbortsDespiteInboundTraffic" classname="com.clipquicksend.app.security.ClipboardAndWsSecurityTest" time="0.585"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

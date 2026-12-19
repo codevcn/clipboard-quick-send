@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Nhập thông tin hiển thị trong cửa sổ Ghép nối trên máy tính:"
+        android:textColor="@color/cqs_text_secondary"
+        android:textSize="13sp" />
+
+    <EditText
+        android:id="@+id/etHostIp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="IP LAN máy tính (ví dụ 192.168.1.25)"
+        android:inputType="textUri" />
+
+    <EditText
+        android:id="@+id/etPort"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="Cổng TLS (mặc định 48721)"
+        android:inputType="number"
+        android:text="48721" />
+
+    <EditText
+        android:id="@+id/etServerId"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="Server Host (ví dụ clipqs-xxxxxxxx.local)"
+        android:inputType="textVisiblePassword|textNoSuggestions" />
+
+    <EditText
+        android:id="@+id/etCertShaPrefix"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="Dấu vân tay SHA-256 đầy đủ (64 ký tự hex)"
+        android:inputType="textVisiblePassword|textNoSuggestions" />
+
+    <EditText
+        android:id="@+id/etPairingToken"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="Mã ghép nối dùng 1 lần"
+        android:inputType="textVisiblePassword" />
+</LinearLayout>

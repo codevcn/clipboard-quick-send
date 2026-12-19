@@ -1,0 +1,75 @@
+{
+  "project": "Clipboard Quick Send",
+  "version": "1.0.0",
+  "round": 5,
+  "protocol_status": "v1-draft",
+  "generated_at_utc": "2026-12-19T14:55:19Z",
+  "host_os": {
+    "product_name": "Windows 10 Home Single Language",
+    "display_version": "26H2",
+    "build": "26300",
+    "ubr": 10248,
+    "architecture": "x64",
+    "shell_elevated_admin": false
+  },
+  "windows_toolchain": {
+    "compiler": "g++.exe (Rev13, Built by MSYS2 project) 15.2.0",
+    "cmake": "3.22.1-g37088a8-dirty (Ninja 1.10.2)",
+    "inno_setup": "6.7.3 (ISCC.exe)",
+    "msvc_status": "ABSENT_ON_HOST_B1",
+    "bundled_native_libs": {
+      "openssl": "3.6.5 (MSYS2 UCRT64 3.6.5-1)",
+      "boost": "1.90.0 (Asio + Beast)",
+      "libwebp": "1.5.0",
+      "nlohmann_json": "3.12.0",
+      "qrcodegen": "1.8.0 (Project Nayuki MIT vendored)",
+      "msys2_gcc_libs": "15.2.0-13",
+      "msys2_winpthreads": "14.0.0.r1.gbd663f0e1-1"
+    }
+  },
+  "android_toolchain_and_device": {
+    "jdk": "OpenJDK 21.0.10+7-LTS (Microsoft-13106404)",
+    "gradle": "8.13",
+    "android_gradle_plugin": "8.13.0",
+    "kotlin": "2.3.20",
+    "compile_sdk": 36,
+    "target_sdk": 36,
+    "min_sdk": 26,
+    "adb": "1.0.41 (Version 36.0.1-13811061)",
+    "physical_test_device": {
+      "model": "SM-A505F",
+      "serial": "R58M48142LT",
+      "android_version": "11",
+      "api_level": 30
+    },
+    "api_26_36_runtime_status": "ABSENT_ON_HOST_B2"
+  },
+  "python_tooling": {
+    "python": "3.12.0"
+  },
+  "release_artifacts": [
+    {
+      "path": "apps/android/app/build/outputs/apk/release/app-release.apk",
+      "bytes": 2242525,
+      "sha256": "8bc9266dab695c319fbb326977b2a0d2ba3ea454d7b34319b702031df5216fdd",
+      "signing_scheme": "APK Signature Scheme v2 (R8 enabled)"
+    },
+    {
+      "path": "installer/dist/ClipboardQuickSend-Setup-1.0.0-win64.exe",
+      "bytes": 6465817,
+      "sha256": "d027ffaac2f7efa61fe300e99939e4506bd9820879f79bf01412be5c1cb1e762"
+    },
+    {
+      "path": "apps/windows/dist/onedir/ClipboardQuickSend.exe",
+      "bytes": 26539533,
+      "sha256": "2798856c479f18d7e8dcde9d2bf9f7f89a1085f4c7784d22bcc5b437d02a782f"
+    }
+  ],
+  "environment_blockers": {
+    "B1": "MSVC cl.exe / Windows SDK absent on dev host; CMake retains MSVC compatibility branches untested locally.",
+    "B2": "Android API 26 and API 36 hardware/AVD runtimes absent; verified via compileSdk/targetSdk 36 + minSdk 26 lintVitalRelease + SM-A505F API 30 E2E.",
+    "B3": "Clean external Windows 10 22H2 / Windows 11 VM absent; verified Clean-PATH + Inno Setup install/upgrade/uninstall on host Build 26300.",
+    "B4": "Non-elevated shell (admin=0, netsh advfirewall exit=1); physical camera QR scan, Mobile Hotspot toggle/benchmark, multicast-blocked unicast fallback, endpoint IP change on real network, and Play Store consumer apps require manual verification.",
+    "binary_attachment_channel": "Automated upload scanner blocks nested binaries (.apk, .exe, .dll, .jar); full binary hashes and machine inspection logs are included while external reviewer binary re-hashing remains a channel constraint."
+  }
+}

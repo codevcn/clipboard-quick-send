@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Node Flow - Clipboard Quick Send">
+  <title>04 — Node Flow</title>
+  <!-- Smooth diagonal S-curve connecting phone to desktop -->
+  <path d="M 32 70 C 52 70, 48 30, 68 30" fill="none" stroke="var(--cqs-accent, #0D9488)" stroke-width="8" stroke-linecap="round"/>
+  <!-- Midpoint kinetic pulse node (clean ring) -->
+  <circle cx="50" cy="50" r="8.5" fill="var(--cqs-bg, #F8FAFC)"/>
+  <circle cx="50" cy="50" r="5.5" fill="var(--cqs-accent, #0D9488)"/>
+  <!-- Mobile endpoint node (bottom-left) -->
+  <g fill="currentColor">
+    <rect x="11" y="50" width="26" height="38" rx="6"/>
+    <rect x="16" y="57" width="16" height="20" rx="2" fill="var(--cqs-bg, #F8FAFC)"/>
+    <circle cx="24" cy="82.5" r="2" fill="var(--cqs-bg, #F8FAFC)"/>
+  </g>
+  <!-- Desktop endpoint node (top-right) -->
+  <g fill="currentColor">
+    <rect x="59" y="13" width="32" height="24" rx="5"/>
+    <rect x="64" y="18" width="22" height="14" rx="2" fill="var(--cqs-bg, #F8FAFC)"/>
+    <rect x="69" y="39.5" width="12" height="4" rx="2"/>
+  </g>
+</svg>

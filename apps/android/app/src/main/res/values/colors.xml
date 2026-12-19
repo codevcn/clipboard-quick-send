@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cqs_slate_dark">#14212B</color>
+    <color name="cqs_slate_mid">#1E3140</color>
+    <color name="cqs_teal">#0D9488</color>
+    <color name="cqs_teal_dark">#0F766E</color>
+    <color name="cqs_teal_soft">#E6F7F5</color>
+    <color name="cqs_bg_page">#F4F7F9</color>
+    <color name="cqs_card_surface">#FFFFFF</color>
+    <color name="cqs_card_border">#DCE4EC</color>
+    <color name="cqs_text_primary">#102A43</color>
+    <color name="cqs_text_secondary">#52606D</color>
+    <color name="cqs_warning">#D97706</color>
+    <color name="cqs_danger">#DC2626</color>
+</resources>

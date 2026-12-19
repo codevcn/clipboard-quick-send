@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clipboard PoC</string>
+    <string name="header_title">Android Clipboard Semantics PoC (Phase 0)</string>
+    <string name="header_subtitle">On-demand read/write only. No clipboard listener, no background service.</string>
+</resources>
