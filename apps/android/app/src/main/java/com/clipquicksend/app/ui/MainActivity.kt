@@ -19,6 +19,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -55,7 +56,13 @@ import com.clipquicksend.app.transfer.MainUiState
 import com.clipquicksend.app.transfer.PendingIncomingConfirmation
 import com.clipquicksend.app.transfer.ReceivedImagePreview
 import com.clipquicksend.app.transfer.TransferController
+import com.clipquicksend.app.update.AndroidUpdateInfo
+import com.clipquicksend.app.update.InstallLaunchStatus
+import com.clipquicksend.app.update.UpdateCheckResult
+import com.clipquicksend.app.update.UpdateDownloadResult
+import com.clipquicksend.app.update.UpdateManager
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -63,6 +70,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -91,6 +100,42 @@ class MainActivity : AppCompatActivity() {
     private var pendingSavePreview: ReceivedImagePreview? = null
     private var lastAutoSavedFileName: String? = null
     private var activeLightboxDialog: Dialog? = null
+
+    private var availableUpdate: AndroidUpdateInfo? = null
+    private var updateCheckInProgress: Boolean = false
+    private var updateDownloadInProgress: Boolean = false
+    private var updateDownloadProgress: Int = 0
+    private var updateStatusMessage: String = "Phiên bản hiện tại: v${BuildConfig.VERSION_NAME}"
+    private var updateCheckJob: Job? = null
+    private var updateDownloadJob: Job? = null
+    private var activeUpdateCall: Call? = null
+    @Volatile
+    private var updateDownloadCancelled: Boolean = false
+    private var pendingVerifiedApk: File? = null
+    private var refreshSettingsUpdateUi: (() -> Unit)? = null
+
+    private val unknownSourcesLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val apk = pendingVerifiedApk
+            pendingVerifiedApk = null
+            if (apk != null && apk.isFile && packageManager.canRequestPackageInstalls()) {
+                when (UpdateManager.launchApkInstaller(this, apk)) {
+                    InstallLaunchStatus.LAUNCHED -> {
+                        updateStatusMessage = "Đã mở trình cài đặt Android."
+                        refreshSettingsUpdateUi?.invoke()
+                    }
+                    else -> {
+                        Toast.makeText(this, "Không thể mở trình cài đặt APK.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            } else if (apk != null) {
+                Toast.makeText(
+                    this,
+                    "Bạn cần cấp quyền 'Cài đặt ứng dụng không xác định' để tự cập nhật.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
 
     private val saveImageDocLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("image/*")) { destUri ->
@@ -171,6 +216,8 @@ class MainActivity : AppCompatActivity() {
         setupInputControls()
         setupButtons()
         observeUiState()
+        UpdateManager.cleanupStaleUpdates(this)
+        maybeAutoCheckUpdates()
 
         if (savedInstanceState == null) {
             deferredExternalSend = extractSharePayload(intent)
@@ -229,6 +276,11 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         previewDecodeJob?.cancel()
         previewBitmap = null
+        updateCheckJob?.cancel()
+        updateDownloadCancelled = true
+        runCatching { activeUpdateCall?.cancel() }
+        updateDownloadJob?.cancel()
+        refreshSettingsUpdateUi = null
         controller.destroy()
         super.onDestroy()
     }
@@ -646,16 +698,75 @@ class MainActivity : AppCompatActivity() {
 
     private fun showSettingsDialog() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_settings, null)
+        val swAutoCheck = view.findViewById<SwitchMaterial>(R.id.switchAutoCheckUpdates)
         val swConfirm = view.findViewById<SwitchMaterial>(R.id.switchConfirmReceive)
         val swAutoSave = view.findViewById<SwitchMaterial>(R.id.switchAutoSaveImages)
         val tvSummary = view.findViewById<TextView>(R.id.tvPairedServerSummary)
         val layoutOpenAbout = view.findViewById<View>(R.id.layoutOpenAbout)
         val tvVersionBadge = view.findViewById<TextView>(R.id.tvSettingsVersionBadge)
+
+        val viewInlineDot = view.findViewById<View>(R.id.viewInlineUpdateDot)
+        val tvUpdateTitle = view.findViewById<TextView>(R.id.tvUpdateTitle)
+        val tvUpdateStatus = view.findViewById<TextView>(R.id.tvUpdateStatus)
+        val tvUpdateNotes = view.findViewById<TextView>(R.id.tvUpdateNotes)
+        val progressUpdate = view.findViewById<LinearProgressIndicator>(R.id.progressUpdate)
+        val btnUpdateAction = view.findViewById<MaterialButton>(R.id.btnUpdateAction)
+
         tvVersionBadge.text = "v${BuildConfig.VERSION_NAME}"
 
         val currentSettings = controller.getSettings()
+        swAutoCheck.isChecked = currentSettings.autoCheckUpdates
         swConfirm.isChecked = currentSettings.confirmBeforeApplyingClipboard
         swAutoSave.isChecked = currentSettings.autoSaveReceivedImages
+
+        val bindUpdateSection: () -> Unit = {
+            val info = availableUpdate
+            val hasUpdate = info != null
+            viewInlineDot.visibility = if (hasUpdate) View.VISIBLE else View.GONE
+            binding.viewUpdateDot.visibility = if (hasUpdate) View.VISIBLE else View.GONE
+            tvUpdateTitle.text = if (hasUpdate) {
+                "Có bản cập nhật mới: v${info.versionName}"
+            } else {
+                "Cập nhật ứng dụng"
+            }
+            tvUpdateStatus.text = updateStatusMessage
+            if (hasUpdate && info.notes.isNotBlank()) {
+                tvUpdateNotes.text = info.notes
+                tvUpdateNotes.visibility = View.VISIBLE
+            } else {
+                tvUpdateNotes.visibility = View.GONE
+            }
+            if (updateDownloadInProgress) {
+                progressUpdate.visibility = View.VISIBLE
+                progressUpdate.setProgressCompat(updateDownloadProgress, true)
+                btnUpdateAction.text = "Hủy tải ($updateDownloadProgress%)"
+                btnUpdateAction.isEnabled = true
+            } else if (updateCheckInProgress) {
+                progressUpdate.visibility = View.GONE
+                btnUpdateAction.text = "Đang kiểm tra…"
+                btnUpdateAction.isEnabled = false
+            } else {
+                progressUpdate.visibility = View.GONE
+                btnUpdateAction.text = if (hasUpdate) "Cập nhật ngay" else "Kiểm tra cập nhật"
+                btnUpdateAction.isEnabled = true
+            }
+        }
+        refreshSettingsUpdateUi = bindUpdateSection
+        bindUpdateSection()
+
+        btnUpdateAction.setOnClickListener {
+            if (updateDownloadInProgress) {
+                updateDownloadCancelled = true
+                runCatching { activeUpdateCall?.cancel() }
+                return@setOnClickListener
+            }
+            val info = availableUpdate
+            if (info != null) {
+                startApkUpdateDownload(info)
+            } else {
+                runUpdateCheck(manual = true)
+            }
+        }
 
         val paired = controller.trustStore.loadPairedServer()
         tvSummary.text = if (paired != null) {
@@ -668,10 +779,13 @@ class MainActivity : AppCompatActivity() {
             .setTitle("Cài đặt")
             .setView(view)
             .setPositiveButton("Lưu") { _, _ ->
+                val latest = controller.getSettings()
                 controller.saveSettings(
                     AndroidAppSettings(
                         confirmBeforeApplyingClipboard = swConfirm.isChecked,
-                        autoSaveReceivedImages = swAutoSave.isChecked
+                        autoSaveReceivedImages = swAutoSave.isChecked,
+                        autoCheckUpdates = swAutoCheck.isChecked,
+                        lastUpdateCheckMs = latest.lastUpdateCheckMs
                     )
                 )
             }
@@ -684,9 +798,127 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val dlg = builder.show()
+        dlg.setOnDismissListener {
+            if (refreshSettingsUpdateUi === bindUpdateSection) {
+                refreshSettingsUpdateUi = null
+            }
+        }
         layoutOpenAbout.setOnClickListener {
             dlg.dismiss()
             showAboutDialog()
+        }
+    }
+
+    private fun maybeAutoCheckUpdates() {
+        val settings = controller.getSettings()
+        if (!settings.autoCheckUpdates) return
+        if (!UpdateManager.isCooldownElapsed(System.currentTimeMillis(), settings.lastUpdateCheckMs)) {
+            return
+        }
+        runUpdateCheck(manual = false)
+    }
+
+    private fun runUpdateCheck(manual: Boolean) {
+        if (updateCheckInProgress || updateDownloadInProgress) return
+        updateCheckInProgress = true
+        if (manual) {
+            updateStatusMessage = "Đang kiểm tra bản cập nhật mới…"
+        }
+        refreshSettingsUpdateUi?.invoke()
+
+        updateCheckJob?.cancel()
+        updateCheckJob = lifecycleScope.launch {
+            val res = UpdateManager.checkForUpdate()
+            updateCheckInProgress = false
+            val now = System.currentTimeMillis()
+            when (res) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    val s = controller.getSettings()
+                    controller.saveSettings(s.copy(lastUpdateCheckMs = now))
+                    availableUpdate = res.info
+                    updateStatusMessage = "Hiện tại: v${BuildConfig.VERSION_NAME} → Mới: v${res.info.versionName} (${res.info.sizeBytes / 1024} KiB)"
+                    binding.viewUpdateDot.visibility = View.VISIBLE
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    val s = controller.getSettings()
+                    controller.saveSettings(s.copy(lastUpdateCheckMs = now))
+                    availableUpdate = null
+                    updateStatusMessage = "Bạn đang dùng phiên bản mới nhất (v${res.currentVersionName})."
+                    binding.viewUpdateDot.visibility = View.GONE
+                }
+                is UpdateCheckResult.Error -> {
+                    // Auto-check fails silently with zero popup or nagging.
+                    if (manual) {
+                        updateStatusMessage = res.message
+                    }
+                }
+            }
+            refreshSettingsUpdateUi?.invoke()
+        }
+    }
+
+    private fun startApkUpdateDownload(info: AndroidUpdateInfo) {
+        if (updateDownloadInProgress) return
+        updateDownloadInProgress = true
+        updateDownloadCancelled = false
+        updateDownloadProgress = 0
+        updateStatusMessage = "Đang tải v${info.versionName}…"
+        refreshSettingsUpdateUi?.invoke()
+
+        updateDownloadJob?.cancel()
+        updateDownloadJob = lifecycleScope.launch {
+            val res = UpdateManager.downloadAndVerifyApk(
+                context = this@MainActivity,
+                info = info,
+                onProgressPercent = { pct ->
+                    runOnUiThread {
+                        updateDownloadProgress = pct
+                        updateStatusMessage = "Đang tải v${info.versionName}… ($pct%)"
+                        refreshSettingsUpdateUi?.invoke()
+                    }
+                },
+                isCancelled = { updateDownloadCancelled },
+                registerCall = { c -> activeUpdateCall = c },
+                unregisterCall = { c -> if (activeUpdateCall === c) activeUpdateCall = null }
+            )
+            updateDownloadInProgress = false
+            when (res) {
+                is UpdateDownloadResult.Verified -> {
+                    updateStatusMessage = "Đã xác minh SHA-256 — đang mở trình cài đặt…"
+                    refreshSettingsUpdateUi?.invoke()
+                    when (UpdateManager.launchApkInstaller(this@MainActivity, res.apkFile)) {
+                        InstallLaunchStatus.LAUNCHED -> {
+                            updateStatusMessage = "Đã mở trình cài đặt Android."
+                        }
+                        InstallLaunchStatus.NEEDS_PERMISSION -> {
+                            pendingVerifiedApk = res.apkFile
+                            updateStatusMessage = "Hãy cấp quyền 'Cài đặt ứng dụng không xác định' để tiếp tục."
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Vui lòng bật 'Cho phép từ nguồn này' để cài đặt bản cập nhật.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            val permIntent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:$packageName")
+                            )
+                            runCatching { unknownSourcesLauncher.launch(permIntent) }
+                        }
+                        InstallLaunchStatus.FAILED -> {
+                            updateStatusMessage = "Không thể mở trình cài đặt APK."
+                            Toast.makeText(this@MainActivity, updateStatusMessage, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+                is UpdateDownloadResult.Cancelled -> {
+                    updateStatusMessage = res.message
+                }
+                is UpdateDownloadResult.Error -> {
+                    updateStatusMessage = res.message
+                    Toast.makeText(this@MainActivity, res.message, Toast.LENGTH_LONG).show()
+                }
+            }
+            refreshSettingsUpdateUi?.invoke()
         }
     }
 

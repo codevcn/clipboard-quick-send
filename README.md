@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.3.0"><img src="https://img.shields.io/badge/release-v1.3.0-0D9488" alt="Release v1.3.0" /></a>
+  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.4.0"><img src="https://img.shields.io/badge/release-v1.4.0-0D9488" alt="Release v1.4.0" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Android%208--16-14212B" alt="Platforms" />
   <img src="https://img.shields.io/badge/protocol-WSS%20%2B%20HTTPS%20(v1--draft)-0D9488" alt="Protocol v1-draft" />
   <img src="https://img.shields.io/badge/privacy-No%20Cloud%20%7C%20No%20History-14212B" alt="Privacy" />
@@ -23,7 +23,7 @@
 
 ## Tính năng nổi bật
 
-- **Chỉ truyền khi bạn bấm gửi (On-demand only):** Không theo dõi clipboard nền, không lưu lịch sử clipboard, không đồng bộ tự động, không qua máy chủ đám mây và không chạy Android background `Service`.
+- **Chỉ truyền khi bạn bấm gửi (On-demand only):** Không theo dõi clipboard nền, không lưu lịch sử clipboard, không đồng bộ tự động, không qua máy chủ đám mây cho dữ liệu clipboard và không chạy Android background `Service`. (Tùy chọn tự động kiểm tra metadata phiên bản mới mỗi 12 giờ từ `update-manifest.json` trên GitHub; có thể tắt trong Cài đặt, không gửi dữ liệu clipboard hay ID thiết bị.)
 - **Hỗ trợ văn bản & ảnh tĩnh hai chiều:**
   - Văn bản UTF-8 (giữ nguyên tiếng Việt Unicode, emoji, xuống dòng CRLF/LF).
   - Ảnh tĩnh `PNG`, `JPEG`, `WebP` (kiểm tra dung lượng, kích thước và `SHA-256` trước khi ghi vào clipboard).
@@ -32,8 +32,8 @@
   - Ghép nối lần đầu bằng mã **QR offline** (token CSPRNG 256-bit dùng 1 lần, hạn `300s` / 5 phút) kèm ghim đầy đủ `certSha256` / `SPKI` và tên host `SAN`.
   - Lưu khóa an toàn bằng **Windows DPAPI** (`CurrentUser`) và **Android Keystore** (`AES-256-GCM`).
 - **Giao diện tối giản cho người dùng cuối:**
-  - **Android:** Ô nhập chữ nhanh (không tự focus khi mở app, chạm ngoài để ẩn bàn phím, nút `X` chỉ xóa ô nhập), nút **"Chọn ảnh từ thư viện"** (Android Photo Picker gửi ngay), nhận chia sẻ từ **Share Sheet** (`image/*` & `text/plain`, kèm Direct Share shortcut tự gửi khi kết nối), nút **"Kết nối lại"**, thanh nút **"Gửi đến máy tính"** cố định ở đáy (tự đổi trạng thái khi chưa kết nối), **preview ảnh vừa nhận** kèm **Lightbox pinch-to-zoom**, lưu ảnh gốc (`Pictures/ClipboardQuickSend`) & tùy chọn **tự động lưu ảnh nhận được vào Thư viện**, và hộp thoại **Giới thiệu ứng dụng**.
-  - **Windows:** Một tiến trình gọn nhẹ có ô nhập văn bản nhanh (có nút `X`, `Enter` để gửi / `Shift+Enter` xuống dòng, để trống gửi clipboard hiện tại), chấm tròn trạng thái kết nối, biểu tượng QR trên nút **Ghép nối (QR)**, nút **Thoát** (ẩn xuống khay / `Esc`) & **Không ẩn, thoát hoàn toàn**, phím tắt toàn cục tùy chỉnh (`Ctrl`/`Alt`/`Shift` + phím, mặc định `Ctrl+Alt+8`), khởi động cùng Windows, hộp thoại chọn mục khi nhận nhiều mục, icon gửi đồng bộ (`lucide:send-horizontal`) và hộp thoại **Giới thiệu ứng dụng**.
+  - **Android:** Ô nhập chữ nhanh (không tự focus khi mở app, chạm ngoài để ẩn bàn phím, nút `X` chỉ xóa ô nhập), nút **"Chọn ảnh từ thư viện"** (Android Photo Picker gửi ngay), nhận chia sẻ từ **Share Sheet** (`image/*` & `text/plain`, kèm Direct Share shortcut tự gửi khi kết nối), nút **"Kết nối lại"**, thanh nút **"Gửi đến máy tính"** cố định ở đáy (tự đổi trạng thái khi chưa kết nối), **preview ảnh vừa nhận** kèm **Lightbox pinch-to-zoom**, lưu ảnh gốc (`Pictures/ClipboardQuickSend`) & tùy chọn **tự động lưu ảnh nhận được vào Thư viện**, **nút icon Cài đặt** kèm chấm tròn báo cập nhật (`#F59E0B`), mục **Cập nhật ứng dụng** (tải APK trực tiếp từ GitHub, xác minh `SHA-256` & mở trình cài đặt) và hộp thoại **Giới thiệu ứng dụng**.
+  - **Windows:** Một tiến trình gọn nhẹ có ô nhập văn bản nhanh (có nút `X`, `Enter` để gửi / `Shift+Enter` xuống dòng, để trống gửi clipboard hiện tại), chấm tròn trạng thái kết nối, chấm tròn báo cập nhật (`#F59E0B`) trên thanh tiêu đề & menu khay hệ thống, biểu tượng QR trên nút **Ghép nối (QR)**, nút **Thoát** (ẩn xuống khay / `Esc`) & **Không ẩn, thoát hoàn toàn**, phím tắt toàn cục tùy chỉnh (`Ctrl`/`Alt`/`Shift` + phím, mặc định `Ctrl+Alt+8`), khởi động cùng Windows, hộp thoại chọn mục khi nhận nhiều mục, icon gửi đồng bộ (`lucide:send-horizontal`), mục **Cập nhật ứng dụng** (WinHTTP HTTPS + xác minh `SHA-256` & tự mở bộ cài) và hộp thoại **Giới thiệu ứng dụng**.
 - **Tự tìm thấy nhau trong mạng LAN:** Windows quảng bá DNS-SD và Android dò qua `NsdManager`, hỗ trợ nhập IP/cổng thủ công làm phương án dự phòng mà không bỏ qua kiểm tra TLS pinning.
 - **Branding đơn nguồn:** Một tệp [branding/logo.svg](./branding/logo.svg) duy nhất (*08 — Dot Matrix*) tự động sinh bộ icon cho Android, Windows App/Tray và trình cài đặt Inno Setup.
 
@@ -45,8 +45,8 @@
 
 ## Bắt đầu nhanh (Dành cho người dùng)
 
-1. **Tải bản cài đặt** tại trang [Releases v1.3.0](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.3.0):
-   - Windows (`x64`): `ClipboardQuickSend-Setup-1.3.0-win64.exe`
+1. **Tải bản cài đặt** tại trang [Releases v1.4.0](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.4.0):
+   - Windows (`x64`): `ClipboardQuickSend-Setup-1.4.0-win64.exe`
    - Android (`API 26–36`): `app-release.apk`
 2. **Cài đặt trên Windows:** Nháy chuột phải vào file Setup → **Run as administrator** (để tự thêm quy tắc tường lửa `Clipboard Quick Send (LAN TLS)` cho mạng Private/Domain LocalSubnet).
 3. **Cài đặt trên Android:** Mở `app-release.apk` và cài đặt.
@@ -58,7 +58,7 @@
    - Gửi từ Android → PC: copy chữ/ảnh (hoặc gõ vào ô nhập trên app), bấm **Gửi đến máy tính**.
    - Gửi từ PC → Android: copy chữ/ảnh trên PC, mở app Android trên màn hình chính, bấm **Gửi clipboard đến điện thoại** trên Windows (hoặc từ menu System Tray).
 
-> **Lưu ý khi cập nhật sau này:** Cài đè file Setup mới trên Windows (giữ nguyên `AppId`) hoặc cài đè APK mới trên Android (cùng keystore ký + tăng `versionCode`) sẽ giữ nguyên trạng thái ghép nối — không cần quét QR lại nếu `protocolVersion` không đổi.
+> **Lưu ý khi cập nhật sau này:** Từ `v1.4.0` trở đi, cả hai ứng dụng đều hỗ trợ kiểm tra bản mới tự động (mặc định bật, mỗi `12 giờ` qua `update-manifest.json` trên GitHub, có thể tắt trong **Cài đặt**). Khi có bản mới, ứng dụng hiện chấm tròn màu `#F59E0B` (không hiện popup làm phiền trên Android) và cho phép tải trực tiếp, xác minh `SHA-256` rồi cài đè mà vẫn giữ nguyên trạng thái ghép nối nếu `protocolVersion` không đổi. *(Lưu ý bảo mật: xác minh `SHA-256` từ GitHub raw manifest không thay thế chữ ký mã ngoại tuyến Ed25519/Authenticode nếu tài khoản GitHub bị chiếm quyền.)*
 
 ## Kiến trúc tổng quan
 
@@ -106,7 +106,7 @@ powershell -ExecutionPolicy Bypass -File scripts/package-windows-onedir.ps1
 ```
 Đầu ra:
 - Portable `onedir`: `apps/windows/dist/onedir/ClipboardQuickSend.exe` (kèm 5 DLL OpenSSL/MinGW và `THIRD_PARTY_LICENSES.txt`)
-- Bộ cài: `installer/dist/ClipboardQuickSend-Setup-1.3.0-win64.exe`
+- Bộ cài: `installer/dist/ClipboardQuickSend-Setup-1.4.0-win64.exe`
 
 *(Điều chỉnh đường dẫn `MSYS2` và `CMake` theo máy của bạn.)*
 

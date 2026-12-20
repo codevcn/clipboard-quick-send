@@ -49,6 +49,8 @@ struct AppSettings {
     std::uint32_t hotkey_vk = '8';
     std::uint16_t configured_port = clipqs::protocol::kDefaultPort;
     bool auto_port_fallback = true;
+    bool auto_check_updates = true;
+    std::int64_t last_update_check_ms = 0;
 };
 
 struct ActivePairingSession {

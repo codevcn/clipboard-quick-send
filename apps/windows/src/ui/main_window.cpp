@@ -9,6 +9,7 @@
 #include <commctrl.h>
 #include <dwmapi.h>
 #include <imm.h>
+#include <shellapi.h>
 
 #include <algorithm>
 #include <cmath>
@@ -198,6 +199,7 @@ bool MainWindow::create(bool start_minimized) {
         ShowWindow(hwnd_, SW_SHOW);
         UpdateWindow(hwnd_);
     }
+    controller_.maybe_auto_check_updates();
     return true;
 }
 
@@ -524,9 +526,19 @@ void MainWindow::paint_background(HDC hdc) {
     SetBkMode(hdc, TRANSPARENT);
     SetTextColor(hdc, RGB(255, 255, 255));
     HFONT old_f = static_cast<HFONT>(SelectObject(hdc, font_header_));
-    RECT title_rc = {dpi_scale(hwnd_, 74), dpi_scale(hwnd_, 16), dpi_scale(hwnd_, 520), dpi_scale(hwnd_, 42)};
+    RECT title_rc = {dpi_scale(hwnd_, 74), dpi_scale(hwnd_, 16), dpi_scale(hwnd_, 492), dpi_scale(hwnd_, 42)};
     DrawTextW(hdc, L"Clipboard Quick Send", -1, &title_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     SelectObject(hdc, old_f);
+
+    if (update_available_) {
+        draw_status_dot(
+            hdc,
+            dpi_scale(hwnd_, 514),
+            dpi_scale(hwnd_, 24),
+            dpi_scale(hwnd_, 14),
+            kColorUpdateAmber,
+            kColorSlateDark);
+    }
 
     // White rounded cards with subtle border
     HBRUSH border_br = CreateSolidBrush(RGB(0xD9, 0xE2, 0xEC));
@@ -695,7 +707,12 @@ void MainWindow::open_settings() {
         UnregisterHotKey(hwnd_, kHotkeyShowApp);
         hotkey_registered_ = false;
     }
+    settings_open_ = true;
     const bool saved = show_settings_dialog(hwnd_, hinst_, controller_, hotkey_conflict_);
+    settings_open_ = false;
+    if (launch_verified_installer_if_ready()) {
+        return;
+    }
     const auto cfg = controller_.get_settings();
     apply_global_hotkey(cfg.enable_global_hotkey, cfg.hotkey_modifiers, cfg.hotkey_vk);
     if (saved && cfg.enable_global_hotkey && hotkey_conflict_) {
@@ -710,6 +727,44 @@ void MainWindow::open_settings() {
             MB_OK | MB_ICONWARNING);
     }
     update_connection_ui();
+}
+
+bool MainWindow::launch_verified_installer_if_ready() {
+    std::filesystem::path installer_path;
+    if (!controller_.mark_verified_installer_launched(installer_path)) {
+        return false;
+    }
+    const HINSTANCE exec_rc = ShellExecuteW(
+        hwnd_, L"open", installer_path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (reinterpret_cast<INT_PTR>(exec_rc) > 32) {
+        allow_real_close_ = true;
+        DestroyWindow(hwnd_);
+        return true;
+    }
+    MessageBoxW(
+        hwnd_,
+        L"Không thể khởi chạy bộ cài đặt bản cập nhật. Hãy thử lại trong Cài đặt.",
+        L"Cập nhật — Clipboard Quick Send",
+        MB_OK | MB_ICONERROR);
+    return false;
+}
+
+void MainWindow::handle_update_state_changed() {
+    const auto st = controller_.update_state_snapshot();
+    const bool has_update = st.available_info.has_value();
+    const std::string new_ver = has_update ? st.available_info->version : std::string{};
+    if (has_update != update_available_ || new_ver != available_update_version_) {
+        update_available_ = has_update;
+        available_update_version_ = new_ver;
+        RECT hdr_dot = {
+            dpi_scale(hwnd_, 496), dpi_scale(hwnd_, 8),
+            dpi_scale(hwnd_, 544), dpi_scale(hwnd_, 56)};
+        InvalidateRect(hwnd_, &hdr_dot, FALSE);
+    }
+
+    if (!settings_open_) {
+        launch_verified_installer_if_ready();
+    }
 }
 
 LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
@@ -791,6 +846,7 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
                     return 0;
                 case kIdBtnSettings:
                 case kTrayCmdOpenSettings:
+                case kTrayCmdOpenUpdates:
                     open_settings();
                     return 0;
                 case kIdBtnExit:
@@ -815,7 +871,9 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
             if (ev == WM_LBUTTONDBLCLK || ev == WM_LBUTTONUP) {
                 show_and_focus();
             } else if (ev == WM_RBUTTONUP || ev == WM_CONTEXTMENU) {
-                tray_.show_context_menu(controller_.coordinator().active_peer().has_value());
+                tray_.show_context_menu(
+                    controller_.coordinator().active_peer().has_value(),
+                    available_update_version_);
             }
             return 0;
         }
@@ -851,6 +909,39 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
                 tray_.show_notification("Clipboard Quick Send", "Ghép nối thiết bị mới thành công!", false);
             }
             return 0;
+        case WM_APP_UPDATE_STATE_CHANGED:
+            handle_update_state_changed();
+            return 0;
+        case WM_LBUTTONUP: {
+            if (update_available_) {
+                const int mx = static_cast<short>(LOWORD(lp));
+                const int my = static_cast<short>(HIWORD(lp));
+                RECT hit = {
+                    dpi_scale(hwnd_, 498), dpi_scale(hwnd_, 10),
+                    dpi_scale(hwnd_, 542), dpi_scale(hwnd_, 54)};
+                POINT pt = {mx, my};
+                if (PtInRect(&hit, pt)) {
+                    open_settings();
+                    return 0;
+                }
+            }
+            break;
+        }
+        case WM_SETCURSOR: {
+            if (update_available_ && LOWORD(lp) == HTCLIENT) {
+                POINT pt = {};
+                GetCursorPos(&pt);
+                ScreenToClient(hwnd_, &pt);
+                RECT hit = {
+                    dpi_scale(hwnd_, 498), dpi_scale(hwnd_, 10),
+                    dpi_scale(hwnd_, 542), dpi_scale(hwnd_, 54)};
+                if (PtInRect(&hit, pt)) {
+                    SetCursor(LoadCursorW(nullptr, IDC_HAND));
+                    return TRUE;
+                }
+            }
+            break;
+        }
         case WM_SETTINGCHANGE:
             tray_.refresh_theme_icon();
             return 0;

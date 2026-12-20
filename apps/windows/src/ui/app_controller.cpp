@@ -1,5 +1,6 @@
 #include "ui/app_controller.hpp"
 
+#include "app_version.h"
 #include "discovery/network_utils.hpp"
 #include "protocol/protocol_codec.hpp"
 #include "ui/win_ui_helpers.hpp"
@@ -46,6 +47,7 @@ void AppController::attach_ui_hwnd(HWND ui_hwnd) {
 bool AppController::initialize(HWND ui_hwnd, std::string& out_error) {
     attach_ui_hwnd(ui_hwnd);
     temp_storage_.purge_all();
+    clipqs::update::cleanup_stale_update_files();
 
     clipqs::security::ServerIdentity identity;
     if (!trust_store_.load_or_create_identity("", identity, out_error)) {
@@ -159,12 +161,27 @@ void AppController::shutdown() {
         }
         ui_hwnd_ = nullptr;
     }
+    update_cancel_flag_.store(true);
+    {
+        std::lock_guard<std::mutex> ulock(update_mutex_);
+        update_dlg_hwnd_ = nullptr;
+    }
     trust_store_.cancel_pairing();
     mdns_.stop();
     coordinator_.set_callbacks({});
     if (tls_server_) {
         tls_server_->stop();
         tls_server_.reset();
+    }
+    std::thread u_thread;
+    {
+        std::lock_guard<std::mutex> ulock(update_mutex_);
+        if (update_thread_.joinable()) {
+            u_thread = std::move(update_thread_);
+        }
+    }
+    if (u_thread.joinable()) {
+        u_thread.join();
     }
     std::vector<SendWorker> workers;
     {
@@ -310,7 +327,9 @@ bool AppController::apply_settings(const clipqs::security::AppSettings& settings
     if (!set_autostart_enabled(settings.start_with_windows, out_error)) {
         return false;
     }
-    return trust_store_.save_settings(settings, out_error);
+    auto merged = settings;
+    merged.last_update_check_ms = trust_store_.load_settings().last_update_check_ms;
+    return trust_store_.save_settings(merged, out_error);
 }
 
 void AppController::trigger_send_from_windows(std::string direct_text) {
@@ -387,6 +406,223 @@ void AppController::trigger_send_from_windows(std::string direct_text) {
 
 void AppController::cancel_active_transfer() {
     coordinator_.cancel_active_transfer();
+}
+
+void AppController::set_update_ui_hwnd(HWND dlg_hwnd) {
+    std::lock_guard<std::mutex> lock(update_mutex_);
+    update_dlg_hwnd_ = dlg_hwnd;
+}
+
+void AppController::post_update_state_changed() {
+    if (shutting_down_.load()) {
+        return;
+    }
+    HWND main_target = nullptr;
+    HWND dlg_target = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(ui_mutex_);
+        main_target = ui_hwnd_;
+    }
+    {
+        std::lock_guard<std::mutex> ulock(update_mutex_);
+        dlg_target = update_dlg_hwnd_;
+    }
+    if (main_target && !shutting_down_.load()) {
+        PostMessageW(main_target, WM_APP_UPDATE_STATE_CHANGED, 0, 0);
+    }
+    if (dlg_target && !shutting_down_.load()) {
+        PostMessageW(dlg_target, WM_APP_UPDATE_STATE_CHANGED, 0, 0);
+    }
+}
+
+void AppController::reap_finished_update_thread() {
+    std::thread old_thread;
+    {
+        std::lock_guard<std::mutex> ulock(update_mutex_);
+        if (!update_worker_active_.load(std::memory_order_acquire) && update_thread_.joinable()) {
+            old_thread = std::move(update_thread_);
+        }
+    }
+    if (old_thread.joinable()) {
+        old_thread.join();
+    }
+}
+
+void AppController::maybe_auto_check_updates() {
+    const auto cfg = trust_store_.load_settings();
+    if (!cfg.auto_check_updates) {
+        return;
+    }
+    if (!clipqs::update::is_cooldown_elapsed(clipqs::security::now_unix_ms(), cfg.last_update_check_ms)) {
+        return;
+    }
+    start_update_check_worker(false);
+}
+
+void AppController::trigger_manual_update_check() {
+    start_update_check_worker(true);
+}
+
+void AppController::start_update_check_worker(bool manual) {
+    if (shutting_down_.load()) {
+        return;
+    }
+    reap_finished_update_thread();
+    bool expected = false;
+    if (!update_worker_active_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+        return;
+    }
+    update_cancel_flag_.store(false);
+    {
+        std::lock_guard<std::mutex> ulock(update_mutex_);
+        update_state_.phase = UpdateUiPhase::Checking;
+        update_state_.progress_pct = 0;
+        if (manual) {
+            update_state_.status_message = "Đang kiểm tra bản cập nhật mới…";
+        }
+    }
+    if (manual) {
+        post_update_state_changed();
+    }
+
+    std::thread worker([this, manual]() {
+        const auto res = clipqs::update::check_for_update(CLIPQS_VERSION_STR, update_cancel_flag_);
+        if (!shutting_down_.load()) {
+            const auto now_ms = clipqs::security::now_unix_ms();
+            std::lock_guard<std::mutex> ulock(update_mutex_);
+            if (res.status == clipqs::update::UpdateCheckStatus::UpdateAvailable && res.info.has_value()) {
+                auto cfg = trust_store_.load_settings();
+                cfg.last_update_check_ms = now_ms;
+                std::string err;
+                trust_store_.save_settings(cfg, err);
+                update_state_.phase = UpdateUiPhase::Available;
+                update_state_.available_info = res.info;
+                update_state_.installer_path.clear();
+                update_state_.installer_launched = false;
+                update_state_.status_message =
+                    "Hiện tại: v" + std::string(CLIPQS_VERSION_STR) +
+                    " → Mới: v" + res.info->version +
+                    " (" + format_byte_size(res.info->size_bytes) + ")";
+                if (!res.info->notes.empty()) {
+                    update_state_.status_message += "\r\n" + res.info->notes;
+                }
+            } else if (res.status == clipqs::update::UpdateCheckStatus::UpToDate) {
+                auto cfg = trust_store_.load_settings();
+                cfg.last_update_check_ms = now_ms;
+                std::string err;
+                trust_store_.save_settings(cfg, err);
+                update_state_.phase = UpdateUiPhase::UpToDate;
+                update_state_.available_info.reset();
+                update_state_.installer_path.clear();
+                update_state_.installer_launched = false;
+                update_state_.status_message = res.message;
+            } else {
+                // Auto-check fails silently with zero nag/error banner.
+                if (manual) {
+                    update_state_.phase = update_state_.available_info.has_value()
+                                              ? UpdateUiPhase::Available
+                                              : UpdateUiPhase::Error;
+                    update_state_.status_message = res.message;
+                } else {
+                    update_state_.phase = update_state_.available_info.has_value()
+                                              ? UpdateUiPhase::Available
+                                              : UpdateUiPhase::Idle;
+                }
+            }
+        }
+        update_worker_active_.store(false, std::memory_order_release);
+        post_update_state_changed();
+    });
+    std::lock_guard<std::mutex> ulock(update_mutex_);
+    update_thread_ = std::move(worker);
+}
+
+void AppController::start_update_download() {
+    if (shutting_down_.load()) {
+        return;
+    }
+    std::optional<clipqs::update::WindowsUpdateInfo> target_info;
+    {
+        std::lock_guard<std::mutex> ulock(update_mutex_);
+        target_info = update_state_.available_info;
+    }
+    if (!target_info.has_value()) {
+        trigger_manual_update_check();
+        return;
+    }
+    reap_finished_update_thread();
+    bool expected = false;
+    if (!update_worker_active_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+        return;
+    }
+    update_cancel_flag_.store(false);
+    {
+        std::lock_guard<std::mutex> ulock(update_mutex_);
+        update_state_.phase = UpdateUiPhase::Downloading;
+        update_state_.progress_pct = 0;
+        update_state_.installer_path.clear();
+        update_state_.installer_launched = false;
+        update_state_.status_message = "Đang tải v" + target_info->version + "… (0%)";
+    }
+    post_update_state_changed();
+
+    std::thread worker([this, info = *target_info]() {
+        const auto dl = clipqs::update::download_and_verify_installer(
+            info,
+            [this, ver = info.version](int pct) {
+                if (shutting_down_.load()) return;
+                {
+                    std::lock_guard<std::mutex> ulock(update_mutex_);
+                    update_state_.progress_pct = pct;
+                    update_state_.status_message = "Đang tải v" + ver + "… (" + std::to_string(pct) + "%)";
+                }
+                post_update_state_changed();
+            },
+            update_cancel_flag_);
+        if (!shutting_down_.load()) {
+            std::lock_guard<std::mutex> ulock(update_mutex_);
+            if (dl.status == clipqs::update::UpdateDownloadStatus::Verified) {
+                update_state_.phase = UpdateUiPhase::Verified;
+                update_state_.progress_pct = 100;
+                update_state_.installer_path = dl.installer_path;
+                update_state_.installer_launched = false;
+                update_state_.status_message = "Đã xác minh SHA-256 — đang khởi chạy bộ cài đặt…";
+            } else if (dl.status == clipqs::update::UpdateDownloadStatus::Cancelled) {
+                update_state_.phase = UpdateUiPhase::Available;
+                update_state_.progress_pct = 0;
+                update_state_.status_message = dl.message;
+            } else {
+                update_state_.phase = UpdateUiPhase::Error;
+                update_state_.progress_pct = 0;
+                update_state_.status_message = dl.message;
+            }
+        }
+        update_worker_active_.store(false, std::memory_order_release);
+        post_update_state_changed();
+    });
+    std::lock_guard<std::mutex> ulock(update_mutex_);
+    update_thread_ = std::move(worker);
+}
+
+void AppController::cancel_update_download() {
+    update_cancel_flag_.store(true);
+}
+
+UpdateUiState AppController::update_state_snapshot() const {
+    std::lock_guard<std::mutex> ulock(update_mutex_);
+    return update_state_;
+}
+
+bool AppController::mark_verified_installer_launched(std::filesystem::path& out_path) {
+    std::lock_guard<std::mutex> ulock(update_mutex_);
+    if (update_state_.phase != UpdateUiPhase::Verified ||
+        update_state_.installer_launched ||
+        update_state_.installer_path.empty()) {
+        return false;
+    }
+    update_state_.installer_launched = true;
+    out_path = update_state_.installer_path;
+    return true;
 }
 
 void AppController::adopt_ui_worker(

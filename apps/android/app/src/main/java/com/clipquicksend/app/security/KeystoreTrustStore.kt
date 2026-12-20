@@ -17,7 +17,9 @@ import javax.crypto.spec.GCMParameterSpec
 
 data class AndroidAppSettings(
     val confirmBeforeApplyingClipboard: Boolean = false,
-    val autoSaveReceivedImages: Boolean = false
+    val autoSaveReceivedImages: Boolean = false,
+    val autoCheckUpdates: Boolean = true,
+    val lastUpdateCheckMs: Long = 0L
 )
 
 class KeystoreTrustStore(context: Context) {
@@ -107,7 +109,9 @@ class KeystoreTrustStore(context: Context) {
         val obj = state.optJSONObject(KEY_SETTINGS)
         return AndroidAppSettings(
             confirmBeforeApplyingClipboard = obj?.optBoolean("confirmReceive", false) ?: false,
-            autoSaveReceivedImages = obj?.optBoolean("autoSaveReceivedImages", false) ?: false
+            autoSaveReceivedImages = obj?.optBoolean("autoSaveReceivedImages", false) ?: false,
+            autoCheckUpdates = obj?.optBoolean("autoCheckUpdates", true) ?: true,
+            lastUpdateCheckMs = obj?.optLong("lastUpdateCheckMs", 0L) ?: 0L
         )
     }
 
@@ -118,6 +122,8 @@ class KeystoreTrustStore(context: Context) {
             JSONObject().apply {
                 put("confirmReceive", settings.confirmBeforeApplyingClipboard)
                 put("autoSaveReceivedImages", settings.autoSaveReceivedImages)
+                put("autoCheckUpdates", settings.autoCheckUpdates)
+                put("lastUpdateCheckMs", settings.lastUpdateCheckMs)
             }
         )
         writeVaultLocked(state)

@@ -435,6 +435,8 @@ AppSettings TrustStore::load_settings() const {
             settings.configured_port = static_cast<std::uint16_t>(port);
         }
         settings.auto_port_fallback = j.value("autoPortFallback", true);
+        settings.auto_check_updates = j.value("autoCheckUpdates", true);
+        settings.last_update_check_ms = j.value("lastUpdateCheckMs", static_cast<std::int64_t>(0));
     } catch (...) {
     }
     return settings;
@@ -451,6 +453,8 @@ bool TrustStore::save_settings(const AppSettings& settings, std::string& out_err
         {"hotkeyVk", settings.hotkey_vk},
         {"configuredPort", settings.configured_port},
         {"autoPortFallback", settings.auto_port_fallback},
+        {"autoCheckUpdates", settings.auto_check_updates},
+        {"lastUpdateCheckMs", settings.last_update_check_ms},
     };
     const std::string dumped = j.dump(2);
     return atomic_write_file(

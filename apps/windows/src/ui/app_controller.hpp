@@ -7,6 +7,7 @@
 #include "security/trust_store.hpp"
 #include "transfer/transfer_coordinator.hpp"
 #include "transport/tls_server.hpp"
+#include "update/update_manager.hpp"
 
 #include <atomic>
 #include <filesystem>
@@ -24,6 +25,25 @@ struct PendingPairingPrompt {
     std::string client_device_id;
     std::string client_name;
     std::promise<bool> decision;
+};
+
+enum class UpdateUiPhase {
+    Idle,
+    Checking,
+    Available,
+    UpToDate,
+    Downloading,
+    Verified,
+    Error
+};
+
+struct UpdateUiState {
+    UpdateUiPhase phase = UpdateUiPhase::Idle;
+    int progress_pct = 0;
+    std::optional<clipqs::update::WindowsUpdateInfo> available_info;
+    std::string status_message = "Nhấn 'Kiểm tra cập nhật' để kiểm tra bản mới từ GitHub.";
+    std::filesystem::path installer_path;
+    bool installer_launched = false;
 };
 
 class AppController {
@@ -67,6 +87,15 @@ public:
     void trigger_send_from_windows(std::string direct_text = {});
     void cancel_active_transfer();
 
+    // Auto-update check & Level 2 verified installer download (isolated WinHTTP).
+    void set_update_ui_hwnd(HWND dlg_hwnd);
+    void maybe_auto_check_updates();
+    void trigger_manual_update_check();
+    void start_update_download();
+    void cancel_update_download();
+    UpdateUiState update_state_snapshot() const;
+    bool mark_verified_installer_launched(std::filesystem::path& out_path);
+
     // Adopts owned UI background workers (e.g. chooser Apply/preview on nonblocking teardown) for cleanup on shutdown.
     void adopt_ui_worker(std::thread worker, std::shared_ptr<std::atomic<bool>> done);
 
@@ -82,6 +111,9 @@ private:
     bool request_pairing_approval_on_ui(
         std::string_view client_device_id,
         std::string_view client_name);
+    void start_update_check_worker(bool manual);
+    void post_update_state_changed();
+    void reap_finished_update_thread();
 
     clipqs::security::TrustStore trust_store_;
     clipqs::security::TransferAuthRegistry auth_registry_;
@@ -109,6 +141,13 @@ private:
     };
     std::mutex send_workers_mutex_;
     std::vector<SendWorker> send_workers_;
+
+    mutable std::mutex update_mutex_;
+    HWND update_dlg_hwnd_ = nullptr;
+    UpdateUiState update_state_;
+    std::atomic<bool> update_cancel_flag_{false};
+    std::atomic<bool> update_worker_active_{false};
+    std::thread update_thread_;
 };
 
 }  // namespace clipqs::ui

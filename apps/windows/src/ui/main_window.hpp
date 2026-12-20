@@ -39,6 +39,8 @@ private:
     void draw_status_dot(HDC hdc, int x, int y, int diameter, COLORREF color, COLORREF bg);
     void open_pairing();
     void open_settings();
+    void handle_update_state_changed();
+    bool launch_verified_installer_if_ready();
     void apply_global_hotkey(bool enabled, UINT modifiers, UINT vk);
     void update_input_hint_state();
     void trigger_send_from_input();
@@ -80,10 +82,13 @@ private:
 
     bool allow_real_close_ = false;
     bool chooser_open_ = false;
+    bool settings_open_ = false;
     bool hotkey_registered_ = false;
     bool hotkey_conflict_ = false;
     bool input_has_text_ = false;
     bool peer_connected_ = false;
+    bool update_available_ = false;
+    std::string available_update_version_;
 };
 
 }  // namespace clipqs::ui

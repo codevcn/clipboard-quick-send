@@ -17,6 +17,7 @@ enum TrayMenuCommand : UINT {
     kTrayCmdOpenPairing = 40003,
     kTrayCmdOpenSettings = 40004,
     kTrayCmdExit = 40005,
+    kTrayCmdOpenUpdates = 40006,
 };
 
 class TrayIcon {
@@ -32,7 +33,7 @@ public:
     void refresh_theme_icon();
     void set_tooltip(std::string_view text_utf8);
     void show_notification(std::string_view title_utf8, std::string_view body_utf8, bool is_error = false);
-    void show_context_menu(bool has_connected_peer);
+    void show_context_menu(bool has_connected_peer, std::string_view available_update_version = {});
 
 private:
     HICON load_themed_tray_icon() const;

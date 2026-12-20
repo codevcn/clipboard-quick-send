@@ -178,6 +178,7 @@ inline constexpr COLORREF kColorTeal = RGB(0x0D, 0x94, 0x88);
 inline constexpr COLORREF kColorBgLight = RGB(0xF6, 0xF8, 0xFA);
 inline constexpr COLORREF kColorCardBg = RGB(0xFF, 0xFF, 0xFF);
 inline constexpr COLORREF kColorTextMuted = RGB(0x52, 0x60, 0x6D);
+inline constexpr COLORREF kColorUpdateAmber = RGB(0xF5, 0x9E, 0x0B);
 
 inline constexpr UINT WM_APP_PEER_CHANGED = WM_APP + 101;
 inline constexpr UINT WM_APP_TRANSFER_UPDATED = WM_APP + 102;
@@ -186,5 +187,6 @@ inline constexpr UINT WM_APP_PAIR_APPROVAL_REQ = WM_APP + 104;
 inline constexpr UINT WM_APP_PAIR_COMPLETED = WM_APP + 105;
 inline constexpr UINT WM_APP_TRAY_CALLBACK = WM_APP + 106;
 inline constexpr UINT WM_APP_SHOW_MAIN_WINDOW = WM_APP + 107;
+inline constexpr UINT WM_APP_UPDATE_STATE_CHANGED = WM_APP + 108;
 
 }  // namespace clipqs::ui

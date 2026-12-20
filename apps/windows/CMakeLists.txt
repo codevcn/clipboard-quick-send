@@ -125,6 +125,7 @@ add_library(clipqs_core STATIC
     src/clipboard/clipboard_bridge.cpp
     src/transfer/transfer_coordinator.cpp
     src/transport/tls_server.cpp
+    src/update/update_manager.cpp
 )
 
 target_include_directories(clipqs_core PUBLIC
@@ -163,6 +164,7 @@ target_link_libraries(clipqs_core PUBLIC
     ws2_32
     mswsock
     shell32
+    winhttp
 )
 
 # ---------- Automated Core, Security & Integration Test Suite ----------

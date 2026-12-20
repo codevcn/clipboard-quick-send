@@ -9,6 +9,7 @@
 #include "security/trust_store.hpp"
 #include "transfer/transfer_coordinator.hpp"
 #include "transport/tls_server.hpp"
+#include "update/update_manager.hpp"
 
 #include <boost/asio/connect.hpp>
 #include <boost/asio/ip/tcp.hpp>
@@ -1323,6 +1324,71 @@ void test_r3_security_and_abort_regressions(const std::filesystem::path& repo_ro
     std::filesystem::remove_all(temp_root, ec);
 }
 
+void test_update_manager() {
+    using namespace clipqs::update;
+    check(parse_semver("1.4.0").has_value() && parse_semver("v1.4.2")->patch == 2, "Update parse_semver valid");
+    check(!parse_semver("1.4.beta").has_value() && !parse_semver("").has_value(), "Update parse_semver rejects invalid");
+    check(is_newer_semver("1.4.1", "1.4.0"), "Update detects newer patch");
+    check(is_newer_semver("2.0.0", "1.9.9"), "Update detects newer major");
+    check(!is_newer_semver("1.4.0", "1.4.0"), "Update same version is not newer");
+    check(!is_newer_semver("1.3.9", "1.4.0"), "Update older version is not newer");
+
+    const std::int64_t now = 1700000000000LL;
+    check(is_cooldown_elapsed(now, 0), "Update cooldown elapsed when never checked");
+    check(!is_cooldown_elapsed(now, now - (kAutoCheckCooldownMs - 1000LL)), "Update cooldown blocks within 12h");
+    check(is_cooldown_elapsed(now, now - kAutoCheckCooldownMs), "Update cooldown allows at 12h");
+    check(is_cooldown_elapsed(now, now + 5000LL), "Update cooldown recovers from clock rollback");
+
+    const std::string good_dl =
+        "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/ClipboardQuickSend-Setup-1.5.0-win64.exe";
+    check(is_allowed_download_url(good_dl), "Update allows official GitHub release URL");
+    check(!is_allowed_download_url("https://evil.example/setup.exe"), "Update rejects untrusted host");
+    check(!is_allowed_download_url("http://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/a.exe"),
+          "Update rejects plaintext HTTP download URL");
+    check(!is_allowed_download_url("https://github.com/codevcn/clipboard-quick-send/releases/download/../a.exe"),
+          "Update rejects path traversal download URL");
+    check(is_allowed_redirect_url("https://objects.githubusercontent.com/pkg.exe", false),
+          "Update allows objects.githubusercontent.com redirect");
+    check(is_allowed_redirect_url("https://release-assets.githubusercontent.com/pkg.exe", false),
+          "Update allows release-assets.githubusercontent.com redirect");
+    check(!is_allowed_redirect_url("https://attacker.test/pkg.exe", false),
+          "Update rejects untrusted redirect host");
+    check(is_allowed_redirect_url("https://raw.githubusercontent.com/u/r/main/update-manifest.json", true),
+          "Update allows raw.githubusercontent.com manifest");
+
+    const std::string valid_json =
+        R"({"schemaVersion":1,"minProtocolVersion":1,"windows":{"version":"1.5.0","downloadUrl":")" +
+        good_dl + R"(","sha256":")" + std::string(64, 'A') +
+        R"(","sizeBytes":4096,"notes":"Bản cập nhật\u0007 thử nghiệm"},"android":{"versionName":"1.4.0","versionCode":6,"downloadUrl":"https://github.com/codevcn/clipboard-quick-send/releases/download/v1.4.0/app-release.apk","sha256":")" +
+        std::string(64, 'b') + R"(","sizeBytes":2048,"notes":"Android"}})";
+    const auto parsed = parse_update_manifest_json(valid_json);
+    check(parsed.has_value() && parsed->version == "1.5.0" && parsed->sha256_hex == std::string(64, 'a') &&
+              parsed->notes.find('\x07') == std::string::npos,
+          "Update parses valid manifest, normalizes sha256 lowercase, and strips control chars");
+    const auto eval_new = evaluate_manifest_against_current(valid_json, "1.4.0");
+    check(eval_new.status == UpdateCheckStatus::UpdateAvailable && eval_new.info.has_value(),
+          "Update evaluates newer Windows release");
+    const auto eval_same = evaluate_manifest_against_current(valid_json, "1.5.0");
+    check(eval_same.status == UpdateCheckStatus::UpToDate,
+          "Update evaluates same Windows version as UpToDate");
+    check(!parse_update_manifest_json(R"({"schemaVersion":99})").has_value(),
+          "Update rejects unknown manifest schemaVersion");
+
+    // Verify CNG streaming file SHA-256 against NIST empty + "abc" vector
+    const auto tmp_file = std::filesystem::temp_directory_path() /
+                          ("clipqs_sha_test_" + std::to_string(clipqs::security::now_unix_ms()) + ".bin");
+    {
+        std::ofstream ofs(tmp_file, std::ios::binary);
+        ofs.write("abc", 3);
+    }
+    std::string sha_hex;
+    const bool hashed = compute_file_sha256_hex(tmp_file, sha_hex);
+    std::error_code rm_ec;
+    std::filesystem::remove(tmp_file, rm_ec);
+    check(hashed && sha_hex == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+          "Update compute_file_sha256_hex matches NIST vector for 'abc'");
+}
+
 }  // namespace
 
 int main() {
@@ -1340,6 +1406,7 @@ int main() {
     test_discovery_and_mdns();
     test_tls_server_end_to_end_and_security(root);
     test_r3_security_and_abort_regressions(root);
+    test_update_manager();
 
     std::cout << "\nSummary: " << g_pass << " passed, " << g_fail << " failed.\n";
     return g_fail == 0 ? 0 : 1;

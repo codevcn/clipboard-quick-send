@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:lineSpacingExtra="2dp"
-            android:text="Truyền nhanh văn bản &amp; ảnh giữa điện thoại Android và máy tính Windows qua mạng Wi-Fi nội bộ (LAN). Mã hóa TLS, chỉ gửi khi bạn bấm nút, không qua cloud và không lưu lịch sử."
+            android:text="Truyền nhanh văn bản &amp; ảnh giữa điện thoại Android và máy tính Windows qua mạng Wi-Fi nội bộ (LAN). Mã hóa TLS, chỉ gửi khi bạn bấm nút, dữ liệu clipboard không qua Internet/cloud và không lưu lịch sử. Tính năng kiểm tra cập nhật tự động (có thể tắt trong Cài đặt) chỉ tải metadata phiên bản công khai từ GitHub."
             android:textColor="@color/cqs_text_primary"
             android:textSize="13.5sp" />
 

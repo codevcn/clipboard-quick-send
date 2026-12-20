@@ -114,7 +114,7 @@ void TrayIcon::show_notification(std::string_view title_utf8, std::string_view b
     Shell_NotifyIconW(NIM_MODIFY, &nid);
 }
 
-void TrayIcon::show_context_menu(bool has_connected_peer) {
+void TrayIcon::show_context_menu(bool has_connected_peer, std::string_view available_update_version) {
     if (!hwnd_) {
         return;
     }
@@ -130,6 +130,12 @@ void TrayIcon::show_context_menu(bool has_connected_peer) {
         L"Gửi clipboard đến điện thoại");
     AppendMenuW(menu, MF_STRING, kTrayCmdOpenPairing, L"Ghép nối thiết bị (QR)");
     AppendMenuW(menu, MF_STRING, kTrayCmdOpenSettings, L"Cài đặt");
+    if (!available_update_version.empty()) {
+        std::wstring upd_label = L"Có bản cập nhật mới (v" + to_wide(available_update_version) + L")…";
+        AppendMenuW(menu, MF_STRING, kTrayCmdOpenUpdates, upd_label.c_str());
+    } else {
+        AppendMenuW(menu, MF_STRING, kTrayCmdOpenUpdates, L"Kiểm tra cập nhật…");
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kTrayCmdExit, L"Thoát");
     SetMenuDefaultItem(menu, kTrayCmdShowMain, FALSE);
