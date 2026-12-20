@@ -301,7 +301,7 @@ class ClipboardRepository(context: Context) {
                                 runCatching { resolver.openInputStream(ref.uri) }.getOrNull()
                             } ?: throw ProtocolException(
                                 "ERR_CLIPBOARD_WRITE_FAILED",
-                                "Không thể đọc ảnh từ ứng dụng nguồn (quyền URI đã hết hạn hoặc bị thu hồi)."
+                                "Ảnh trong Clipboard không còn đọc được (có thể đã hết hạn hoặc bị xóa). Hãy copy lại ảnh, hoặc bấm 'Chọn ảnh từ thư viện' để gửi."
                             )
                         } catch (t: Throwable) {
                             if (afd != null) {

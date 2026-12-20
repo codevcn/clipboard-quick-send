@@ -533,7 +533,7 @@ class MainActivity : AppCompatActivity() {
             }
             ConnectionStatus.OFFLINE -> {
                 dotBg?.setColor(ContextCompat.getColor(this, R.color.cqs_warning))
-                binding.tvConnectionTitle.text = "Chưa liên lạc được ${state.serverName ?: "máy tính"}"
+                binding.tvConnectionTitle.text = "Không kết nối được với ${state.serverName ?: "máy tính"}"
                 binding.btnReconnect.visibility = View.VISIBLE
                 binding.layoutPairActions.visibility = View.VISIBLE
             }

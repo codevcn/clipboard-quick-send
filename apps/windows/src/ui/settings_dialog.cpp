@@ -279,6 +279,7 @@ struct SettingsDialogState {
     HFONT body_font = nullptr;
     HFONT note_font = nullptr;
     HBRUSH brush_upd_card = nullptr;
+    HICON save_icon = nullptr;
     bool upd_has_available = false;
     UINT pending_hotkey_mods = MOD_CONTROL | MOD_ALT;
     UINT pending_hotkey_vk = '8';
@@ -446,6 +447,9 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             st->body_font = create_ui_font(hwnd, 9, FW_NORMAL);
             st->note_font = create_ui_font(hwnd, 8, FW_NORMAL);
             st->brush_upd_card = CreateSolidBrush(RGB(0xF8, 0xFA, 0xFC));
+            st->save_icon = static_cast<HICON>(LoadImageW(
+                st->hinst, MAKEINTRESOURCEW(IDI_SAVE_ACTION), IMAGE_ICON,
+                dpi_scale(hwnd, 16), dpi_scale(hwnd, 16), LR_DEFAULTCOLOR));
 
             const auto cfg = st->controller->get_settings();
             st->pending_hotkey_mods = cfg.hotkey_modifiers;
@@ -619,8 +623,8 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
             HWND btn_save = CreateWindowW(
                 L"BUTTON", L"Lưu thay đổi",
-                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
-                dpi_scale(hwnd, 278), dpi_scale(hwnd, 542), dpi_scale(hwnd, 110), dpi_scale(hwnd, 32),
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
+                dpi_scale(hwnd, 262), dpi_scale(hwnd, 542), dpi_scale(hwnd, 126), dpi_scale(hwnd, 32),
                 hwnd, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnSave)), nullptr, nullptr);
             SendMessageW(btn_save, WM_SETFONT, reinterpret_cast<WPARAM>(st->body_font), TRUE);
 
@@ -635,6 +639,47 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             refresh_device_list(st);
             refresh_update_section(st);
             return 0;
+        }
+        case WM_DRAWITEM: {
+            const auto* dis = reinterpret_cast<const DRAWITEMSTRUCT*>(lp);
+            if (st && dis && wp == kIdBtnSave) {
+                const bool disabled = (dis->itemState & ODS_DISABLED) != 0;
+                const bool pressed = (dis->itemState & ODS_SELECTED) != 0;
+                const bool focused = (dis->itemState & ODS_FOCUS) != 0;
+                RECT rc = dis->rcItem;
+                UINT flags = DFCS_BUTTONPUSH | (pressed ? DFCS_PUSHED : 0) | (disabled ? DFCS_INACTIVE : 0);
+                DrawFrameControl(dis->hDC, &rc, DFC_BUTTON, flags);
+                if (pressed) {
+                    OffsetRect(&rc, 1, 1);
+                }
+                SetBkMode(dis->hDC, TRANSPARENT);
+                SetTextColor(dis->hDC, disabled ? GetSysColor(COLOR_GRAYTEXT) : GetSysColor(COLOR_BTNTEXT));
+                HFONT old_f = static_cast<HFONT>(SelectObject(dis->hDC, st->body_font));
+                const wchar_t* label = L"Lưu thay đổi";
+                RECT calc_rc = {0, 0, 0, 0};
+                DrawTextW(dis->hDC, label, -1, &calc_rc, DT_CALCRECT | DT_SINGLELINE);
+                const int text_w = calc_rc.right - calc_rc.left;
+                const int icon_sz = st->save_icon ? dpi_scale(hwnd, 16) : 0;
+                const int gap = st->save_icon ? dpi_scale(hwnd, 6) : 0;
+                const int total_w = icon_sz + gap + text_w;
+                const int btn_w = rc.right - rc.left;
+                const int btn_h = rc.bottom - rc.top;
+                const int start_x = rc.left + (std::max)(0, (btn_w - total_w) / 2);
+                if (st->save_icon) {
+                    const int icon_y = rc.top + (std::max)(0, (btn_h - icon_sz) / 2);
+                    DrawIconEx(dis->hDC, start_x, icon_y, st->save_icon, icon_sz, icon_sz, 0, nullptr, DI_NORMAL);
+                }
+                RECT txt_rc = {start_x + icon_sz + gap, rc.top, start_x + total_w + 2, rc.bottom};
+                DrawTextW(dis->hDC, label, -1, &txt_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+                SelectObject(dis->hDC, old_f);
+                if (focused) {
+                    RECT focus_rc = dis->rcItem;
+                    InflateRect(&focus_rc, -3, -3);
+                    DrawFocusRect(dis->hDC, &focus_rc);
+                }
+                return TRUE;
+            }
+            break;
         }
         case WM_PAINT: {
             PAINTSTRUCT ps;
@@ -758,6 +803,7 @@ LRESULT CALLBACK settings_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 if (st->body_font) DeleteObject(st->body_font);
                 if (st->note_font) DeleteObject(st->note_font);
                 if (st->brush_upd_card) DeleteObject(st->brush_upd_card);
+                if (st->save_icon) DestroyIcon(st->save_icon);
                 st->open = false;
             }
             return 0;

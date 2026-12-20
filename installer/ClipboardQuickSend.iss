@@ -1,6 +1,6 @@
 ; Clipboard Quick Send — Inno Setup Script (OneDir Packaging)
 #define MyAppName "Clipboard Quick Send"
-#define MyAppVersion "1.5.0"
+#define MyAppVersion "1.5.1"
 #define MyAppPublisher "Clipboard Quick Send"
 #define MyAppExeName "ClipboardQuickSend.exe"
 
