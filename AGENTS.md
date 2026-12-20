@@ -21,6 +21,7 @@ update-manifest.json  Nguồn kiểm tra cập nhật tự động (raw.githubus
 ```
 
 Đọc thêm khi làm tính năng cụ thể:
+- Backlog & định hướng: [docs/roadmap.md](./docs/roadmap.md) ([GitHub Issues](https://github.com/codevcn/clipboard-quick-send/issues))
 - Tính năng hiện hành: [docs/features/](./docs/features/)
 - Quyết định kiến trúc (ADR): [docs/decisions/](./docs/decisions/)
 - Quyền riêng tư: [PRIVACY.md](./PRIVACY.md)

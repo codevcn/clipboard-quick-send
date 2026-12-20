@@ -2,6 +2,7 @@
 
 ## Tài liệu sống (nguồn sự thật hiện hành)
 
+- **Backlog & Roadmap (Tầng 1):** [roadmap.md](./roadmap.md) · [GitHub Issues](https://github.com/codevcn/clipboard-quick-send/issues)
 - **Quyền riêng tư:** [../PRIVACY.md](../PRIVACY.md)
 - **Lịch sử phiên bản:** [../CHANGELOG.md](../CHANGELOG.md)
 - **Hướng dẫn cho AI Coding Agent:** [../AGENTS.md](../AGENTS.md)

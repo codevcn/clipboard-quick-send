@@ -100,6 +100,7 @@ Pop-Location
 | :--- | :--- |
 | [PRIVACY.md](./PRIVACY.md) | Chính sách quyền riêng tư, kết nối mạng, lưu trữ & kiểm soát dữ liệu |
 | [CHANGELOG.md](./CHANGELOG.md) | Lịch sử thay đổi đầy đủ từ `v1.0.0` → `v1.6.0` |
+| [docs/roadmap.md](./docs/roadmap.md) | Backlog & dự định tính năng tương lai (đồng bộ [GitHub Issues](https://github.com/codevcn/clipboard-quick-send/issues)) |
 | [docs/README.md](./docs/README.md) | Chỉ mục đặc tả tính năng (`docs/features/`) & quyết định kiến trúc (`docs/decisions/`) |
 | [protocol/SPEC.md](./protocol/SPEC.md) | Đặc tả giao thức `v1-draft` & JSON Schema |
 | [AGENTS.md](./AGENTS.md) | Hướng dẫn ngắn gọn cho AI coding agent & quy trình phát hành |
