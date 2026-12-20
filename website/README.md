@@ -1,12 +1,13 @@
 # Website — Clipboard Quick Send
 
-Trang mặt tiền chính thức của dự án, viết bằng **HTML / CSS / JS thuần** (không framework, không bundler, không `node_modules`), triển khai qua **GitHub Pages** (`https://codevcn.github.io/clipboard-quick-send/`).
+Trang mặt tiền chính thức của dự án, viết bằng **HTML / CSS / JS thuần** (không framework, không bundler, không `node_modules`), triển khai trên **Cloudflare Pages** (`https://clipboard-quick-send.pages.dev/`).
 
 ## Cấu trúc
 
 ```text
 website/
 ├── index.html          # Trang chính 8 section (đường dẫn tương đối ./...)
+├── 404.html            # Trang 404 tĩnh (tắt SPA fallback trên Cloudflare Pages)
 ├── THEME.md            # Quy tắc sử dụng design tokens & hướng dẫn đổi theme
 ├── build-site.mjs      # Đóng gói allowlist tài sản vào _site/ (Node built-ins thuần)
 ├── styles/
@@ -18,6 +19,7 @@ website/
 ├── scripts/
 │   ├── main.js         # Menu mobile, minh họa tương tác & chuyển ảnh chụp
 │   ├── manifest.js     # Đọc + kiểm chứng ./update-manifest.json & nút sao chép SHA-256
+│   ├── manifest-validator.js # Bộ kiểm chứng manifest dùng chung build-time & runtime
 │   └── motion.js       # Scroll reveal tôn trọng prefers-reduced-motion
 └── assets/fonts/       # Be Vietnam Pro WOFF2 (vietnamese + latin) + OFL.txt
 ```
@@ -27,15 +29,31 @@ Logo (`branding/logo.svg`, `branding/dist/logo-app-tile.svg`), 5 ảnh chụp m�
 ## Xem trước cục bộ
 
 ```powershell
+node website/tests/verify-site.mjs
 node website/build-site.mjs
 python -m http.server 8080 -d _site
 # Mở http://127.0.0.1:8080/
 ```
 
-## Chuyển sang tên miền riêng (Custom Domain) sau này
+## Triển khai Cloudflare Pages
 
-Vì toàn bộ đường dẫn đều dùng `./...` (không gắn cứng `/clipboard-quick-send/`), khi có domain riêng bạn chỉ cần:
-1. Trỏ DNS (`CNAME` cho subdomain `www` hoặc 4 bản ghi `A` của GitHub Pages cho apex domain).
-2. Vào **GitHub Repo → Settings → Pages → Custom domain**, nhập domain và bật **Enforce HTTPS**.
-3. Tạo tệp `website/CNAME` chứa tên domain (vd: `clipqs.example.com`) để `build-site.mjs` tự đóng gói vào `_site/CNAME` ở các lần deploy sau.
-4. Cập nhật `homepageUrl` của repo GitHub sang domain mới.
+Project Cloudflare Pages: **`clipboard-quick-send`** (`https://clipboard-quick-send.pages.dev/`), nhánh production: `main`.
+
+- **Tạo project & kiểm tra deployment bằng `cf` CLI:**
+  ```powershell
+  cf pages create --name clipboard-quick-send --production-branch main
+  cf pages deployments list --project-name clipboard-quick-send
+  ```
+- **Đẩy thư mục `_site/` lên Cloudflare Pages (Direct Upload):**
+  Lưu ý với `cf` CLI `1.2.0`: lệnh `cf pages deploy _site` báo chưa hỗ trợ Legacy Pages (`"Legacy Pages is not supported in cf"`), nên bước upload dùng `wrangler pages deploy` (đọc `CLOUDFLARE_ACCOUNT_ID` và `CLOUDFLARE_API_TOKEN` từ biến môi trường, **không** commit credential vào repo):
+  ```powershell
+  node website/build-site.mjs --print-inventory
+  npx wrangler pages deploy _site --project-name clipboard-quick-send --branch main
+  ```
+- **CI tự động (`.github/workflows/deploy-pages.yml`):** Chạy `verify-site.mjs` và `build-site.mjs --print-inventory` trên mọi push liên quan; bước deploy lên Cloudflare Pages sẽ tự chạy khi repo được cấu hình hai GitHub Actions secrets `CLOUDFLARE_ACCOUNT_ID` và `CLOUDFLARE_API_TOKEN`.
+
+## Chuyển sang tên miền riêng (Custom Domain)
+
+1. Vào **Cloudflare Dashboard → Workers & Pages → `clipboard-quick-send` → Custom domains → Set up a custom domain**.
+2. Nhập domain (vd: `clipqs.example.com`) và xác nhận DNS record do Cloudflare gợi ý (HTTPS tự cấp miễn phí).
+3. Cập nhật `homepageUrl` của repo GitHub sang domain mới.

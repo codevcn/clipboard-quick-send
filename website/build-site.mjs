@@ -23,6 +23,7 @@ const DEFAULT_WEBSITE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO_ROOT = path.resolve(DEFAULT_WEBSITE_DIR, "..");
 
 export const ALLOWLIST_ENTRIES = [
+  { src: "website/404.html", dst: "404.html" },
   { src: "website/styles/tokens.css", dst: "styles/tokens.css" },
   { src: "website/styles/fonts.css", dst: "styles/fonts.css" },
   { src: "website/styles/base.css", dst: "styles/base.css" },
