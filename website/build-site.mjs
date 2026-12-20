@@ -1,24 +1,52 @@
 /*
  * Zero-dependency site assembler (pure Node.js built-ins).
- * Assembles ONLY allowlisted public assets into _site/ for GitHub Pages and local preview.
- * Injects update-manifest.json values into index.html fallback slots so the page stays
- * accurate even when JavaScript is disabled or runtime fetch fails.
+ * - Validates update-manifest.json via shared ./scripts/manifest-validator.js (fail closed!).
+ * - Copies ONLY an explicit per-file allowlist (never recursive directory copy).
+ * - Syncs <meta name="theme-color"> directly from --color-ink-surface in styles/tokens.css.
+ * - Replaces HTML placeholders in a single pass with a callback (safe for $, $&, $$).
+ * - Stages into a temp directory and verifies exact inventory before replacing _site/.
  */
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  buildVerifyCommands,
+  formatBytes,
+  validateManifestDetailed,
+} from "./scripts/manifest-validator.js";
 
-const websiteDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(websiteDir, "..");
-const outDir = path.join(repoRoot, "_site");
+const DEFAULT_WEBSITE_DIR = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_REPO_ROOT = path.resolve(DEFAULT_WEBSITE_DIR, "..");
 
-const SCREENSHOTS = [
-  "windows_main_connected.png",
-  "windows_main.png",
-  "windows_settings.png",
-  "android_main_connected.png",
-  "android_settings.png",
+export const ALLOWLIST_ENTRIES = [
+  { src: "website/styles/tokens.css", dst: "styles/tokens.css" },
+  { src: "website/styles/fonts.css", dst: "styles/fonts.css" },
+  { src: "website/styles/base.css", dst: "styles/base.css" },
+  { src: "website/styles/components.css", dst: "styles/components.css" },
+  { src: "website/styles/sections.css", dst: "styles/sections.css" },
+  { src: "website/scripts/main.js", dst: "scripts/main.js" },
+  { src: "website/scripts/manifest.js", dst: "scripts/manifest.js" },
+  { src: "website/scripts/manifest-validator.js", dst: "scripts/manifest-validator.js" },
+  { src: "website/scripts/motion.js", dst: "scripts/motion.js" },
+  { src: "website/assets/fonts/be-vietnam-pro-400-latin.woff2", dst: "assets/fonts/be-vietnam-pro-400-latin.woff2" },
+  { src: "website/assets/fonts/be-vietnam-pro-400-vietnamese.woff2", dst: "assets/fonts/be-vietnam-pro-400-vietnamese.woff2" },
+  { src: "website/assets/fonts/be-vietnam-pro-500-latin.woff2", dst: "assets/fonts/be-vietnam-pro-500-latin.woff2" },
+  { src: "website/assets/fonts/be-vietnam-pro-500-vietnamese.woff2", dst: "assets/fonts/be-vietnam-pro-500-vietnamese.woff2" },
+  { src: "website/assets/fonts/be-vietnam-pro-600-latin.woff2", dst: "assets/fonts/be-vietnam-pro-600-latin.woff2" },
+  { src: "website/assets/fonts/be-vietnam-pro-600-vietnamese.woff2", dst: "assets/fonts/be-vietnam-pro-600-vietnamese.woff2" },
+  { src: "website/assets/fonts/be-vietnam-pro-700-latin.woff2", dst: "assets/fonts/be-vietnam-pro-700-latin.woff2" },
+  { src: "website/assets/fonts/be-vietnam-pro-700-vietnamese.woff2", dst: "assets/fonts/be-vietnam-pro-700-vietnamese.woff2" },
+  { src: "website/assets/fonts/OFL.txt", dst: "assets/fonts/OFL.txt" },
+  { src: "branding/logo.svg", dst: "assets/branding/logo.svg" },
+  { src: "branding/dist/logo-app-tile.svg", dst: "assets/branding/logo-app-tile.svg" },
+  { src: "evidence/screenshots/windows_main_connected.png", dst: "assets/screenshots/windows_main_connected.png" },
+  { src: "evidence/screenshots/windows_main.png", dst: "assets/screenshots/windows_main.png" },
+  { src: "evidence/screenshots/windows_settings.png", dst: "assets/screenshots/windows_settings.png" },
+  { src: "evidence/screenshots/android_main_connected.png", dst: "assets/screenshots/android_main_connected.png" },
+  { src: "evidence/screenshots/android_settings.png", dst: "assets/screenshots/android_settings.png" },
+  { src: "update-manifest.json", dst: "update-manifest.json" },
 ];
 
 function escapeHtml(value) {
@@ -29,112 +57,181 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
-function formatBytes(bytes) {
-  const mib = bytes / (1024 * 1024);
-  if (mib >= 1) {
-    return `${mib.toFixed(2).replace(".", ",")} MiB (${bytes.toLocaleString("en-US")} bytes)`;
-  }
-  return `${(bytes / 1024).toFixed(1).replace(".", ",")} KiB (${bytes.toLocaleString("en-US")} bytes)`;
+function sha256File(filePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 }
 
-function copyDir(src, dst) {
-  fs.mkdirSync(dst, { recursive: true });
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    const srcPath = path.join(src, entry.name);
-    const dstPath = path.join(dst, entry.name);
-    if (entry.isDirectory()) {
-      copyDir(srcPath, dstPath);
-    } else if (entry.isFile()) {
-      fs.copyFileSync(srcPath, dstPath);
+function extractThemeColor(tokensCss) {
+  const m = tokensCss.match(/--color-ink-surface:\s*(#[0-9a-fA-F]{6})\s*;/);
+  if (!m) {
+    throw new Error("Could not extract --color-ink-surface hex color from website/styles/tokens.css");
+  }
+  return m[1].toUpperCase();
+}
+
+function listFilesRecursive(dir, baseDir = dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const stat = fs.lstatSync(full);
+    if (stat.isSymbolicLink()) {
+      throw new Error(`Refusing symlink in site output: ${full}`);
+    }
+    if (stat.isDirectory()) {
+      out.push(...listFilesRecursive(full, baseDir));
+    } else if (stat.isFile()) {
+      out.push(path.relative(baseDir, full).replaceAll("\\", "/"));
+    }
+  }
+  return out.sort();
+}
+
+function copyAllowlistedFile(repoRoot, tmpDir, entry) {
+  const srcPath = path.join(repoRoot, ...entry.src.split("/"));
+  if (!fs.existsSync(srcPath)) {
+    throw new Error(`Missing allowlisted asset: ${entry.src}`);
+  }
+  const st = fs.lstatSync(srcPath);
+  if (st.isSymbolicLink() || !st.isFile()) {
+    throw new Error(`Allowlisted asset must be a regular file (no symlink): ${entry.src}`);
+  }
+  const dstPath = path.join(tmpDir, ...entry.dst.split("/"));
+  fs.mkdirSync(path.dirname(dstPath), { recursive: true });
+  fs.copyFileSync(srcPath, dstPath);
+}
+
+export function buildSite({ repoRoot = DEFAULT_REPO_ROOT, outDir = path.join(repoRoot, "_site") } = {}) {
+  const manifestPath = path.join(repoRoot, "update-manifest.json");
+  const manifestRaw = fs.readFileSync(manifestPath, "utf8");
+  let manifestJson;
+  try {
+    manifestJson = JSON.parse(manifestRaw);
+  } catch (err) {
+    throw new Error(`Invalid JSON in update-manifest.json: ${err.message}`);
+  }
+
+  const check = validateManifestDetailed(manifestJson);
+  if (!check.ok) {
+    throw new Error(`Manifest validation failed:\n- ${check.errors.join("\n- ")}`);
+  }
+  const manifest = check.value;
+  const win = manifest.windows;
+  const and = manifest.android;
+
+  const tokensPath = path.join(repoRoot, "website", "styles", "tokens.css");
+  const themeColor = extractThemeColor(fs.readFileSync(tokensPath, "utf8"));
+
+  const verifyCommands = buildVerifyCommands(win, and);
+  const embeddedManifest = {
+    schemaVersion: manifest.schemaVersion,
+    minProtocolVersion: manifest.minProtocolVersion,
+    windows: {
+      version: win.version,
+      downloadUrl: win.downloadUrl,
+      sha256: win.sha256,
+      sizeBytes: win.sizeBytes,
+      notes: win.notes,
+    },
+    android: {
+      versionName: and.version,
+      versionCode: and.versionCode,
+      downloadUrl: and.downloadUrl,
+      sha256: and.sha256,
+      sizeBytes: and.sizeBytes,
+      notes: and.notes,
+    },
+  };
+
+  const replacements = Object.assign(Object.create(null), {
+    __THEME_COLOR__: escapeHtml(themeColor),
+    __WINDOWS_URL__: escapeHtml(win.downloadUrl),
+    __WINDOWS_VER__: escapeHtml(`v${win.version}`),
+    __WINDOWS_META__: escapeHtml(`Windows 10/11 (x64) · Inno Setup · ${formatBytes(win.sizeBytes)}`),
+    __WINDOWS_NOTES__: escapeHtml(win.notes),
+    __WINDOWS_SHA__: escapeHtml(win.sha256),
+    __ANDROID_URL__: escapeHtml(and.downloadUrl),
+    __ANDROID_VER__: escapeHtml(`v${and.version}`),
+    __ANDROID_META__: escapeHtml(
+      `Android 8–16 (API 26–36) · build ${and.versionCode} · ${formatBytes(and.sizeBytes)}`
+    ),
+    __ANDROID_NOTES__: escapeHtml(and.notes),
+    __ANDROID_SHA__: escapeHtml(and.sha256),
+    __VERIFY_COMMANDS__: escapeHtml(verifyCommands),
+    __MANIFEST_JSON__: JSON.stringify(embeddedManifest).replaceAll("</", "<\\/"),
+  });
+
+  const templatePath = path.join(repoRoot, "website", "index.html");
+  const template = fs.readFileSync(templatePath, "utf8");
+  const seenTokens = new Set();
+  // Single-pass callback replacement: immune to $, $&, $$, and token-like substrings in notes!
+  const html = template.replace(/__[A-Z0-9_]+__/g, (token) => {
+    if (!Object.prototype.hasOwnProperty.call(replacements, token)) {
+      throw new Error(`Unknown HTML placeholder: ${token}`);
+    }
+    seenTokens.add(token);
+    return replacements[token];
+  });
+  for (const requiredToken of Object.keys(replacements)) {
+    if (!seenTokens.has(requiredToken)) {
+      throw new Error(`Expected HTML placeholder missing from template: ${requiredToken}`);
+    }
+  }
+
+  // Stage into a fresh temp directory; only replace outDir after full inventory verification.
+  const tmpDir = path.join(path.dirname(outDir), `.${path.basename(outDir)}.tmp-${process.pid}`);
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  fs.mkdirSync(tmpDir, { recursive: true });
+  try {
+    const expectedFiles = new Set([".nojekyll", "index.html"]);
+    for (const entry of ALLOWLIST_ENTRIES) {
+      copyAllowlistedFile(repoRoot, tmpDir, entry);
+      expectedFiles.add(entry.dst);
+    }
+
+    const cnameSrc = path.join(repoRoot, "website", "CNAME");
+    if (fs.existsSync(cnameSrc) && fs.lstatSync(cnameSrc).isFile()) {
+      fs.copyFileSync(cnameSrc, path.join(tmpDir, "CNAME"));
+      expectedFiles.add("CNAME");
+    }
+
+    fs.writeFileSync(path.join(tmpDir, "index.html"), html, "utf8");
+    fs.writeFileSync(path.join(tmpDir, ".nojekyll"), "", "utf8");
+
+    const actualFiles = listFilesRecursive(tmpDir);
+    const expectedSorted = [...expectedFiles].sort();
+    if (
+      actualFiles.length !== expectedSorted.length ||
+      actualFiles.some((f, i) => f !== expectedSorted[i])
+    ) {
+      throw new Error(
+        `Artifact inventory mismatch!\nExpected: ${expectedSorted.join(", ")}\nActual: ${actualFiles.join(", ")}`
+      );
+    }
+
+    fs.rmSync(outDir, { recursive: true, force: true });
+    fs.renameSync(tmpDir, outDir);
+
+    const inventory = actualFiles.map((rel) => {
+      const full = path.join(outDir, ...rel.split("/"));
+      return { path: rel, sizeBytes: fs.statSync(full).size, sha256: sha256File(full) };
+    });
+
+    return { windows: win, android: and, themeColor, inventory };
+  } catch (err) {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    throw err;
+  }
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const result = buildSite();
+  console.log(
+    `Built _site/ cleanly (Windows v${result.windows.version} | Android v${result.android.version} | theme ${result.themeColor} | ${result.inventory.length} allowlisted files)`
+  );
+  if (process.argv.includes("--print-inventory")) {
+    for (const item of result.inventory) {
+      console.log(`${item.sha256}  ${String(item.sizeBytes).padStart(7, " ")}  ${item.path}`);
     }
   }
 }
-
-const manifestPath = path.join(repoRoot, "update-manifest.json");
-const manifestRaw = fs.readFileSync(manifestPath, "utf8");
-const manifest = JSON.parse(manifestRaw);
-
-if (manifest.schemaVersion !== 1 || !manifest.windows || !manifest.android) {
-  throw new Error("Invalid update-manifest.json structure");
-}
-
-const win = manifest.windows;
-const and = manifest.android;
-
-const verifyCommands = [
-  "# Windows (PowerShell)",
-  `Get-FileHash -Algorithm SHA256 .\\ClipboardQuickSend-Setup-${win.version}-win64.exe`,
-  `# Khớp: ${win.sha256}`,
-  "",
-  "# Android (Linux/macOS hoặc PowerShell)",
-  "sha256sum app-release.apk",
-  `# Khớp: ${and.sha256}`,
-].join("\n");
-
-fs.rmSync(outDir, { recursive: true, force: true });
-fs.mkdirSync(outDir, { recursive: true });
-
-// 1. Copy CSS, JS, and self-hosted fonts
-copyDir(path.join(websiteDir, "styles"), path.join(outDir, "styles"));
-copyDir(path.join(websiteDir, "scripts"), path.join(outDir, "scripts"));
-copyDir(path.join(websiteDir, "assets", "fonts"), path.join(outDir, "assets", "fonts"));
-
-// 2. Copy single-source-of-truth branding & screenshots (zero duplication in git)
-const brandOut = path.join(outDir, "assets", "branding");
-fs.mkdirSync(brandOut, { recursive: true });
-fs.copyFileSync(path.join(repoRoot, "branding", "logo.svg"), path.join(brandOut, "logo.svg"));
-fs.copyFileSync(
-  path.join(repoRoot, "branding", "dist", "logo-app-tile.svg"),
-  path.join(brandOut, "logo-app-tile.svg")
-);
-
-const shotsOut = path.join(outDir, "assets", "screenshots");
-fs.mkdirSync(shotsOut, { recursive: true });
-for (const name of SCREENSHOTS) {
-  const src = path.join(repoRoot, "evidence", "screenshots", name);
-  if (!fs.existsSync(src)) {
-    throw new Error(`Missing screenshot: ${src}`);
-  }
-  fs.copyFileSync(src, path.join(shotsOut, name));
-}
-
-// 3. Copy runtime manifest & optional CNAME
-fs.copyFileSync(manifestPath, path.join(outDir, "update-manifest.json"));
-const cnameSrc = path.join(websiteDir, "CNAME");
-if (fs.existsSync(cnameSrc)) {
-  fs.copyFileSync(cnameSrc, path.join(outDir, "CNAME"));
-}
-
-// 4. Inject build-time fallback metadata into index.html
-const replacements = {
-  __WINDOWS_URL__: escapeHtml(win.downloadUrl),
-  __WINDOWS_VER__: escapeHtml(`v${win.version}`),
-  __WINDOWS_META__: escapeHtml(`Windows 10/11 (x64) · Inno Setup · ${formatBytes(win.sizeBytes)}`),
-  __WINDOWS_NOTES__: escapeHtml(win.notes || ""),
-  __WINDOWS_SHA__: escapeHtml(win.sha256.toLowerCase()),
-  __ANDROID_URL__: escapeHtml(and.downloadUrl),
-  __ANDROID_VER__: escapeHtml(`v${and.versionName}`),
-  __ANDROID_META__: escapeHtml(
-    `Android 8–16 (API 26–36) · build ${and.versionCode} · ${formatBytes(and.sizeBytes)}`
-  ),
-  __ANDROID_NOTES__: escapeHtml(and.notes || ""),
-  __ANDROID_SHA__: escapeHtml(and.sha256.toLowerCase()),
-  __VERIFY_COMMANDS__: escapeHtml(verifyCommands),
-  __MANIFEST_JSON__: JSON.stringify(manifest).replaceAll("</", "<\\/"),
-};
-
-let html = fs.readFileSync(path.join(websiteDir, "index.html"), "utf8");
-for (const [token, value] of Object.entries(replacements)) {
-  html = html.replaceAll(token, value);
-}
-if (/__[A-Z_]+__/.test(html)) {
-  const left = html.match(/__[A-Z_]+__/g);
-  throw new Error(`Unreplaced HTML placeholder(s): ${left?.join(", ")}`);
-}
-if (!win.version || !and.versionName) {
-  throw new Error("Missing windows.version or android.versionName in update-manifest.json");
-}
-fs.writeFileSync(path.join(outDir, "index.html"), html, "utf8");
-fs.writeFileSync(path.join(outDir, ".nojekyll"), "", "utf8");
-
-console.log(`Built _site/ cleanly (Windows v${win.version} | Android v${and.versionName})`);

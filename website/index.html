@@ -8,7 +8,7 @@
       name="description"
       content="Truyền văn bản và ảnh tĩnh hai chiều theo yêu cầu giữa Windows và Android qua mạng LAN mã hóa TLS. Không cloud, không lưu lịch sử, không theo dõi."
     />
-    <meta name="theme-color" content="#14212B" />
+    <meta name="theme-color" content="__THEME_COLOR__" />
     <link rel="icon" href="./assets/branding/logo-app-tile.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles/tokens.css" />
     <link rel="stylesheet" href="./styles/fonts.css" />
@@ -214,8 +214,9 @@
 
           <p class="steps-note reveal">
             <strong>Dự phòng khi không dùng được camera:</strong> Android hỗ trợ nhập thủ công IP,
-            cổng TLS, tiền tố <code>SHA-256</code> và token ghép nối mà vẫn giữ nguyên kiểm tra ghim
-            chứng chỉ TLS pinning.
+            cổng TLS, <strong>đầy đủ 64 ký tự hex <code>certSha256</code></strong>, tên host
+            (<code>SAN</code>) và token ghép nối để giữ nguyên xác thực ghim chứng chỉ TLS pinning
+            (không dùng prefix rút gọn 16 hex để tạo tin cậy lần đầu).
           </p>
         </div>
       </section>
@@ -236,10 +237,10 @@
               <li>Khi nhận nhiều mục cùng lúc, mở hộp thoại chọn mục thay vì ghi đè mù.</li>
               <li>Tự kiểm tra cập nhật mỗi 12 giờ, tải bộ cài qua WinHTTP HTTPS và xác minh <code>SHA-256</code>.</li>
             </ul>
-            <div class="showcase-metrics" aria-label="Số liệu đo trên máy phát triển">
-              <div><strong>~26,5 MB</strong>RAM khi chạy nền khay</div>
-              <div><strong>~0,08%</strong>CPU trung bình (1 nhân)</div>
+            <div class="showcase-metrics" aria-label="Thông số phát hành và kiểm thử hiện hành">
               <div><strong>184/184</strong>Windows unit tests</div>
+              <div><strong>33/33</strong>Clipboard PoC tests</div>
+              <div><strong>TLS 1.2+</strong>Cổng đơn 48721</div>
             </div>
           </div>
 
@@ -374,7 +375,7 @@
                 <li><strong>Không cloud cho clipboard:</strong> không gửi văn bản hoặc ảnh qua máy chủ trung gian.</li>
                 <li><strong>Không lưu lịch sử clipboard:</strong> cache ảnh tạm trên Android tự hết hạn sau 30 phút; ảnh chỉ lưu lâu dài khi bạn bấm lưu hoặc bật tự lưu.</li>
                 <li><strong>Không theo dõi nền:</strong> không gắn listener clipboard ngầm, không analytics, không telemetry.</li>
-                <li><strong>Không xin quyền nguy hiểm:</strong> không danh bạ, không vị trí, không micro, không đọc toàn bộ thư viện ảnh, không <code>REQUEST_INSTALL_PACKAGES</code>.</li>
+                <li><strong>Quyền tối giản theo đúng tính năng:</strong> không danh bạ, không vị trí, không micro, không đọc toàn bộ thư viện ảnh, không <code>REQUEST_INSTALL_PACKAGES</code>. Android chỉ xin camera khi quét QR và quyền thông báo (Android 13+) khi bật chế độ chạy nền tùy chọn.</li>
               </ul>
             </div>
 
@@ -412,7 +413,7 @@
 
           <p class="download-notice reveal">
             <span class="update-dot" aria-hidden="true"></span>
-            <span>Thông tin phiên bản, dung lượng và mã SHA-256 được đồng bộ trực tiếp từ <code>update-manifest.json</code>.</span>
+            <span>Mỗi lần phát hành, tệp <code>update-manifest.json</code> là nguồn duy nhất cho phiên bản, dung lượng và mã SHA-256.</span>
           </p>
 
           <div class="download-grid reveal">
@@ -486,7 +487,9 @@
             <pre class="verify-code"><code data-manifest-text="verify.commands">__VERIFY_COMMANDS__</code></pre>
           </details>
 
-          <p class="manifest-status" id="manifest-status" aria-live="polite"></p>
+          <p class="manifest-status" id="manifest-status" aria-live="polite">
+            Đang hiển thị thông tin bản phát hành được đóng gói cùng trang.
+          </p>
         </div>
       </section>
 

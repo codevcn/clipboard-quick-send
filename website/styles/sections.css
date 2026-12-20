@@ -44,7 +44,7 @@
 .hero-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.85fr);
-  gap: clamp(0.75rem, 2vw, 1.25rem);
+  gap: clamp(var(--space-sm), 2vw, var(--space-md));
   align-items: end;
 }
 
@@ -184,7 +184,7 @@
 
 .demo-channel-spec {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: var(--text-mono-xs);
   color: var(--color-brand-strong);
   font-weight: var(--weight-semibold);
 }
@@ -425,6 +425,7 @@
 
 .download-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-md);
   align-content: start;
   padding: clamp(1.25rem, 3vw, 2rem);
@@ -453,12 +454,16 @@
 .download-meta {
   font-size: var(--text-small);
   color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
 }
 
 .download-notes {
   font-size: var(--text-small);
   color: var(--color-ink);
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
 }
 
 .verify-details {
@@ -475,13 +480,17 @@
   color: var(--color-ink);
 }
 
+.download-notes:empty {
+  display: none;
+}
+
 .verify-code {
   margin-block-start: var(--space-sm);
   padding: 0.9rem;
   border-radius: var(--radius-sm);
   background: var(--color-ink-surface);
   color: var(--color-ink-on-dark);
-  font-size: 0.82rem;
+  font-size: var(--text-xs);
   line-height: 1.55;
   overflow-x: auto;
 }

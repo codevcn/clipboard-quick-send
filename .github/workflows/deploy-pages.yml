@@ -34,8 +34,11 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Run website regression & SSOT checks
+        run: node website/tests/verify-site.mjs
+
       - name: Assemble allowlisted _site artifact
-        run: node website/build-site.mjs
+        run: node website/build-site.mjs --print-inventory
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
