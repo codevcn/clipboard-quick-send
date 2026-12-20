@@ -1,3 +1,9 @@
-# Protocol (Placeholder for Task 002)
+# Protocol (`v1-draft`)
 
-Theo lộ trình trong [clipboard-transfer-project-handover.md](../clipboard-transfer-project-handover.md), `protocol/SPEC.md`, JSON schemas và test vectors sẽ được thiết kế và khóa ở **Task 002 (Phase 2: Protocol Design)** sau khi **Phase 0 (Clipboard Compatibility PoC)** xác nhận xong ngữ nghĩa item, MIME, giới hạn kích thước và hành vi multi-item.
+Thư mục chứa đặc tả giao thức điều khiển & truyền dữ liệu giữa Windows và Android qua một cổng TLS `48721`:
+
+- [SPEC.md](./SPEC.md) — Đặc tả chính (`protocolVersion = 1`, `WSS /v1/ws` + `HTTPS` streaming `128 KiB`).
+- `schemas/` — JSON Schema Draft 2020-12 cho các thông điệp giao thức.
+- `test-vectors/vectors.json` — Bộ vector kiểm thử chuẩn dùng chung giữa Windows C++ và Android Kotlin.
+
+Chi tiết tính năng cấp sản phẩm xem tại [../docs/features/pairing-and-transfer.md](../docs/features/pairing-and-transfer.md).

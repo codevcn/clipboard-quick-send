@@ -1,6 +1,10 @@
 # Cross-Device Clipboard Transfer
 ## Project Handover and Technical Brief
 
+> [!NOTE]
+> **LƯU TRỮ LỊCH SỬ (2026-12-18):** Đây là tài liệu bàn giao ban đầu trước khi triển khai code; nhiều giả định (tên dự án, tên repo, kiến trúc Android foreground-only) đã được cập nhật qua các phiên bản `v1.0.0` → `v1.6.0`.  
+> Tài liệu hiện hành xem tại [README.md](./README.md), [docs/README.md](./docs/README.md), [CHANGELOG.md](./CHANGELOG.md) và [AGENTS.md](./AGENTS.md).
+
 > **Mục đích tài liệu:** Bàn giao toàn bộ bối cảnh, yêu cầu, quyết định kiến trúc, giới hạn kỹ thuật, các lựa chọn đã thảo luận và kế hoạch tiếp tục triển khai cho một AI Agent khác.
 >
 > **Ngày lập:** 2026-12-18  

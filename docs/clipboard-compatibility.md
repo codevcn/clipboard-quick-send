@@ -1,6 +1,6 @@
 # Báo cáo Phase 0 — Clipboard Compatibility & Semantics Validation
 
-> **Ngày hoàn tất kiểm thử:** 2026-12-19  
+> **Trạng thái:** Tham chiếu lịch sử (Phase 0 PoC, hoàn tất `2026-12-19` — kết quả ngữ nghĩa clipboard Windows/Android vẫn hữu ích; trạng thái sản phẩm hiện hành xem tại [docs/README.md](./README.md)).  
 > **Kế hoạch & Test Cases liên quan:** [phase0-plan.md](./phase0-plan.md) · [phase0-test-cases.md](../tests/phase0-test-cases.md)  
 > **Code PoC:** [apps/windows/](../apps/windows/) · [apps/android/](../apps/android/)
 

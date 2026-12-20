@@ -1,5 +1,8 @@
 # Danh sách Test Cases — Phase 0 (Clipboard Semantics PoC)
 
+> [!NOTE]
+> **LƯU TRỮ LỊCH SỬ (Phase 0):** Danh sách test case PoC ban đầu. Bộ kiểm thử hiện hành nằm trong `apps/windows/tests/` và `apps/android/app/src/test/` (xem [AGENTS.md](../AGENTS.md)).
+
 > Tài liệu này định nghĩa các test case cho Phase 0. Trạng thái thực thi thực tế và bằng chứng chạy lệnh được ghi nhận trong [docs/clipboard-compatibility.md](../docs/clipboard-compatibility.md).
 
 ## A. Windows Clipboard PoC (`TC-WIN-*`)

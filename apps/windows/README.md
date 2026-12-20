@@ -1,36 +1,21 @@
-# Windows Clipboard PoC (Phase 0)
+# Clipboard Quick Send — Windows Desktop
 
-PoC C++20 + Win32 API + WIC dùng để kiểm chứng ngữ nghĩa đọc/ghi clipboard trên Windows 10/11.
+Ứng dụng desktop Windows 10/11 x64 viết bằng C++20 (Win32 GUI/Tray, Boost.Asio/Beast, OpenSSL 3.6.5, WIC, libwebp), đóng gói Inno Setup `onedir`.  
+Phiên bản hiện hành: **`v1.5.2` (`1.5.2.0`)**.
 
-## Yêu cầu build
-
-- CMake >= 3.20
-- Toolchain C++20 hỗ trợ Win32 SDK:
-  - Baseline mục tiêu: **MSVC** (Visual Studio / Build Tools) + Windows SDK
-  - Hỗ trợ song song trên môi trường không có MSVC: **MSYS2 UCRT64 (GCC/Clang)** + Ninja
-- Không cần cài thư viện ngoài (chỉ link `user32`, `ole32`, `windowscodecs`, `uuid`, `gdi32`, `bcrypt`).
-
-## Build & chạy test (MSYS2 UCRT64 + Ninja)
-
+## Build, test & đóng gói
+Chạy từ thư mục gốc repo (Windows PowerShell 5.1):
 ```powershell
-.\scripts\run-windows-poc.ps1
-```
-
-Hoặc build thủ công:
-
-```powershell
-cmake -S apps/windows -B apps/windows/build -G Ninja
-cmake --build apps/windows/build
+powershell -ExecutionPolicy Bypass -File scripts/fetch-windows-deps.ps1
+$env:PATH = "D:\Programs-ver-Later\msys64\ucrt64\bin;D:\Programs-ver-Later\Android\cmake\3.22.1\bin;$env:PATH"
+cmake -S apps/windows -B apps/windows/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build apps/windows/build --parallel 2
 .\apps\windows\build\clip_poc_tests.exe
-.\apps\windows\build\clip_poc.exe inspect
-.\apps\windows\build\clip_poc.exe --gui
+.\apps\windows\build\clipqs_tests.exe
+powershell -ExecutionPolicy Bypass -File scripts/package-windows-onedir.ps1
 ```
 
-## Các lệnh của `clip_poc.exe`
-
-- `inspect` — Liệt kê tất cả clipboard format đang có và ánh xạ sang canonical logical item.
-- `read-text` — Đọc `CF_UNICODETEXT` sang UTF-8 (in ra stdout + SHA-256).
-- `write-text "<utf8>"` — Ghi chuỗi UTF-8 xuống `CF_UNICODETEXT`.
-- `read-image <out.png>` — Đọc logical image (`PNG` / `CF_DIBV5` / `CF_DIB` / `JFIF`) và lưu ra file PNG/JPEG.
-- `write-image <in.png>` — Đọc file PNG/JPEG/WebP, xác thực kích thước/WIC và ghi `PNG` + `CF_DIBV5` + `CF_DIB` lên clipboard.
-- `--gui` — Mở cửa sổ Win32 tối thiểu để test thủ công Copy/Paste với Notepad, Paint, Chrome, Snipping Tool.
+## Tài liệu liên quan
+- Lưu ý quan trọng `MSYS2 GCC 15.2.0` (`PR libstdc++/127555`): [ADR-0002](../../docs/decisions/0002-win32-cleanup-over-std-filesystem.md)
+- Giao diện & tính năng Windows: [../../docs/features/desktop-ux.md](../../docs/features/desktop-ux.md), [../../docs/features/auto-update.md](../../docs/features/auto-update.md)
+- Quy trình & quy tắc cho AI agent: [../../AGENTS.md](../../AGENTS.md)

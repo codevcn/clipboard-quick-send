@@ -1,5 +1,8 @@
 # Kế hoạch PoC Phase 0 — Validate Clipboard Semantics
 
+> [!NOTE]
+> **LƯU TRỮ LỊCH SỬ (Phase 0):** Kế hoạch này đã hoàn tất trước khi triển khai sản phẩm. Xem tài liệu hiện hành tại [docs/README.md](./README.md).
+
 > Căn cứ: Task 001 & Mục 25 trong [clipboard-transfer-project-handover.md](../clipboard-transfer-project-handover.md)
 
 ## 1. Mục tiêu Phase 0
