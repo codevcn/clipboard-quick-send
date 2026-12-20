@@ -89,6 +89,7 @@ class MainActivity : AppCompatActivity() {
     private var previewBitmap: Bitmap? = null
     private var previewDecodeJob: Job? = null
     private var pendingSavePreview: ReceivedImagePreview? = null
+    private var lastAutoSavedFileName: String? = null
     private var activeLightboxDialog: Dialog? = null
 
     private val saveImageDocLauncher =
@@ -646,6 +647,7 @@ class MainActivity : AppCompatActivity() {
     private fun showSettingsDialog() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_settings, null)
         val swConfirm = view.findViewById<SwitchMaterial>(R.id.switchConfirmReceive)
+        val swAutoSave = view.findViewById<SwitchMaterial>(R.id.switchAutoSaveImages)
         val tvSummary = view.findViewById<TextView>(R.id.tvPairedServerSummary)
         val layoutOpenAbout = view.findViewById<View>(R.id.layoutOpenAbout)
         val tvVersionBadge = view.findViewById<TextView>(R.id.tvSettingsVersionBadge)
@@ -653,6 +655,7 @@ class MainActivity : AppCompatActivity() {
 
         val currentSettings = controller.getSettings()
         swConfirm.isChecked = currentSettings.confirmBeforeApplyingClipboard
+        swAutoSave.isChecked = currentSettings.autoSaveReceivedImages
 
         val paired = controller.trustStore.loadPairedServer()
         tvSummary.text = if (paired != null) {
@@ -665,7 +668,12 @@ class MainActivity : AppCompatActivity() {
             .setTitle("Cài đặt")
             .setView(view)
             .setPositiveButton("Lưu") { _, _ ->
-                controller.saveSettings(AndroidAppSettings(confirmBeforeApplyingClipboard = swConfirm.isChecked))
+                controller.saveSettings(
+                    AndroidAppSettings(
+                        confirmBeforeApplyingClipboard = swConfirm.isChecked,
+                        autoSaveReceivedImages = swAutoSave.isChecked
+                    )
+                )
             }
             .setNegativeButton("Đóng", null)
 
@@ -716,7 +724,15 @@ class MainActivity : AppCompatActivity() {
             return
         }
         binding.cardReceivedImage.visibility = View.VISIBLE
-        if (preview.contentUri == renderedPreviewUri && previewBitmap != null) {
+        if (controller.getSettings().autoSaveReceivedImages &&
+            preview.providerFileName != lastAutoSavedFileName
+        ) {
+            lastAutoSavedFileName = preview.providerFileName
+            autoSaveReceivedImage(preview)
+        }
+        if (preview.contentUri == renderedPreviewUri &&
+            (previewBitmap != null || previewDecodeJob?.isActive == true)
+        ) {
             return
         }
         renderedPreviewUri = preview.contentUri
@@ -799,6 +815,36 @@ class MainActivity : AppCompatActivity() {
         dlg.show()
     }
 
+    private fun autoSaveReceivedImage(preview: ReceivedImagePreview) {
+        val ext = when (preview.mimeType.lowercase(Locale.US)) {
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> "jpg"
+        }
+        val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val displayName = "CQS_$ts.$ext"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            lifecycleScope.launch {
+                val saved = saveViaMediaStore(preview.contentUri, preview.mimeType, displayName)
+                Toast.makeText(
+                    this@MainActivity,
+                    if (saved) {
+                        "Đã tự động lưu ảnh vào Pictures/ClipboardQuickSend ($displayName)"
+                    } else {
+                        "Không thể tự động lưu ảnh vào Thư viện."
+                    },
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        } else {
+            Toast.makeText(
+                this,
+                "Android 8–9 cần chọn thư mục thủ công — hãy bấm 'Lưu ảnh vào điện thoại'.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
     private fun saveImageToDevice(preview: ReceivedImagePreview) {
         val ext = when (preview.mimeType.lowercase(Locale.US)) {
             "image/png" -> "png"
@@ -873,8 +919,9 @@ class MainActivity : AppCompatActivity() {
     ): Triple<Bitmap, Int, Int>? = withContext(Dispatchers.IO) {
         runCatching {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-                ?: return@runCatching null
+            // Note: BitmapFactory.decodeStream() intentionally returns null when inJustDecodeBounds = true.
+            val boundsStream = contentResolver.openInputStream(uri) ?: return@runCatching null
+            boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
             val origW = bounds.outWidth
             val origH = bounds.outHeight
             if (origW <= 0 || origH <= 0) return@runCatching null
@@ -888,7 +935,8 @@ class MainActivity : AppCompatActivity() {
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            val bmp = contentResolver.openInputStream(uri)?.use {
+            val imgStream = contentResolver.openInputStream(uri) ?: return@runCatching null
+            val bmp = imgStream.use {
                 BitmapFactory.decodeStream(it, null, opts)
             } ?: return@runCatching null
             Triple(bmp, origW, origH)

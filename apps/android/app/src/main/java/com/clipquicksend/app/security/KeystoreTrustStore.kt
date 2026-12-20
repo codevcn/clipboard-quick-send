@@ -16,7 +16,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 data class AndroidAppSettings(
-    val confirmBeforeApplyingClipboard: Boolean = false
+    val confirmBeforeApplyingClipboard: Boolean = false,
+    val autoSaveReceivedImages: Boolean = false
 )
 
 class KeystoreTrustStore(context: Context) {
@@ -105,7 +106,8 @@ class KeystoreTrustStore(context: Context) {
         val state = readVaultLocked()
         val obj = state.optJSONObject(KEY_SETTINGS)
         return AndroidAppSettings(
-            confirmBeforeApplyingClipboard = obj?.optBoolean("confirmReceive", false) ?: false
+            confirmBeforeApplyingClipboard = obj?.optBoolean("confirmReceive", false) ?: false,
+            autoSaveReceivedImages = obj?.optBoolean("autoSaveReceivedImages", false) ?: false
         )
     }
 
@@ -115,6 +117,7 @@ class KeystoreTrustStore(context: Context) {
             KEY_SETTINGS,
             JSONObject().apply {
                 put("confirmReceive", settings.confirmBeforeApplyingClipboard)
+                put("autoSaveReceivedImages", settings.autoSaveReceivedImages)
             }
         )
         writeVaultLocked(state)

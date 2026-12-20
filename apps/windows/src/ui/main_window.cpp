@@ -11,6 +11,7 @@
 #include <imm.h>
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,7 @@ constexpr int kIdBtnSettings = 5004;
 constexpr int kIdEditInput = 5005;
 constexpr int kIdBtnClearInput = 5006;
 constexpr int kIdBtnExit = 5007;
+constexpr int kIdBtnExitFull = 5008;
 constexpr int kHotkeyShowApp = 1;
 constexpr UINT_PTR kInputSubclassId = 101;
 
@@ -35,7 +37,17 @@ LRESULT CALLBACK input_edit_subclass_proc(
     UINT_PTR subclass_id,
     DWORD_PTR) {
     static bool suppress_return_char = false;
-    if (msg == WM_KEYDOWN && wp == VK_RETURN) {
+    if (msg == WM_KEYDOWN && wp == VK_ESCAPE) {
+        bool composing = false;
+        if (HIMC himc = ImmGetContext(hwnd)) {
+            composing = (ImmGetCompositionStringW(himc, GCS_COMPSTR, nullptr, 0) > 0);
+            ImmReleaseContext(hwnd, himc);
+        }
+        if (!composing) {
+            PostMessageW(GetParent(hwnd), WM_CLOSE, 0, 0);
+            return 0;
+        }
+    } else if (msg == WM_KEYDOWN && wp == VK_RETURN) {
         if ((lp & (1L << 30)) != 0) {
             return 0;  // Ignore key repeat
         }
@@ -119,6 +131,7 @@ MainWindow::~MainWindow() {
     if (brush_card_) DeleteObject(brush_card_);
     if (header_icon_) DestroyIcon(header_icon_);
     if (send_icon_) DestroyIcon(send_icon_);
+    if (qr_icon_) DestroyIcon(qr_icon_);
 }
 
 bool MainWindow::create(bool start_minimized) {
@@ -229,6 +242,9 @@ void MainWindow::create_controls() {
     send_icon_ = static_cast<HICON>(LoadImageW(
         hinst_, MAKEINTRESOURCEW(IDI_SEND_ACTION), IMAGE_ICON,
         dpi_scale(hwnd_, 18), dpi_scale(hwnd_, 18), LR_DEFAULTCOLOR));
+    qr_icon_ = static_cast<HICON>(LoadImageW(
+        hinst_, MAKEINTRESOURCEW(IDI_QR_ACTION), IMAGE_ICON,
+        dpi_scale(hwnd_, 16), dpi_scale(hwnd_, 16), LR_DEFAULTCOLOR));
 
     lbl_server_meta_ = CreateWindowW(
         L"STATIC", L"",
@@ -237,25 +253,25 @@ void MainWindow::create_controls() {
         hwnd_, nullptr, hinst_, nullptr);
     SendMessageW(lbl_server_meta_, WM_SETFONT, reinterpret_cast<WPARAM>(font_sub_), TRUE);
 
-    // Card 1: Connection Status
+    // Card 1: Connection Status (status dot drawn at x=36, y=107, d=15dp)
     lbl_peer_status_ = CreateWindowW(
         L"STATIC", L"",
         WS_CHILD | WS_VISIBLE,
-        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 104), dpi_scale(hwnd_, 340), dpi_scale(hwnd_, 22),
+        dpi_scale(hwnd_, 58), dpi_scale(hwnd_, 104), dpi_scale(hwnd_, 318), dpi_scale(hwnd_, 22),
         hwnd_, nullptr, hinst_, nullptr);
     SendMessageW(lbl_peer_status_, WM_SETFONT, reinterpret_cast<WPARAM>(font_card_title_), TRUE);
 
     lbl_peer_detail_ = CreateWindowW(
         L"STATIC", L"",
         WS_CHILD | WS_VISIBLE,
-        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 130), dpi_scale(hwnd_, 350), dpi_scale(hwnd_, 20),
+        dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 130), dpi_scale(hwnd_, 340), dpi_scale(hwnd_, 20),
         hwnd_, nullptr, hinst_, nullptr);
     SendMessageW(lbl_peer_detail_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 
     btn_pair_ = CreateWindowW(
         L"BUTTON", L"Ghép nối (QR)",
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-        dpi_scale(hwnd_, 402), dpi_scale(hwnd_, 108), dpi_scale(hwnd_, 112), dpi_scale(hwnd_, 34),
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW,
+        dpi_scale(hwnd_, 382), dpi_scale(hwnd_, 108), dpi_scale(hwnd_, 132), dpi_scale(hwnd_, 34),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnPair)), hinst_, nullptr);
     SendMessageW(btn_pair_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 
@@ -327,16 +343,23 @@ void MainWindow::create_controls() {
     btn_settings_ = CreateWindowW(
         L"BUTTON", L"Cài đặt && Thiết bị tin cậy",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-        dpi_scale(hwnd_, 236), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 32),
+        dpi_scale(hwnd_, 22), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 32),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnSettings)), hinst_, nullptr);
     SendMessageW(btn_settings_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 
     btn_exit_ = CreateWindowW(
         L"BUTTON", L"Thoát",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-        dpi_scale(hwnd_, 450), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 80), dpi_scale(hwnd_, 32),
+        dpi_scale(hwnd_, 236), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 78), dpi_scale(hwnd_, 32),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnExit)), hinst_, nullptr);
     SendMessageW(btn_exit_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
+
+    btn_exit_full_ = CreateWindowW(
+        L"BUTTON", L"Không ẩn, thoát hoàn toàn",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+        dpi_scale(hwnd_, 322), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 208), dpi_scale(hwnd_, 32),
+        hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnExitFull)), hinst_, nullptr);
+    SendMessageW(btn_exit_full_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 }
 
 void MainWindow::update_input_hint_state() {
@@ -387,6 +410,7 @@ void MainWindow::update_connection_ui() {
                        (controller_.mdns_active() ? "  •  mDNS bật" : "");
     SetWindowTextW(lbl_server_meta_, to_wide(meta).c_str());
 
+    peer_connected_ = peer.has_value();
     if (peer.has_value()) {
         SetWindowTextW(lbl_peer_status_, to_wide("Đã kết nối: " + peer->device_name).c_str());
         SetWindowTextW(lbl_peer_detail_, L"Kênh LAN mã hóa TLS đã sẵn sàng để gửi hoặc nhận.");
@@ -405,6 +429,10 @@ void MainWindow::update_connection_ui() {
         EnableWindow(btn_send_, FALSE);
         tray_.set_tooltip("Clipboard Quick Send — Chưa ghép nối");
     }
+    RECT dot_rc = {
+        dpi_scale(hwnd_, 34), dpi_scale(hwnd_, 105),
+        dpi_scale(hwnd_, 54), dpi_scale(hwnd_, 125)};
+    InvalidateRect(hwnd_, &dot_rc, FALSE);
     InvalidateRect(btn_send_, nullptr, FALSE);
 }
 
@@ -513,6 +541,83 @@ void MainWindow::paint_background(HDC hdc) {
     draw_card(172, 386);
     draw_card(396, 476);
     DeleteObject(border_br);
+
+    // Anti-aliased round connection status indicator dot left of Card 1 heading
+    const COLORREF dot_color = peer_connected_ ? kColorTeal : RGB(0x9A, 0xA5, 0xB1);
+    draw_status_dot(hdc, dpi_scale(hwnd_, 36), dpi_scale(hwnd_, 107), dpi_scale(hwnd_, 15), dot_color, kColorCardBg);
+}
+
+void MainWindow::draw_status_dot(HDC hdc, int x, int y, int diameter, COLORREF color, COLORREF bg) {
+    if (diameter <= 0) return;
+    std::vector<DWORD> pixels(static_cast<std::size_t>(diameter) * static_cast<std::size_t>(diameter));
+    const double cx = (diameter - 1) * 0.5;
+    const double cy = (diameter - 1) * 0.5;
+    const double r = diameter * 0.5 - 0.6;
+    const double fr = GetRValue(color), fg = GetGValue(color), fb = GetBValue(color);
+    const double br = GetRValue(bg), bgc = GetGValue(bg), bb = GetBValue(bg);
+    for (int py = 0; py < diameter; ++py) {
+        for (int px = 0; px < diameter; ++px) {
+            const double d = std::hypot(px - cx, py - cy);
+            const double cov = (std::max)(0.0, (std::min)(1.0, r + 0.5 - d));
+            const DWORD out_r = static_cast<DWORD>(fr * cov + br * (1.0 - cov) + 0.5);
+            const DWORD out_g = static_cast<DWORD>(fg * cov + bgc * (1.0 - cov) + 0.5);
+            const DWORD out_b = static_cast<DWORD>(fb * cov + bb * (1.0 - cov) + 0.5);
+            pixels[static_cast<std::size_t>(py) * static_cast<std::size_t>(diameter) + static_cast<std::size_t>(px)] =
+                (out_r << 16) | (out_g << 8) | out_b;
+        }
+    }
+    BITMAPINFO bmi = {};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = diameter;
+    bmi.bmiHeader.biHeight = -diameter;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    SetDIBitsToDevice(
+        hdc, x, y, static_cast<DWORD>(diameter), static_cast<DWORD>(diameter),
+        0, 0, 0, static_cast<UINT>(diameter),
+        pixels.data(), &bmi, DIB_RGB_COLORS);
+}
+
+void MainWindow::paint_pair_button(const DRAWITEMSTRUCT* dis) {
+    if (!dis) return;
+    const bool pressed = (dis->itemState & ODS_SELECTED) != 0;
+    const COLORREF fill = pressed ? RGB(0xE6, 0xF7, 0xF5) : RGB(0xF8, 0xFA, 0xFC);
+    const COLORREF border = pressed ? kColorTeal : RGB(0xCB, 0xD5, 0xE1);
+    HBRUSH bg_br = CreateSolidBrush(fill);
+    HBRUSH bd_br = CreateSolidBrush(border);
+    FillRect(dis->hDC, &dis->rcItem, bg_br);
+    FrameRect(dis->hDC, &dis->rcItem, bd_br);
+    DeleteObject(bd_br);
+    DeleteObject(bg_br);
+
+    SetBkMode(dis->hDC, TRANSPARENT);
+    SetTextColor(dis->hDC, kColorSlateDark);
+    HFONT old_f = static_cast<HFONT>(SelectObject(dis->hDC, font_body_));
+    const wchar_t* label = L"Ghép nối (QR)";
+    RECT calc_rc = {0, 0, 0, 0};
+    DrawTextW(dis->hDC, label, -1, &calc_rc, DT_CALCRECT | DT_SINGLELINE);
+    const int text_w = calc_rc.right - calc_rc.left;
+    const int icon_sz = qr_icon_ ? dpi_scale(hwnd_, 16) : 0;
+    const int gap = qr_icon_ ? dpi_scale(hwnd_, 6) : 0;
+    const int total_w = icon_sz + gap + text_w;
+    const int btn_w = dis->rcItem.right - dis->rcItem.left;
+    const int btn_h = dis->rcItem.bottom - dis->rcItem.top;
+    const int start_x = dis->rcItem.left + (std::max)(0, (btn_w - total_w) / 2);
+
+    if (qr_icon_) {
+        const int icon_y = dis->rcItem.top + (std::max)(0, (btn_h - icon_sz) / 2);
+        DrawIconEx(dis->hDC, start_x, icon_y, qr_icon_, icon_sz, icon_sz, 0, nullptr, DI_NORMAL);
+    }
+    RECT txt_rc = {start_x + icon_sz + gap, dis->rcItem.top, start_x + total_w + 2, dis->rcItem.bottom};
+    DrawTextW(dis->hDC, label, -1, &txt_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    SelectObject(dis->hDC, old_f);
+
+    if (dis->itemState & ODS_FOCUS) {
+        RECT focus_rc = dis->rcItem;
+        InflateRect(&focus_rc, -3, -3);
+        DrawFocusRect(dis->hDC, &focus_rc);
+    }
 }
 
 void MainWindow::paint_owner_button(const DRAWITEMSTRUCT* dis) {
@@ -629,6 +734,10 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
                 paint_owner_button(reinterpret_cast<const DRAWITEMSTRUCT*>(lp));
                 return TRUE;
             }
+            if (wp == kIdBtnPair) {
+                paint_pair_button(reinterpret_cast<const DRAWITEMSTRUCT*>(lp));
+                return TRUE;
+            }
             break;
         case WM_CTLCOLORSTATIC: {
             HDC hdc = reinterpret_cast<HDC>(wp);
@@ -685,14 +794,16 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
                     open_settings();
                     return 0;
                 case kIdBtnExit:
+                case IDCANCEL:
                     PostMessageW(hwnd_, WM_CLOSE, 0, 0);
                     return 0;
-                case kTrayCmdShowMain:
-                    show_and_focus();
-                    return 0;
+                case kIdBtnExitFull:
                 case kTrayCmdExit:
                     allow_real_close_ = true;
                     DestroyWindow(hwnd_);
+                    return 0;
+                case kTrayCmdShowMain:
+                    show_and_focus();
                     return 0;
                 default:
                     break;

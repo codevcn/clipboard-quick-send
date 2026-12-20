@@ -35,6 +35,8 @@ private:
     void handle_pairing_approval_request();
     void paint_background(HDC hdc);
     void paint_owner_button(const DRAWITEMSTRUCT* dis);
+    void paint_pair_button(const DRAWITEMSTRUCT* dis);
+    void draw_status_dot(HDC hdc, int x, int y, int diameter, COLORREF color, COLORREF bg);
     void open_pairing();
     void open_settings();
     void apply_global_hotkey(bool enabled, UINT modifiers, UINT vk);
@@ -57,6 +59,7 @@ private:
     HBRUSH brush_card_ = nullptr;
     HICON header_icon_ = nullptr;
     HICON send_icon_ = nullptr;
+    HICON qr_icon_ = nullptr;
 
     HWND lbl_server_meta_ = nullptr;
     HWND lbl_peer_status_ = nullptr;
@@ -73,12 +76,14 @@ private:
     HWND btn_pair_ = nullptr;
     HWND btn_settings_ = nullptr;
     HWND btn_exit_ = nullptr;
+    HWND btn_exit_full_ = nullptr;
 
     bool allow_real_close_ = false;
     bool chooser_open_ = false;
     bool hotkey_registered_ = false;
     bool hotkey_conflict_ = false;
     bool input_has_text_ = false;
+    bool peer_connected_ = false;
 };
 
 }  // namespace clipqs::ui

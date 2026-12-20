@@ -12,6 +12,13 @@
         android:layout_height="wrap_content"
         android:text="Hỏi xác nhận trước khi nhận từ máy tính vào clipboard" />
 
+    <com.google.android.material.switchmaterial.SwitchMaterial
+        android:id="@+id/switchAutoSaveImages"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="Tự động lưu ảnh nhận được vào Thư viện (Pictures/ClipboardQuickSend)" />
+
     <TextView
         android:id="@+id/tvPairedServerSummary"
         android:layout_width="match_parent"
