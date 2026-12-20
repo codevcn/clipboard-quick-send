@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "minProtocolVersion": 1,
   "windows": {
-    "version": "1.5.0",
-    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/ClipboardQuickSend-Setup-1.5.0-win64.exe",
-    "sha256": "7793537ad791034253122112edc7cd9dc6804b41b5cd0579c4c98b0edc23c641",
-    "sizeBytes": 6591666,
-    "notes": "Blur ngoài ô nhập, nút kết nối động, Ghép nối (QR) đồng bộ style, icon Cài đặt, đổi Thoát thành Ẩn ứng dụng."
+    "version": "1.5.1",
+    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.1/ClipboardQuickSend-Setup-1.5.1-win64.exe",
+    "sha256": "21f644e60c3bcab8a7ccf7f10e6b6df20b54e30dc325f2f151c6ffcd9db17e43",
+    "sizeBytes": 6597652,
+    "notes": "Thêm icon lưu (lucide:save) ở bên trái nút 'Lưu thay đổi' trong cửa sổ Cài đặt."
   },
   "android": {
-    "versionName": "1.5.0",
-    "versionCode": 7,
-    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/app-release.apk",
-    "sha256": "91047f6650fa9d4215715c4ad1b4caa31d8f344ab3b992e8fee303f4c1311abc",
+    "versionName": "1.5.1",
+    "versionCode": 8,
+    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.1/app-release.apk",
+    "sha256": "5b13b99288fd3263ae074105ab5a1721941fbdf75362e0b8af70fdfab998940c",
     "sizeBytes": 2367393,
-    "notes": "Chuyển cập nhật Android sang mở trình duyệt (bỏ REQUEST_INSTALL_PACKAGES để tránh cảnh báo Play Protect)."
+    "notes": "Sửa câu báo lỗi ảnh clipboard dễ hiểu hơn và đổi 'Chưa liên lạc được' thành 'Không kết nối được với'."
   }
 }
