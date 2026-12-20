@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clipboard Quick Send — Truyền clipboard qua Wi-Fi nội bộ giữa Windows và Android</title>
+    <meta
+      name="description"
+      content="Truyền văn bản và ảnh tĩnh hai chiều theo yêu cầu giữa Windows và Android qua mạng LAN mã hóa TLS. Không cloud, không lưu lịch sử, không theo dõi."
+    />
+    <meta name="theme-color" content="#14212B" />
+    <link rel="icon" href="./assets/branding/logo-app-tile.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/fonts.css" />
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/components.css" />
+    <link rel="stylesheet" href="./styles/sections.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
+
+    <!-- Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#opening" rel="home">
+          <img
+            class="brand-mark"
+            src="./assets/branding/logo-app-tile.svg"
+            alt=""
+            width="34"
+            height="34"
+          />
+          <span>Clipboard Quick Send</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Điều hướng chính">
+          <button
+            class="nav-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="nav-links"
+            data-nav-toggle
+          >
+            Menu
+          </button>
+          <ul class="nav-links" id="nav-links" data-nav-links>
+            <li><a href="#exchange">Cách hoạt động</a></li>
+            <li><a href="#windows">Windows</a></li>
+            <li><a href="#android">Android</a></li>
+            <li><a href="#privacy">Quyền riêng tư</a></li>
+            <li><a href="#download" data-ts-keep>Tải về</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- 1. Opening / Hero -->
+      <section class="hero" id="opening">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1 class="hero-title">Truyền clipboard qua Wi-Fi nội bộ.</h1>
+            <p class="lead">
+              Gửi văn bản và ảnh theo yêu cầu giữa Windows và Android qua mạng LAN mã hóa TLS —
+              không cloud, không lưu lịch sử, không theo dõi.
+            </p>
+            <div class="cta-group">
+              <a
+                class="ts-button ts-button--primary"
+                data-manifest-href="windows"
+                href="__WINDOWS_URL__"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Tải cho Windows <span data-manifest-text="windows.version">__WINDOWS_VER__</span></span>
+              </a>
+              <a
+                class="ts-button ts-button--dark"
+                data-manifest-href="android"
+                href="__ANDROID_URL__"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Tải APK Android <span data-manifest-text="android.version">__ANDROID_VER__</span></span>
+              </a>
+            </div>
+            <p class="hero-meta">
+              <span>Miễn phí · Mã nguồn mở MIT</span>
+              <a href="#download">Xem checksum SHA-256</a>
+            </p>
+          </div>
+
+          <div class="hero-stage" aria-label="Ảnh chụp thực tế ứng dụng Windows và Android đã kết nối">
+            <figure class="device-frame">
+              <img
+                src="./assets/screenshots/windows_main_connected.png"
+                alt="Ứng dụng Clipboard Quick Send trên Windows ở trạng thái đã kết nối"
+                width="700"
+                height="708"
+              />
+            </figure>
+            <figure class="device-frame device-frame--phone">
+              <img
+                src="./assets/screenshots/android_main_connected.png"
+                alt="Ứng dụng Clipboard Quick Send trên Android ở trạng thái đã kết nối"
+                width="1080"
+                height="2340"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Copy here. Paste there. (Interactive matched input-output) -->
+      <section class="section surface-muted" id="exchange">
+        <div class="container">
+          <div class="section-intro reveal">
+            <h2>Copy bên này. Dán bên kia.</h2>
+            <p class="lead">
+              Chuyển hướng gửi và loại dữ liệu để xem cách hai thiết bị trao đổi trực tiếp qua một
+              cổng TLS duy nhất (<code>48721</code>).
+            </p>
+          </div>
+
+          <div class="demo-shell reveal" id="exchange-demo">
+            <div class="demo-controls">
+              <div class="demo-control-group">
+                <div class="segmented" role="group" aria-label="Chọn chiều truyền">
+                  <button type="button" data-demo-dir="a2w" aria-pressed="true">Android → Windows</button>
+                  <button type="button" data-demo-dir="w2a" aria-pressed="false">Windows → Android</button>
+                </div>
+                <div class="segmented" role="group" aria-label="Chọn loại dữ liệu">
+                  <button type="button" data-demo-kind="text" aria-pressed="true">Văn bản UTF-8</button>
+                  <button type="button" data-demo-kind="image" aria-pressed="false">Ảnh tĩnh PNG</button>
+                </div>
+              </div>
+              <span class="demo-label-note">Minh họa tương tác cục bộ</span>
+            </div>
+
+            <div class="demo-canvas">
+              <div class="demo-pane">
+                <div class="demo-pane-head">
+                  <span data-demo-src-title>Điện thoại Android</span>
+                  <span class="demo-pane-role" data-demo-src-role>Thiết bị gửi</span>
+                </div>
+                <div class="demo-payload" data-demo-src-body>
+                  Ghi chú nhanh: Họp nhóm 09:30 thứ Hai — mã phòng P-204 (Tiếng Việt UTF-8)
+                </div>
+              </div>
+
+              <div class="demo-channel" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="demo-channel-spec" data-demo-channel>WSS /v1/ws (inline ≤ 32 KiB)</span>
+                <span>TLS 1.2+ · LAN</span>
+              </div>
+
+              <div class="demo-pane demo-pane--target">
+                <div class="demo-pane-head">
+                  <span data-demo-dst-title>Máy tính Windows</span>
+                  <span class="demo-pane-role" data-demo-dst-role>Thiết bị nhận</span>
+                </div>
+                <div class="demo-payload" data-demo-dst-body>
+                  Ghi chú nhanh: Họp nhóm 09:30 thứ Hai — mã phòng P-204 (Tiếng Việt UTF-8)
+                </div>
+              </div>
+            </div>
+
+            <div class="demo-status-bar">
+              <span class="demo-states" data-demo-states>Đã đề xuất → Đã chấp nhận → Đã nhận → Hoàn tất</span>
+              <span data-demo-action>Chỉ đọc khi bạn bấm “Gửi đến máy tính” (hoặc chia sẻ từ Share Sheet).</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Pairing in a few steps (Dark band) -->
+      <section class="section surface-dark" id="steps">
+        <div class="container">
+          <div class="section-intro reveal">
+            <h2>Kết nối trong vài bước</h2>
+            <p class="lead">
+              Chỉ ghép nối một lần cho mỗi thiết bị; các lần sau tự nhận diện qua mDNS trong cùng
+              mạng Wi-Fi hoặc Hotspot nội bộ.
+            </p>
+          </div>
+
+          <ol class="steps-list reveal">
+            <li class="step-item">
+              <h3>Đặt hai máy cùng mạng nội bộ</h3>
+              <p>
+                Kết nối Windows và Android vào cùng Wi-Fi hoặc Mobile Hotspot. Khi cài trên Windows
+                với quyền quản trị, quy tắc tường lửa <code>LocalSubnet</code> được thêm tự động.
+              </p>
+            </li>
+            <li class="step-item">
+              <h3>Quét mã QR ghép nối một lần</h3>
+              <p>
+                Bấm <strong>Ghép nối (QR)</strong> trên Windows, quét bằng app Android rồi xác nhận
+                trên máy tính. Mã QR có hiệu lực 300 giây và tự tạo mã mới khi hết hạn.
+              </p>
+            </li>
+            <li class="step-item">
+              <h3>Bấm gửi khi bạn cần</h3>
+              <p>
+                Hai thiết bị duy trì kênh LAN đã ghim chứng chỉ. Gõ nhanh vào ô nhập hoặc để trống để
+                gửi thẳng dữ liệu đang nằm trong clipboard hiện tại.
+              </p>
+            </li>
+          </ol>
+
+          <p class="steps-note reveal">
+            <strong>Dự phòng khi không dùng được camera:</strong> Android hỗ trợ nhập thủ công IP,
+            cổng TLS, tiền tố <code>SHA-256</code> và token ghép nối mà vẫn giữ nguyên kiểm tra ghim
+            chứng chỉ TLS pinning.
+          </p>
+        </div>
+      </section>
+
+      <!-- 4. Windows experience -->
+      <section class="section surface-light" id="windows">
+        <div class="container showcase-grid">
+          <div class="showcase-copy reveal">
+            <h2>Trải nghiệm Windows gọn nhẹ</h2>
+            <p class="lead">
+              Một tiến trình Win32 C++20 thuần — không cần Electron hay WebView2, đóng gói dạng bộ
+              cài Inno Setup <code>onedir</code>.
+            </p>
+            <ul class="feature-points">
+              <li>Ô nhập văn bản nhanh: <strong>Enter</strong> gửi ngay, <strong>Shift+Enter</strong> xuống dòng, nút <code>X</code> chỉ xóa ô nhập.</li>
+              <li>Phím tắt toàn cục tùy chỉnh trong Cài đặt (mặc định <strong>Ctrl+Alt+8</strong>).</li>
+              <li>Ẩn xuống khay hệ thống (hoặc nhấn <strong>Esc</strong>), có nút <strong>Không ẩn, thoát hoàn toàn</strong> riêng biệt.</li>
+              <li>Khi nhận nhiều mục cùng lúc, mở hộp thoại chọn mục thay vì ghi đè mù.</li>
+              <li>Tự kiểm tra cập nhật mỗi 12 giờ, tải bộ cài qua WinHTTP HTTPS và xác minh <code>SHA-256</code>.</li>
+            </ul>
+            <div class="showcase-metrics" aria-label="Số liệu đo trên máy phát triển">
+              <div><strong>~26,5 MB</strong>RAM khi chạy nền khay</div>
+              <div><strong>~0,08%</strong>CPU trung bình (1 nhân)</div>
+              <div><strong>184/184</strong>Windows unit tests</div>
+            </div>
+          </div>
+
+          <div class="showcase-visual reveal">
+            <div class="segmented" role="group" aria-label="Chọn màn hình Windows" data-shot-switcher="win-preview">
+              <button
+                type="button"
+                aria-pressed="true"
+                data-shot-src="./assets/screenshots/windows_main_connected.png"
+                data-shot-alt="Giao diện Windows đã kết nối với điện thoại"
+                data-shot-w="700"
+                data-shot-h="708"
+                data-shot-text="Màn hình chính Windows khi đã kết nối điện thoại."
+              >
+                Đã kết nối
+              </button>
+              <button
+                type="button"
+                aria-pressed="false"
+                data-shot-src="./assets/screenshots/windows_main.png"
+                data-shot-alt="Giao diện Windows chưa kết nối điện thoại"
+                data-shot-w="700"
+                data-shot-h="708"
+                data-shot-text="Trạng thái chờ — nút chính nhắc kết nối điện thoại để bắt đầu."
+              >
+                Chưa kết nối
+              </button>
+              <button
+                type="button"
+                aria-pressed="false"
+                data-shot-src="./assets/screenshots/windows_settings.png"
+                data-shot-alt="Cửa sổ Cài đặt trên Windows với phím tắt và mục cập nhật"
+                data-shot-w="650"
+                data-shot-h="790"
+                data-shot-text="Cửa sổ Cài đặt: phím tắt, kiểm tra cập nhật và quản lý thiết bị tin cậy."
+              >
+                Cài đặt
+              </button>
+            </div>
+            <figure class="device-frame">
+              <img
+                id="win-preview"
+                src="./assets/screenshots/windows_main_connected.png"
+                alt="Giao diện Windows đã kết nối với điện thoại"
+                width="700"
+                height="708"
+                loading="lazy"
+              />
+            </figure>
+            <p class="showcase-caption" data-shot-caption="win-preview">
+              Màn hình chính Windows khi đã kết nối điện thoại.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Android experience -->
+      <section class="section surface-muted" id="android">
+        <div class="container showcase-grid showcase-grid--reverse">
+          <div class="showcase-copy reveal">
+            <h2>Trải nghiệm Android thân thiện</h2>
+            <p class="lead">
+              Thiết kế cho thao tác hằng ngày trên Android 8–16 (API 26–36) với bộ quyền tối giản,
+              tránh cảnh báo không cần thiết từ Google Play Protect.
+            </p>
+            <ul class="feature-points">
+              <li>Thanh nút <strong>Gửi đến máy tính</strong> cố định ở đáy, tự đổi nhãn theo trạng thái kết nối.</li>
+              <li><strong>Android Photo Picker</strong>, <strong>Share Sheet</strong> (<code>image/*</code>, <code>text/plain</code>) và Direct Share shortcut.</li>
+              <li>Thẻ <strong>preview ảnh vừa nhận</strong>, chạm mở Lightbox pinch-to-zoom, lưu vào <code>Pictures/ClipboardQuickSend</code>.</li>
+              <li>Công tắc <strong>Chạy nền chờ nhận từ máy tính</strong> mặc định <strong>Tắt</strong>; khi bật sẽ rung/thông báo riêng tư và có nút <strong>Tắt</strong> ngay trên thông báo.</li>
+              <li>Cập nhật Mức 1: kiểm tra bản mới mỗi 12 giờ, mở trình duyệt tải APK chính thức — không cần <code>REQUEST_INSTALL_PACKAGES</code>.</li>
+            </ul>
+          </div>
+
+          <div class="showcase-visual showcase-visual--phone reveal">
+            <div class="segmented" role="group" aria-label="Chọn màn hình Android" data-shot-switcher="and-preview">
+              <button
+                type="button"
+                aria-pressed="true"
+                data-shot-src="./assets/screenshots/android_main_connected.png"
+                data-shot-alt="Giao diện Android đã kết nối với máy tính"
+                data-shot-w="1080"
+                data-shot-h="2340"
+                data-shot-text="Màn hình chính Android v1.6.0 với nút Kết nối lại, Photo Picker và thanh gửi cố định."
+              >
+                Màn hình chính
+              </button>
+              <button
+                type="button"
+                aria-pressed="false"
+                data-shot-src="./assets/screenshots/android_settings.png"
+                data-shot-alt="Cài đặt Android với tùy chọn tự lưu ảnh và chạy nền chờ nhận"
+                data-shot-w="1080"
+                data-shot-h="2340"
+                data-shot-text="Hộp thoại Cài đặt: cập nhật inline, tự lưu ảnh và công tắc chạy nền mặc định Tắt."
+              >
+                Cài đặt
+              </button>
+            </div>
+            <figure class="device-frame device-frame--phone">
+              <img
+                id="and-preview"
+                src="./assets/screenshots/android_main_connected.png"
+                alt="Giao diện Android đã kết nối với máy tính"
+                width="1080"
+                height="2340"
+                loading="lazy"
+              />
+            </figure>
+            <p class="showcase-caption" data-shot-caption="and-preview">
+              Màn hình chính Android v1.6.0 với nút Kết nối lại, Photo Picker và thanh gửi cố định.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Privacy & Security -->
+      <section class="section surface-light" id="privacy">
+        <div class="container">
+          <div class="section-intro reveal">
+            <h2>Dữ liệu thuộc về bạn</h2>
+            <p class="lead">
+              Công cụ xử lý clipboard nên giữ ranh giới tối giản. Toàn bộ cơ chế dưới đây đều kiểm
+              chứng trực tiếp được trong mã nguồn công khai.
+            </p>
+          </div>
+
+          <div class="privacy-split reveal">
+            <div class="privacy-col">
+              <h3>Những gì ứng dụng không làm</h3>
+              <ul class="privacy-list">
+                <li><strong>Không cloud cho clipboard:</strong> không gửi văn bản hoặc ảnh qua máy chủ trung gian.</li>
+                <li><strong>Không lưu lịch sử clipboard:</strong> cache ảnh tạm trên Android tự hết hạn sau 30 phút; ảnh chỉ lưu lâu dài khi bạn bấm lưu hoặc bật tự lưu.</li>
+                <li><strong>Không theo dõi nền:</strong> không gắn listener clipboard ngầm, không analytics, không telemetry.</li>
+                <li><strong>Không xin quyền nguy hiểm:</strong> không danh bạ, không vị trí, không micro, không đọc toàn bộ thư viện ảnh, không <code>REQUEST_INSTALL_PACKAGES</code>.</li>
+              </ul>
+            </div>
+
+            <div class="privacy-col">
+              <h3>Cơ chế bảo vệ đang áp dụng</h3>
+              <ul class="privacy-list">
+                <li><strong>Mã hóa đầu-cuối trong LAN:</strong> <code>WSS + HTTPS</code> trên TLS 1.2+ (ưu tiên TLS 1.3), ghim đầy đủ <code>certSha256</code>, <code>SPKI</code> và <code>SAN</code>.</li>
+                <li><strong>Lưu khóa an toàn:</strong> Windows DPAPI (<code>CurrentUser</code>) và Android Keystore (<code>AES-256-GCM</code>), tắt <code>allowBackup</code> và <code>usesCleartextTraffic</code>.</li>
+                <li><strong>Chặn rò rỉ màn hình khóa:</strong> thông báo chạy nền Android dùng <code>VISIBILITY_PRIVATE</code>, không hiển thị nội dung văn bản đã nhận.</li>
+                <li><strong>Font tự lưu cục bộ:</strong> trang web này tự host <code>Be Vietnam Pro</code> (OFL), không gửi request tới CDN font bên thứ ba.</li>
+              </ul>
+            </div>
+          </div>
+
+          <p class="privacy-footer-note reveal">
+            Tùy chọn kiểm tra cập nhật mỗi 12 giờ chỉ đọc metadata công khai trên GitHub (không gửi
+            clipboard hay Device ID; request HTTPS thông thường vẫn hiển thị IP công cộng với máy
+            chủ GitHub) và có thể tắt trong Cài đặt. Đọc đầy đủ tại
+            <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/PRIVACY.md">PRIVACY.md</a>
+            và <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/protocol/SPEC.md">protocol/SPEC.md</a>.
+          </p>
+        </div>
+      </section>
+
+      <!-- 7. Download hub -->
+      <section class="section surface-muted" id="download">
+        <div class="container">
+          <div class="section-intro reveal">
+            <h2>Tải Clipboard Quick Send</h2>
+            <p class="lead">
+              Mỗi nền tảng phát hành độc lập khi có thay đổi thực tế để bạn không phải tải lại bản
+              cũ không cần thiết.
+            </p>
+          </div>
+
+          <p class="download-notice reveal">
+            <span class="update-dot" aria-hidden="true"></span>
+            <span>Thông tin phiên bản, dung lượng và mã SHA-256 được đồng bộ trực tiếp từ <code>update-manifest.json</code>.</span>
+          </p>
+
+          <div class="download-grid reveal">
+            <!-- Windows panel -->
+            <article class="download-panel" aria-labelledby="dl-windows-title">
+              <div class="download-head">
+                <h3 id="dl-windows-title">Windows Desktop</h3>
+                <span class="download-version" data-manifest-text="windows.version">__WINDOWS_VER__</span>
+              </div>
+              <p class="download-meta" data-manifest-text="windows.meta">__WINDOWS_META__</p>
+              <p class="download-notes" data-manifest-text="windows.notes">__WINDOWS_NOTES__</p>
+              <a
+                class="ts-button ts-button--primary"
+                data-manifest-href="windows"
+                href="__WINDOWS_URL__"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Tải Windows (.exe)</span>
+              </a>
+              <div class="checksum-row">
+                <span class="checksum-value" data-manifest-text="windows.sha256">__WINDOWS_SHA__</span>
+                <button
+                  class="copy-btn"
+                  type="button"
+                  data-copy-target="windows.sha256"
+                  data-copy-value="__WINDOWS_SHA__"
+                  data-default-label="Sao chép"
+                >
+                  Sao chép
+                </button>
+              </div>
+            </article>
+
+            <!-- Android panel -->
+            <article class="download-panel" aria-labelledby="dl-android-title">
+              <div class="download-head">
+                <h3 id="dl-android-title">Android</h3>
+                <span class="download-version" data-manifest-text="android.version">__ANDROID_VER__</span>
+              </div>
+              <p class="download-meta" data-manifest-text="android.meta">__ANDROID_META__</p>
+              <p class="download-notes" data-manifest-text="android.notes">__ANDROID_NOTES__</p>
+              <a
+                class="ts-button ts-button--dark"
+                data-manifest-href="android"
+                href="__ANDROID_URL__"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Tải Android (.apk)</span>
+              </a>
+              <div class="checksum-row">
+                <span class="checksum-value" data-manifest-text="android.sha256">__ANDROID_SHA__</span>
+                <button
+                  class="copy-btn"
+                  type="button"
+                  data-copy-target="android.sha256"
+                  data-copy-value="__ANDROID_SHA__"
+                  data-default-label="Sao chép"
+                >
+                  Sao chép
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <details class="verify-details reveal">
+            <summary>Cách kiểm tra toàn vẹn tệp tải về (SHA-256)</summary>
+            <pre class="verify-code"><code data-manifest-text="verify.commands">__VERIFY_COMMANDS__</code></pre>
+          </details>
+
+          <p class="manifest-status" id="manifest-status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- 8. Docs & Support -->
+      <section class="section surface-dark" id="docs">
+        <div class="container">
+          <div class="section-intro reveal">
+            <h2>Tài liệu &amp; hỗ trợ</h2>
+            <p class="lead">
+              Toàn bộ mã nguồn, đặc tả giao thức, quyết định kiến trúc và kế hoạch phát triển được
+              công khai trên GitHub.
+            </p>
+          </div>
+
+          <ul class="docs-list reveal">
+            <li>
+              <a href="https://github.com/codevcn/clipboard-quick-send">
+                <span class="docs-title">GitHub Repository</span>
+                <span class="docs-desc">Mã nguồn C++20 &amp; Kotlin</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/codevcn/clipboard-quick-send/releases">
+                <span class="docs-title">GitHub Releases</span>
+                <span class="docs-desc">Tất cả bản phát hành &amp; checksums</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/PRIVACY.md">
+                <span class="docs-title">PRIVACY.md</span>
+                <span class="docs-desc">Chính sách quyền riêng tư</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/CHANGELOG.md">
+                <span class="docs-title">CHANGELOG.md</span>
+                <span class="docs-desc">Lịch sử thay đổi từng phiên bản</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/protocol/SPEC.md">
+                <span class="docs-title">Protocol Spec (v1-draft)</span>
+                <span class="docs-desc">WSS/HTTPS, framing &amp; giới hạn</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/docs/roadmap.md">
+                <span class="docs-title">Roadmap &amp; Backlog</span>
+                <span class="docs-desc">Các tính năng dự kiến tiếp theo</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/codevcn/clipboard-quick-send/issues">
+                <span class="docs-title">Báo lỗi / Đề xuất</span>
+                <span class="docs-desc">GitHub Issues</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/LICENSE">
+                <span class="docs-title">Giấy phép MIT</span>
+                <span class="docs-desc">Mã nguồn mở &amp; miễn phí</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Clipboard Quick Send · Giấy phép MIT</span>
+        <span>
+          Lưu ý: xác minh SHA-256 từ manifest không thay thế chữ ký mã ngoại tuyến nếu tài khoản
+          GitHub bị chiếm quyền.
+        </span>
+      </div>
+    </footer>
+
+    <script type="application/json" id="manifest-fallback">__MANIFEST_JSON__</script>
+    <script type="module" src="./scripts/main.js"></script>
+  </body>
+</html>

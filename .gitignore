@@ -43,3 +43,9 @@ desktop.ini
 # Python
 __pycache__/
 *.pyc
+
+# Taste Skill temporary previews & website build output
+.taste-skill/
+_site/
+.playwright-mcp/
+

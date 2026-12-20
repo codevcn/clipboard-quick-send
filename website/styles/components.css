@@ -1,0 +1,354 @@
+/* Reusable components: header, menu, buttons (.ts-button), segmented tabs, download panel */
+
+.site-header {
+  position: relative;
+  z-index: var(--z-header);
+  padding-block: var(--space-md);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--color-ink);
+  text-decoration: none;
+  font-weight: var(--weight-bold);
+  font-size: 1.05rem;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.brand:hover {
+  color: var(--color-brand-strong);
+}
+
+.brand-mark {
+  inline-size: 2.15rem;
+  block-size: 2.15rem;
+  border-radius: 0.55rem;
+  flex-shrink: 0;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.7rem, 1.6vw, 1.25rem);
+  list-style: none;
+  padding: 0;
+}
+
+.nav-links a {
+  color: var(--color-ink-muted);
+  text-decoration: none;
+  font-size: clamp(0.875rem, 0.8rem + 0.25vw, 0.95rem);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  padding-block: 0.35rem;
+}
+
+.nav-links a:hover {
+  color: var(--color-ink);
+}
+
+.nav-links a[data-ts-keep] {
+  color: var(--color-brand-strong);
+  font-weight: var(--weight-semibold);
+}
+
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.8rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .site-nav {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .brand {
+    font-size: clamp(0.9rem, 0.78rem + 0.8vw, 1.05rem);
+    gap: clamp(0.45rem, 2vw, 0.7rem);
+    min-inline-size: 0;
+    white-space: normal;
+  }
+
+  .brand-mark {
+    inline-size: clamp(1.85rem, 1.6rem + 1vw, 2.15rem);
+    block-size: clamp(1.85rem, 1.6rem + 1vw, 2.15rem);
+  }
+
+  .js-ready .nav-toggle {
+    display: inline-flex;
+    min-inline-size: auto;
+    padding-inline: 0.65rem;
+  }
+
+  .js-ready .nav-links {
+    position: absolute;
+    inset-block-start: calc(100% + 0.5rem);
+    inset-inline-end: 0;
+    z-index: var(--z-menu);
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-inline-size: 13.5rem;
+    padding: 0.4rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .js-ready .nav-links.is-open {
+    display: flex;
+  }
+
+  .js-ready .nav-links a {
+    display: block;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .js-ready .nav-links a:hover {
+    background: var(--color-surface-muted);
+  }
+
+  /* Graceful no-JS navigation fallback */
+  html:not(.js-ready) .header-inner {
+    flex-wrap: wrap;
+  }
+
+  html:not(.js-ready) .nav-links {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+}
+
+/* Primary & secondary buttons (compatible with Taste Skill .ts-button) */
+.ts-button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-block-size: 3rem;
+  padding: 0.75rem 1.35rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: 0.975rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.ts-button--primary {
+  background: var(--color-brand-strong);
+  color: var(--color-surface);
+}
+
+.ts-button--primary:hover {
+  background: var(--color-brand-strong-hover);
+  color: var(--color-surface);
+}
+
+.ts-button--dark {
+  background: var(--color-ink-surface);
+  color: var(--color-ink-on-dark);
+}
+
+.ts-button--dark:hover {
+  background: var(--color-ink-surface-raised);
+  color: var(--color-ink-on-dark);
+}
+
+.ts-button--outline {
+  background: transparent;
+  color: var(--color-ink);
+  border: 1px solid var(--color-border-strong);
+}
+
+.ts-button--outline:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
+}
+
+.ts-button:active {
+  transform: scale(0.975);
+}
+
+.ts-button svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  flex-shrink: 0;
+}
+
+.cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+@media (max-width: 520px) {
+  .cta-group .ts-button {
+    flex: 1 1 100%;
+  }
+}
+
+/* Segmented control (interactive demo & screenshot switcher) */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.segmented button {
+  min-block-size: 2.35rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+  box-shadow: 0 1px 3px rgba(20, 33, 43, 0.1);
+}
+
+.segmented button:hover:not([aria-pressed="true"]) {
+  color: var(--color-ink);
+}
+
+/* Checksum row & copy button */
+.checksum-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-code);
+}
+
+.checksum-value {
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  line-height: 1.5;
+  padding-block: 0.1rem;
+}
+
+.copy-btn {
+  flex-shrink: 0;
+  min-block-size: 2.1rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand);
+  color: var(--color-brand-strong);
+}
+
+.copy-btn.is-copied {
+  background: var(--color-brand-strong);
+  border-color: var(--color-brand-strong);
+  color: var(--color-surface);
+}
+
+/* Update indicator dot (only for release/update notices) */
+.update-dot {
+  display: inline-block;
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-update);
+  flex-shrink: 0;
+}
+
+/* Device frames for real screenshots */
+.device-frame {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-device);
+}
+
+.device-frame--phone {
+  border-radius: 1.35rem;
+  border: 1px solid var(--color-border-strong);
+}
+
+.device-frame img {
+  inline-size: 100%;
+  block-size: auto;
+}
