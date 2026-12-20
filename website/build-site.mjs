@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   buildVerifyCommands,
+  formatApproxMb,
   formatBytes,
   validateManifestDetailed,
 } from "./scripts/manifest-validator.js";
@@ -190,11 +191,15 @@ export function buildSite({ repoRoot = DEFAULT_REPO_ROOT, outDir = path.join(rep
     __THEME_COLOR__: escapeHtml(themeColor),
     __WINDOWS_URL__: escapeHtml(win.downloadUrl),
     __WINDOWS_VER__: escapeHtml(`v${win.version}`),
+    __WINDOWS_VER_PLAIN__: escapeHtml(`Phiên bản ${win.version}`),
+    __WINDOWS_SIZE_PLAIN__: escapeHtml(formatApproxMb(win.sizeBytes)),
     __WINDOWS_META__: escapeHtml(`Windows 10/11 (x64) · Inno Setup · ${formatBytes(win.sizeBytes)}`),
     __WINDOWS_NOTES__: escapeHtml(win.notes),
     __WINDOWS_SHA__: escapeHtml(win.sha256),
     __ANDROID_URL__: escapeHtml(and.downloadUrl),
     __ANDROID_VER__: escapeHtml(`v${and.version}`),
+    __ANDROID_VER_PLAIN__: escapeHtml(`Phiên bản ${and.version}`),
+    __ANDROID_SIZE_PLAIN__: escapeHtml(formatApproxMb(and.sizeBytes)),
     __ANDROID_META__: escapeHtml(
       `Android 8–16 (API 26–36) · build ${and.versionCode} · ${formatBytes(and.sizeBytes)}`
     ),

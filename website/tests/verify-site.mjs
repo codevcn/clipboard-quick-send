@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { buildSite, ALLOWLIST_ENTRIES, resolveSafeRepoFile } from "../build-site.mjs";
 import {
   buildVerifyCommands,
+  formatApproxMb,
   validateManifest,
   validateManifestDetailed,
 } from "../scripts/manifest-validator.js";
@@ -379,14 +380,44 @@ test("index.html template delegates theme-color to __THEME_COLOR__ synced from t
   }
 });
 
-// 9. Exact factual check on C17 manual pairing wording & no unverified RAM/CPU claims
-test("website copy matches C17 manual pairing and avoids unverified RAM/CPU readings", () => {
+// 9. Exact factual check on C17 manual pairing wording, plain-language main surface & SI MB helper
+test("formatApproxMb displays honest decimal SI MB sizes", () => {
+  assert.equal(formatApproxMb(6602339), "Khoảng 6,6 MB");
+  assert.equal(formatApproxMb(2387929), "Khoảng 2,4 MB");
+  assert.equal(formatApproxMb(500000), "Khoảng 500 KB");
+});
+
+test("website copy matches C17 manual pairing, hides jargon inside <details>, and avoids yellow pill", () => {
   const tpl = fs.readFileSync(path.join(repoRoot, "website", "index.html"), "utf8");
   assert.ok(tpl.includes("64 ký tự hex"));
   assert.ok(!tpl.includes("26,5 MB"));
   assert.ok(!tpl.includes("0,08%"));
-  assert.ok(!tpl.includes("Không xin quyền nguy hiểm"));
+  assert.ok(!tpl.includes("download-notice"));
+  assert.ok(!tpl.includes("update-manifest.json là nguồn duy nhất"));
+  assert.ok(tpl.includes("Kiểm tra tệp tải về và thông tin bản phát hành"));
   assert.ok(tpl.includes("Đang hiển thị thông tin bản phát hành được đóng gói cùng trang."));
+  // Strip <details> blocks and assert low-tech main surface has no developer jargon
+  const mainSurface = tpl.replace(/<details[\s\S]*?<\/details>/gi, "");
+  for (const jargon of [
+    "update-manifest.json",
+    "SHA-256",
+    "std::filesystem",
+    "Win32 API",
+    "Inno Setup",
+    "WSS /v1/ws",
+    "certSha256",
+    "DPAPI",
+    "AES-256-GCM",
+    "VISIBILITY_PRIVATE",
+    "REQUEST_INSTALL_PACKAGES",
+    "Electron",
+    "WebView2",
+  ]) {
+    assert.ok(!mainSurface.includes(jargon), `Technical jargon "${jargon}" leaked onto main surface`);
+  }
+  // Ensure only the 5 approved screenshots are referenced (never redacted pairing/camera shots)
+  assert.ok(!tpl.includes("windows_pairing.png"));
+  assert.ok(!tpl.includes("android_qr_scanner.png"));
 });
 
 console.log(`\nALL_WEBSITE_TESTS_PASSED=${passed}`);

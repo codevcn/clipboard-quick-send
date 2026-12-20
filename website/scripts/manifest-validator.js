@@ -166,6 +166,15 @@ export function formatBytes(bytes) {
   return `${(bytes / 1024).toFixed(1).replace(".", ",")} KiB (${bytes.toLocaleString("en-US")} bytes)`;
 }
 
+export function formatApproxMb(bytes) {
+  const mb = bytes / 1_000_000;
+  if (mb >= 1) {
+    return `Khoảng ${mb.toFixed(1).replace(".", ",")} MB`;
+  }
+  const kb = Math.max(1, Math.round(bytes / 1000));
+  return `Khoảng ${kb} KB`;
+}
+
 export function buildVerifyCommands(windows, android) {
   return [
     "# Windows (PowerShell)",

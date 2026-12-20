@@ -1,6 +1,6 @@
 /*
- * Entry point: mobile navigation, interactive matched input-output demo,
- * platform screenshot switchers, motion reveals, and live release manifest.
+ * Entry point: dispatch mobile menu, interactive Dot Matrix "Gửi thử" demo,
+ * zero-shift screenshot switchers, motion reveals, and live release manifest.
  */
 
 import { initManifest } from "./manifest.js";
@@ -42,40 +42,87 @@ function initMobileMenu() {
   });
 }
 
+function createSamplePhotoSvg() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 72 72");
+  svg.setAttribute("width", "72");
+  svg.setAttribute("height", "72");
+  svg.setAttribute("aria-hidden", "true");
+
+  const sky = document.createElementNS(ns, "rect");
+  sky.setAttribute("width", "72");
+  sky.setAttribute("height", "72");
+  sky.setAttribute("fill", "#e6f4f2");
+
+  const sun = document.createElementNS(ns, "circle");
+  sun.setAttribute("cx", "50");
+  sun.setAttribute("cy", "22");
+  sun.setAttribute("r", "9");
+  sun.setAttribute("fill", "#f59e0b");
+
+  const hillBack = document.createElementNS(ns, "path");
+  hillBack.setAttribute("d", "M0 52 L22 32 L44 48 L58 38 L72 52 L72 72 L0 72 Z");
+  hillBack.setAttribute("fill", "#0d9488");
+
+  const hillFront = document.createElementNS(ns, "path");
+  hillFront.setAttribute("d", "M0 60 L18 46 L40 60 L72 48 L72 72 L0 72 Z");
+  hillFront.setAttribute("fill", "#14212b");
+
+  svg.append(sky, sun, hillBack, hillFront);
+  return svg;
+}
+
+function renderPhotoCard(container, titleText, metaText) {
+  container.replaceChildren();
+  const card = document.createElement("div");
+  card.className = "demo-photo-card";
+
+  const art = document.createElement("div");
+  art.className = "demo-photo-art";
+  art.append(createSamplePhotoSvg());
+
+  const meta = document.createElement("div");
+  meta.className = "demo-photo-meta";
+  const strong = document.createElement("strong");
+  strong.textContent = titleText;
+  const span = document.createElement("span");
+  span.textContent = metaText;
+  meta.append(strong, span);
+
+  card.append(art, meta);
+  container.append(card);
+}
+
 function initExchangeDemo() {
   const root = document.getElementById("exchange-demo");
   if (!root) return;
 
   let direction = "a2w";
   let kind = "text";
+  let phase = "idle"; // idle | sending | received
+  let runToken = 0;
+  let timerId = null;
 
+  const stage = root.querySelector("[data-demo-stage]");
   const srcTitle = root.querySelector("[data-demo-src-title]");
-  const srcRole = root.querySelector("[data-demo-src-role]");
   const dstTitle = root.querySelector("[data-demo-dst-title]");
-  const dstRole = root.querySelector("[data-demo-dst-role]");
   const srcBody = root.querySelector("[data-demo-src-body]");
   const dstBody = root.querySelector("[data-demo-dst-body]");
-  const channelSpec = root.querySelector("[data-demo-channel]");
-  const statePath = root.querySelector("[data-demo-states]");
-  const actionNote = root.querySelector("[data-demo-action]");
+  const dstPane = root.querySelector("[data-demo-dst-pane]");
+  const trackLabel = root.querySelector("[data-demo-track-label]");
+  const resultEl = root.querySelector("[data-demo-result]");
+  const sendBtn = root.querySelector("[data-demo-send]");
 
-  function renderTextPayload(container, text) {
-    container.textContent = text;
-  }
+  const sampleText = "Họp nhóm 9h30 sáng thứ Hai ở phòng P-204 nhé.";
+  const TRANSFER_DURATION_MS = 820;
 
-  function renderImagePayload(container, caption) {
-    container.replaceChildren();
-    const wrap = document.createElement("div");
-    wrap.className = "demo-sample-image";
-    const img = document.createElement("img");
-    img.src = "./assets/screenshots/windows_main_connected.png";
-    img.alt = "Ảnh mẫu minh họa truyền qua LAN";
-    img.width = 72;
-    img.height = 72;
-    const text = document.createElement("span");
-    text.textContent = caption;
-    wrap.append(img, text);
-    container.append(wrap);
+  function cancelPending() {
+    runToken++;
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+      timerId = null;
+    }
   }
 
   function render() {
@@ -83,32 +130,59 @@ function initExchangeDemo() {
     const isText = kind === "text";
 
     srcTitle.textContent = isA2W ? "Điện thoại Android" : "Máy tính Windows";
-    srcRole.textContent = "Thiết bị gửi";
     dstTitle.textContent = isA2W ? "Máy tính Windows" : "Điện thoại Android";
-    dstRole.textContent = "Thiết bị nhận";
 
+    // Source pane always shows the item ready to send
     if (isText) {
-      const sample = "Ghi chú nhanh: Họp nhóm 09:30 thứ Hai — mã phòng P-204 (Tiếng Việt UTF-8)";
-      renderTextPayload(srcBody, sample);
-      renderTextPayload(dstBody, sample);
-      channelSpec.textContent = "WSS /v1/ws (inline ≤ 32 KiB)";
-      statePath.textContent = "Đã đề xuất → Đã chấp nhận → Đã nhận → Hoàn tất";
-      actionNote.textContent = isA2W
-        ? "Chỉ đọc khi bạn bấm “Gửi đến máy tính” (hoặc chia sẻ từ Share Sheet)."
-        : "Chỉ đọc khi bạn bấm “Gửi clipboard đến điện thoại” (hoặc Enter trong ô nhập).";
+      srcBody.textContent = sampleText;
     } else {
-      renderImagePayload(srcBody, "anh-mau.png · PNG tĩnh · SHA-256 đã tạo trước khi gửi");
-      renderImagePayload(
-        dstBody,
-        isA2W
-          ? "Đã kiểm tra kích thước & SHA-256 → sẵn sàng dán vào ứng dụng Windows"
-          : "Đã kiểm tra SHA-256 → hiện preview, chạm mở Lightbox hoặc lưu Thư viện"
-      );
-      channelSpec.textContent = "HTTPS streaming 128 KiB (TLS 1.2+)";
-      statePath.textContent = "Đã đề xuất → Đã chấp nhận → Đang truyền → Đang kiểm tra → Hoàn tất";
-      actionNote.textContent = isA2W
-        ? "Chọn từ Android Photo Picker hoặc Share Sheet (không xin quyền đọc toàn bộ thư viện)."
-        : "Nếu bật chạy nền trên Android, điện thoại rung báo riêng tư và lưu thẳng nếu bật tự lưu.";
+      renderPhotoCard(srcBody, "anh-chuyen-di.jpg", "Ảnh minh họa mẫu · khoảng 1,8 MB");
+    }
+
+    // Receiver pane & controls reflect current phase
+    stage.classList.toggle("is-sending", phase === "sending");
+    stage.classList.toggle("is-received", phase === "received");
+    dstPane.classList.toggle("is-received", phase === "received");
+    dstBody.classList.toggle("demo-waiting", phase !== "received");
+
+    if (phase === "idle") {
+      dstBody.textContent = "Đang chờ bạn bấm “Gửi thử”…";
+      trackLabel.textContent = "Cùng mạng Wi-Fi";
+      sendBtn.textContent = "Gửi thử";
+      sendBtn.disabled = false;
+      sendBtn.removeAttribute("aria-busy");
+      resultEl.textContent = isA2W
+        ? "Sẵn sàng gửi từ điện thoại sang máy tính (mô phỏng trên trang)."
+        : "Sẵn sàng gửi từ máy tính sang điện thoại (mô phỏng trên trang).";
+    } else if (phase === "sending") {
+      dstBody.textContent = "Đang nhận dữ liệu…";
+      trackLabel.textContent = "Đang chuyển qua Wi-Fi…";
+      sendBtn.textContent = "Đang gửi…";
+      sendBtn.disabled = true;
+      sendBtn.setAttribute("aria-busy", "true");
+      resultEl.textContent = isText ? "Đang chuyển dòng chữ sang máy bên kia…" : "Đang chuyển bức ảnh sang máy bên kia…";
+    } else {
+      if (isText) {
+        dstBody.textContent = sampleText;
+        resultEl.textContent = isA2W
+          ? "Đã nhận xong! Trên máy tính, bạn chỉ cần nhấn Ctrl+V để dán."
+          : "Đã nhận xong! Trên điện thoại, bạn chỉ cần chạm giữ và chọn Dán.";
+      } else {
+        renderPhotoCard(
+          dstBody,
+          "anh-chuyen-di.jpg",
+          isA2W
+            ? "Đã sẵn sàng dán vào Word, Zalo hoặc trình duyệt"
+            : "Hiện ngay trong app — chạm để xem lớn hoặc lưu"
+        );
+        resultEl.textContent = isA2W
+          ? "Đã nhận ảnh! Bạn có thể dán ngay vào khung chat hoặc tài liệu."
+          : "Đã nhận ảnh! Chạm để mở lớn hoặc lưu vào Thư viện ảnh.";
+      }
+      trackLabel.textContent = "Đã gửi xong";
+      sendBtn.textContent = "Gửi lại";
+      sendBtn.disabled = false;
+      sendBtn.removeAttribute("aria-busy");
     }
 
     root.querySelectorAll("[data-demo-dir]").forEach((btn) => {
@@ -119,18 +193,45 @@ function initExchangeDemo() {
     });
   }
 
+  function startSend() {
+    cancelPending();
+    const myToken = runToken;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      phase = "received";
+      render();
+      return;
+    }
+    phase = "sending";
+    render();
+    timerId = window.setTimeout(() => {
+      if (myToken !== runToken) return;
+      timerId = null;
+      phase = "received";
+      render();
+    }, TRANSFER_DURATION_MS);
+  }
+
   root.querySelectorAll("[data-demo-dir]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      cancelPending();
       direction = btn.getAttribute("data-demo-dir") || "a2w";
+      phase = "idle";
       render();
     });
   });
 
   root.querySelectorAll("[data-demo-kind]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      cancelPending();
       kind = btn.getAttribute("data-demo-kind") || "text";
+      phase = "idle";
       render();
     });
+  });
+
+  sendBtn.addEventListener("click", () => {
+    startSend();
   });
 
   render();

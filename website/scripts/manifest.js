@@ -1,10 +1,12 @@
 /*
  * Fetch, validate, and render live release metadata from ./update-manifest.json.
  * Shares strict validation with build-site.mjs via ./manifest-validator.js.
+ * Plain-language summary sits in the Download ledger; technical details live inside <details>.
  */
 
 import {
   buildVerifyCommands,
+  formatApproxMb,
   formatBytes,
   validateManifest,
 } from "./manifest-validator.js";
@@ -23,6 +25,21 @@ function applyManifest(data) {
     el.setAttribute("href", android.downloadUrl);
   });
 
+  // Plain-language ledger fields (friendly SI MB computed dynamically from sizeBytes)
+  document.querySelectorAll('[data-manifest-text="windows.versionPlain"]').forEach((el) => {
+    el.textContent = `Phiên bản ${windows.version}`;
+  });
+  document.querySelectorAll('[data-manifest-text="android.versionPlain"]').forEach((el) => {
+    el.textContent = `Phiên bản ${android.version}`;
+  });
+  document.querySelectorAll('[data-manifest-text="windows.sizePlain"]').forEach((el) => {
+    el.textContent = formatApproxMb(windows.sizeBytes);
+  });
+  document.querySelectorAll('[data-manifest-text="android.sizePlain"]').forEach((el) => {
+    el.textContent = formatApproxMb(android.sizeBytes);
+  });
+
+  // Technical fields inside <details>
   document.querySelectorAll('[data-manifest-text="windows.version"]').forEach((el) => {
     el.textContent = `v${windows.version}`;
   });
@@ -135,13 +152,13 @@ export async function initManifest() {
     if (!parsed) throw new Error("Invalid manifest schema");
     applyManifest(parsed);
     if (statusEl) {
-      statusEl.textContent = `Đã đồng bộ trực tiếp từ update-manifest.json (Windows v${parsed.windows.version} · Android v${parsed.android.version}).`;
+      statusEl.textContent = `Đã cập nhật thông tin mới nhất từ máy chủ phát hành (Windows ${parsed.windows.version} · Android ${parsed.android.version}).`;
     }
   } catch {
     if (statusEl) {
       statusEl.textContent = fallback
         ? "Đang hiển thị thông tin bản phát hành dự phòng được đóng gói cùng trang (chưa đồng bộ trực tiếp)."
-        : "Không thể tải update-manifest.json. Vui lòng mở trang GitHub Releases để tải trực tiếp.";
+        : "Không tải được thông tin phiên bản mới nhất. Vui lòng mở GitHub Releases để tải trực tiếp.";
     }
   } finally {
     if (timer !== null) window.clearTimeout(timer);

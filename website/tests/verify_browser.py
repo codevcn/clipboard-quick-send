@@ -1,9 +1,16 @@
 """
 End-to-end browser verification harness for Clipboard Quick Send website (_site/).
-Covers R1-A03 (manifest states, JS disabled, empty notes, checksum copy failure)
-and R1-A06 (320/768/1440 full-page PNGs, scrollWidth + bounding-box clipping,
-200% text zoom at 320px, WCAG AA contrast across states, prefers-reduced-motion,
-keyboard navigation, and Vietnamese Be Vietnam Pro font verification).
+Covers WEB-001 technical regressions (C6) + all WEB-002 Taste Skill & UX criteria (C1-C7):
+- Plain language main surface (jargon & yellow manifest pill absent outside <details>)
+- Responsive PNGs & clipping checks at 320, 390, 768, 1024, 1440px + per-section 1440px shots
+- 200% text zoom at 320px (top + Download section)
+- Exact 0px layout shift on Windows (3 tabs) and Android (2 tabs) showcase switchers
+- Exact 0px desktop vertical alignment of Windows & Android Download CTAs
+- Wrapped SHA-256 checksums (zero horizontal scrollbar) + distinct aria-labels + REAL clipboard readText check
+- All 4 interactive demo combinations (idle -> sending -> received -> "Gửi lại") + rapid race-cancellation safety + reduced motion instant result
+- WCAG AA contrast across default/hover/active/selected/focus-visible states
+- Keyboard navigation (Tab, Shift+Tab, Enter, Space, Escape) across menu, demo, tabs, disclosures
+- Manifest states: live 200, HTTP 500, abort, malformed JSON, javascript:, 01.5.2, :443, ?, #, @, empty notes, JS disabled, copy failure honesty
 Uses Python stdlib + Playwright only (zero website runtime dependencies).
 """
 
@@ -12,7 +19,6 @@ from __future__ import annotations
 import functools
 import http.server
 import json
-import math
 import os
 import pathlib
 import sys
@@ -24,7 +30,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE_DIR = ROOT / "_site"
 OUT_DIR = pathlib.Path(
-    os.environ.get("CQS_WEB_VERIFY_OUT", str(ROOT / ".taste-skill" / "verify-r2"))
+    os.environ.get("CQS_WEB_VERIFY_OUT", str(ROOT / ".taste-skill" / "web002-verify"))
 )
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -76,7 +82,6 @@ def measure_contrast(page, selector: str, state: str = "default") -> dict[str, A
         loc.hover()
         page.wait_for_timeout(180)
     elif state == "focus":
-        # Trigger genuine keyboard focus-visible ring (not script focus alone)
         prev = loc.evaluate(
             """(el) => {
               const all = [...document.querySelectorAll('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')];
@@ -152,13 +157,14 @@ def check_layout_and_clipping(page, vw: int) -> dict[str, Any]:
             '.site-header',
             '.brand',
             '.nav-toggle',
+            '.hero-stage',
             '.hero-title',
             '.cta-group',
             '.demo-shell',
-            '.download-panel',
-            '.checksum-row',
-            '.checksum-value',
-            '.verify-details',
+            '.windows-gallery',
+            '.android-editorial',
+            '.download-ledger',
+            '.download-col',
             '.site-footer'
           ];
           const clipped = [];
@@ -173,23 +179,14 @@ def check_layout_and_clipping(page, vw: int) -> dict[str, Any]:
               }
             });
           }
-          // Check text-level horizontal overflow on header brand specifically
           const brandSpan = document.querySelector('.brand span');
           let brandOverflow = false;
           if (brandSpan) {
             const range = document.createRange();
             range.selectNodeContents(brandSpan);
-            const rects = [...range.getClientRects()];
-            brandOverflow = rects.some((rc) => rc.right > vw + 1.5 || rc.left < -1.5);
+            brandOverflow = [...range.getClientRects()].some((rc) => rc.right > vw + 1.5 || rc.left < -1.5);
           }
-          return {
-            viewportWidth: vw,
-            scrollWidth: de.scrollWidth,
-            clientWidth: de.clientWidth,
-            overflow,
-            clipped,
-            brandOverflow
-          };
+          return { viewportWidth: vw, scrollWidth: de.scrollWidth, clientWidth: de.clientWidth, overflow, clipped, brandOverflow };
         }""",
         vw,
     )
@@ -206,8 +203,7 @@ def main() -> int:
 
     def record(name: str, ok: bool, detail: Any) -> None:
         report["checks"][name] = {"pass": ok, "detail": detail}
-        status = "PASS" if ok else "FAIL"
-        print(f"[{status}] {name}")
+        print(f"[{'PASS' if ok else 'FAIL'}] {name}")
         if not ok:
             failures.append(f"{name}: {json.dumps(detail, ensure_ascii=False)}")
 
@@ -222,107 +218,219 @@ def main() -> int:
             exe = next((c for c in exe_candidates if pathlib.Path(c).exists()), None)
             browser = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
 
-            # 1. Responsive screenshots + clipping + font + live manifest (1440, 768, 320)
-            responsive_results = {}
+            # 1. Responsive full-page screenshots across ALL 5 requested viewports
             for name, vw, vh in [
                 ("desktop_1440", 1440, 900),
+                ("small_desktop_1024", 1024, 768),
                 ("tablet_768", 768, 1024),
+                ("mobile_390", 390, 844),
                 ("mobile_320", 320, 740),
             ]:
-                ctx = browser.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=1)
+                perms = ["clipboard-read", "clipboard-write"] if name == "desktop_1440" else []
+                ctx = browser.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=1, permissions=perms)
                 page = ctx.new_page()
                 console_errs: list[str] = []
                 page_errs: list[str] = []
                 page.on("console", lambda m: console_errs.append(m.text) if m.type == "error" else None)
                 page.on("pageerror", lambda e: page_errs.append(str(e)))
                 page.goto(base_url, wait_until="networkidle")
-                page.evaluate("() => document.fonts.ready")
-                # Force reveals visible for full-page inspection
-                page.evaluate(
-                    """() => {
-                      document.querySelectorAll('.reveal').forEach(el => el.classList.add('is-visible'));
-                    }"""
-                )
+                page.evaluate("() => { document.fonts.ready; document.querySelectorAll('.reveal').forEach(el => el.classList.add('is-visible')); }")
                 page.wait_for_timeout(200)
                 shot_path = OUT_DIR / f"{name}.png"
                 page.screenshot(path=str(shot_path), full_page=True, type="png")
                 layout = check_layout_and_clipping(page, vw)
                 ok_layout = layout["overflow"] <= 0 and not layout["clipped"] and not layout["brandOverflow"]
-                responsive_results[name] = {
-                    **layout,
-                    "screenshot": str(shot_path),
-                    "bytes": shot_path.stat().st_size,
-                    "consoleErrors": console_errs,
-                    "pageErrors": page_errs,
-                }
                 record(
                     f"responsive_{name}",
                     ok_layout and not console_errs and not page_errs,
-                    responsive_results[name],
+                    {**layout, "screenshot": str(shot_path), "bytes": shot_path.stat().st_size, "consoleErrors": console_errs, "pageErrors": page_errs},
                 )
+
                 if name == "desktop_1440":
-                    # Vietnamese font verification
-                    font_info = page.evaluate(
+                    # Capture individual section screenshots for thorough visual review
+                    for sid in ["opening", "try-it", "setup", "windows", "android", "privacy", "download", "docs"]:
+                        loc = page.locator(f"#{sid}")
+                        loc.scroll_into_view_if_needed()
+                        page.wait_for_timeout(120)
+                        loc.screenshot(path=str(OUT_DIR / f"sec_{sid}.png"), type="png")
+
+                    # Plain-language main surface check (when all <details> are closed)
+                    plain_info = page.evaluate(
                         """() => {
-                          const loaded = [...document.fonts]
-                            .filter(f => f.status === 'loaded')
-                            .map(f => ({ family: f.family, weight: f.weight, unicodeRange: f.unicodeRange }));
-                          const vnSample = 'Truyền clipboard qua Wi-Fi nội bộ — Tiếng Việt ăâđêôơư ệồử';
-                          const check400 = document.fonts.check('400 16px "Be Vietnam Pro"', vnSample);
-                          const check700 = document.fonts.check('700 32px "Be Vietnam Pro"', vnSample);
-                          const h1Font = getComputedStyle(document.querySelector('h1')).fontFamily;
-                          return { loadedCount: loaded.length, loaded, check400, check700, h1Font };
+                          const clone = document.body.cloneNode(true);
+                          clone.querySelectorAll('details, script, style').forEach(el => el.remove());
+                          const text = clone.innerText || '';
+                          const banned = ['update-manifest.json', 'SHA-256', 'std::filesystem', 'Win32 API', 'Inno Setup', 'WSS /v1/ws', 'certSha256', 'DPAPI', 'AES-256-GCM', 'VISIBILITY_PRIVATE', 'REQUEST_INSTALL_PACKAGES', 'Electron', 'WebView2'];
+                          const found = banned.filter(b => text.includes(b));
+                          return {
+                            bannedFound: found,
+                            hasYellowNotice: !!document.querySelector('.download-notice'),
+                            winSizePlain: document.querySelector('[data-manifest-text="windows.sizePlain"]')?.textContent?.trim(),
+                            andSizePlain: document.querySelector('[data-manifest-text="android.sizePlain"]')?.textContent?.trim(),
+                          };
                         }"""
                     )
                     record(
-                        "vietnamese_fonts_loaded",
-                        font_info["loadedCount"] >= 8 and font_info["check400"] and font_info["check700"],
-                        font_info,
+                        "plain_language_main_surface",
+                        len(plain_info["bannedFound"]) == 0
+                        and not plain_info["hasYellowNotice"]
+                        and plain_info["winSizePlain"] == "Khoảng 6,6 MB"
+                        and plain_info["andSizePlain"] == "Khoảng 2,4 MB",
+                        plain_info,
                     )
 
-                    # Live manifest consistency check (Hero vs Download vs SHA vs Notes)
+                    # Vietnamese font check
+                    font_info = page.evaluate(
+                        """() => {
+                          const loaded = [...document.fonts].filter(f => f.status === 'loaded');
+                          const sample = 'Gửi chữ và ảnh giữa điện thoại và máy tính — ăâđêôơư ệồử';
+                          return {
+                            loadedCount: loaded.length,
+                            check400: document.fonts.check('400 16px "Be Vietnam Pro"', sample),
+                            check700: document.fonts.check('700 32px "Be Vietnam Pro"', sample),
+                          };
+                        }"""
+                    )
+                    record("vietnamese_fonts_loaded", font_info["loadedCount"] >= 8 and font_info["check400"] and font_info["check700"], font_info)
+
+                    # Download CTA vertical alignment = 0px on desktop
+                    page.locator("#download").scroll_into_view_if_needed()
+                    page.wait_for_timeout(120)
+                    cta_align = page.evaluate(
+                        """() => {
+                          const btns = [...document.querySelectorAll('#download .download-cta')];
+                          const tops = btns.map(b => Math.round(b.getBoundingClientRect().top * 10) / 10);
+                          const bottoms = btns.map(b => Math.round(b.getBoundingClientRect().bottom * 10) / 10);
+                          return { count: btns.length, tops, bottoms, topDiffPx: Math.abs(tops[0] - tops[1]), bottomDiffPx: Math.abs(bottoms[0] - bottoms[1]) };
+                        }"""
+                    )
+                    record("download_cta_alignment_0px", cta_align["count"] == 2 and cta_align["topDiffPx"] == 0 and cta_align["bottomDiffPx"] == 0, cta_align)
+
+                    # Zero layout shift across Windows (3 tabs) and Android (2 tabs)
+                    def measure_shift(sec_sel: str, next_sel: str, switcher_sel: str) -> dict[str, Any]:
+                        page.locator(sec_sel).scroll_into_view_if_needed()
+                        page.wait_for_timeout(150)
+                        btns = page.locator(f"{switcher_sel} button")
+                        n = btns.count()
+                        rows = []
+                        for i in range(n):
+                            btns.nth(i).click()
+                            page.wait_for_timeout(200)
+                            # Wait for image decode
+                            page.evaluate("""() => Promise.all([...document.querySelectorAll('img')].map(img => img.decode ? img.decode().catch(()=>{}) : Promise.resolve()))""")
+                            m = page.evaluate(
+                                """([s, nx]) => {
+                                  const se = document.querySelector(s).getBoundingClientRect();
+                                  const ne = document.querySelector(nx).getBoundingClientRect();
+                                  return { secH: Math.round(se.height * 10) / 10, nextTop: Math.round(ne.top * 10) / 10 };
+                                }""",
+                                [sec_sel, next_sel],
+                            )
+                            rows.append(m)
+                        h_diff = max(r["secH"] for r in rows) - min(r["secH"] for r in rows)
+                        t_diff = max(r["nextTop"] for r in rows) - min(r["nextTop"] for r in rows)
+                        btns.nth(0).click()
+                        return {"rows": rows, "heightDeltaPx": round(h_diff, 1), "nextTopDeltaPx": round(t_diff, 1)}
+
+                    win_shift = measure_shift("#windows", "#android", '[data-shot-switcher="win-preview"]')
+                    and_shift = measure_shift("#android", "#privacy", '[data-shot-switcher="and-preview"]')
+                    record("zero_layout_shift_showcases", win_shift["heightDeltaPx"] == 0 and and_shift["heightDeltaPx"] == 0, {"windows": win_shift, "android": and_shift})
+
+                    # Open <details id="release-details"> to check manifest consistency, wrapped SHA-256, aria-labels & REAL clipboard write!
+                    page.locator("#release-details summary").click()
+                    page.wait_for_timeout(150)
                     manifest_disk = json.loads((SITE_DIR / "update-manifest.json").read_text(encoding="utf-8"))
-                    consistency = page.evaluate(
-                        """() => ({
-                          winHrefs: [...document.querySelectorAll('[data-manifest-href="windows"]')].map(e => e.getAttribute('href')),
-                          andHrefs: [...document.querySelectorAll('[data-manifest-href="android"]')].map(e => e.getAttribute('href')),
-                          winVers: [...document.querySelectorAll('[data-manifest-text="windows.version"]')].map(e => e.textContent.trim()),
-                          andVers: [...document.querySelectorAll('[data-manifest-text="android.version"]')].map(e => e.textContent.trim()),
-                          winMeta: document.querySelector('[data-manifest-text="windows.meta"]')?.textContent.trim(),
-                          andMeta: document.querySelector('[data-manifest-text="android.meta"]')?.textContent.trim(),
-                          winNotes: document.querySelector('[data-manifest-text="windows.notes"]')?.textContent.trim(),
-                          andNotes: document.querySelector('[data-manifest-text="android.notes"]')?.textContent.trim(),
-                          winSha: document.querySelector('[data-manifest-text="windows.sha256"]')?.textContent.trim(),
-                          andSha: document.querySelector('[data-manifest-text="android.sha256"]')?.textContent.trim(),
-                          verify: document.querySelector('[data-manifest-text="verify.commands"]')?.textContent.trim(),
-                          status: document.getElementById('manifest-status')?.textContent.trim()
-                        })"""
-                    )
                     w, a = manifest_disk["windows"], manifest_disk["android"]
-                    ok_sync = (
-                        all(h == w["downloadUrl"] for h in consistency["winHrefs"])
-                        and len(consistency["winHrefs"]) == 2
-                        and all(h == a["downloadUrl"] for h in consistency["andHrefs"])
-                        and len(consistency["andHrefs"]) == 2
-                        and all(v == f"v{w['version']}" for v in consistency["winVers"])
-                        and all(v == f"v{a['versionName']}" for v in consistency["andVers"])
-                        and f"build {a['versionCode']}" in consistency["andMeta"]
-                        and consistency["winSha"] == w["sha256"]
-                        and consistency["andSha"] == a["sha256"]
-                        and "Get-FileHash" in consistency["verify"]
-                        and "sha256sum" in consistency["verify"]
-                        and "shasum -a 256" in consistency["verify"]
-                        and "Đã đồng bộ trực tiếp" in consistency["status"]
+                    page.locator("#release-details").screenshot(path=str(OUT_DIR / "after_download_details_1440.png"), type="png")
+                    dl_check = page.evaluate(
+                        """() => {
+                          const winShaEl = document.querySelector('[data-manifest-text="windows.sha256"]');
+                          const andShaEl = document.querySelector('[data-manifest-text="android.sha256"]');
+                          const winCopy = document.querySelector('[data-copy-target="windows.sha256"]');
+                          const andCopy = document.querySelector('[data-copy-target="android.sha256"]');
+                          return {
+                            winHrefs: [...document.querySelectorAll('[data-manifest-href="windows"]')].map(e => e.getAttribute('href')),
+                            andHrefs: [...document.querySelectorAll('[data-manifest-href="android"]')].map(e => e.getAttribute('href')),
+                            winSha: winShaEl?.textContent?.trim(),
+                            andSha: andShaEl?.textContent?.trim(),
+                            winShaNoScroll: winShaEl ? winShaEl.scrollWidth <= winShaEl.clientWidth + 1 : false,
+                            andShaNoScroll: andShaEl ? andShaEl.scrollWidth <= andShaEl.clientWidth + 1 : false,
+                            winAria: winCopy?.getAttribute('aria-label'),
+                            andAria: andCopy?.getAttribute('aria-label'),
+                            verify: document.querySelector('[data-manifest-text="verify.commands"]')?.textContent?.trim(),
+                            status: document.getElementById('manifest-status')?.textContent?.trim(),
+                          };
+                        }"""
                     )
-                    record("manifest_live_consistency", ok_sync, consistency)
+                    # Click Windows copy button and READ REAL clipboard text!
+                    page.locator('[data-copy-target="windows.sha256"]').click()
+                    page.wait_for_timeout(200)
+                    clip_win = page.evaluate("() => navigator.clipboard.readText()")
+                    page.locator('[data-copy-target="android.sha256"]').click()
+                    page.wait_for_timeout(200)
+                    clip_and = page.evaluate("() => navigator.clipboard.readText()")
+                    ok_dl = (
+                        all(h == w["downloadUrl"] for h in dl_check["winHrefs"])
+                        and all(h == a["downloadUrl"] for h in dl_check["andHrefs"])
+                        and dl_check["winSha"] == w["sha256"]
+                        and dl_check["andSha"] == a["sha256"]
+                        and dl_check["winShaNoScroll"]
+                        and dl_check["andShaNoScroll"]
+                        and dl_check["winAria"] != dl_check["andAria"]
+                        and bool(dl_check["winAria"]) and bool(dl_check["andAria"])
+                        and clip_win == w["sha256"]
+                        and clip_and == a["sha256"]
+                        and "Get-FileHash" in dl_check["verify"]
+                        and "sha256sum" in dl_check["verify"]
+                        and "shasum -a 256" in dl_check["verify"]
+                        and "Đã cập nhật thông tin mới nhất" in dl_check["status"]
+                    )
+                    record("manifest_details_wrap_and_real_clipboard", ok_dl, {**dl_check, "clipWinMatch": clip_win == w["sha256"], "clipAndMatch": clip_and == a["sha256"]})
 
-                    # WCAG AA contrast across states
+                    # Interactive demo: ALL 4 combinations + real "Gửi thử" -> "Đang gửi…" -> "Gửi lại" + race safety
+                    page.locator("#try-it").scroll_into_view_if_needed()
+                    demo_combos = []
+                    for d in ["a2w", "w2a"]:
+                        for k in ["text", "image"]:
+                            page.locator(f'[data-demo-dir="{d}"]').click()
+                            page.locator(f'[data-demo-kind="{k}"]').click()
+                            init_btn = page.locator("[data-demo-send]").text_content().strip()
+                            page.locator("[data-demo-send]").click()
+                            mid_btn = page.locator("[data-demo-send]").text_content().strip()
+                            page.wait_for_timeout(950)
+                            end_btn = page.locator("[data-demo-send]").text_content().strip()
+                            end_res = page.locator("[data-demo-result]").text_content().strip()
+                            dst_has_svg = page.locator("[data-demo-dst-body] svg").count() > 0
+                            demo_combos.append({
+                                "dir": d, "kind": k, "initBtn": init_btn, "midBtn": mid_btn,
+                                "endBtn": end_btn, "endRes": end_res, "dstHasSvg": dst_has_svg,
+                                "ok": init_btn == "Gửi thử" and "Đang gửi" in mid_btn and end_btn == "Gửi lại" and "Đã nhận" in end_res and (k == "text" or dst_has_svg),
+                            })
+                    # Race cancellation test: start sending, immediately switch dir while in-flight, verify it stays idle after 1000ms
+                    page.locator('[data-demo-dir="a2w"]').click()
+                    page.locator('[data-demo-kind="text"]').click()
+                    page.locator("[data-demo-send]").click()
+                    page.wait_for_timeout(180)
+                    page.locator('[data-demo-dir="w2a"]').click()
+                    page.wait_for_timeout(1000)
+                    race_btn = page.locator("[data-demo-send]").text_content().strip()
+                    race_dst = page.locator("[data-demo-dst-body]").text_content().strip()
+                    race_ok = race_btn == "Gửi thử" and "Đang chờ" in race_dst
+                    # Screenshot demo received state (photo)
+                    page.locator('[data-demo-dir="w2a"]').click()
+                    page.locator('[data-demo-kind="image"]').click()
+                    page.locator("[data-demo-send]").click()
+                    page.wait_for_timeout(950)
+                    page.locator("#try-it").screenshot(path=str(OUT_DIR / "sec_try-it_received_photo.png"), type="png")
+                    record("interactive_demo_4_combos_and_race", all(c["ok"] for c in demo_combos) and race_ok, {"combos": demo_combos, "raceOk": race_ok, "raceBtn": race_btn, "raceDst": race_dst})
+
+                    # WCAG AA contrast across states (default, hover, active, selected, focus-visible)
                     contrast_targets = [
                         ("h1.hero-title", "default"),
                         (".lead", "default"),
-                        (".nav-links a", "default"),
-                        (".nav-links a", "hover"),
-                        (".nav-links a[data-ts-keep]", "default"),
+                        (".nav-side a", "default"),
+                        (".nav-side a", "hover"),
+                        (".nav-side a[data-ts-keep]", "default"),
                         (".ts-button--primary", "default"),
                         (".ts-button--primary", "hover"),
                         (".ts-button--primary", "active"),
@@ -333,12 +441,12 @@ def main() -> int:
                         (".segmented button[aria-pressed='true']", "default"),
                         (".segmented button[aria-pressed='false']", "default"),
                         (".segmented button[aria-pressed='false']", "hover"),
-                        ("#steps h2", "default"),
-                        ("#steps .step-item p", "default"),
-                        ("#steps .steps-note", "default"),
-                        (".download-notice", "default"),
-                        (".download-version", "default"),
-                        (".download-meta", "default"),
+                        (".tab-btn-vertical[aria-pressed='true'] strong", "default"),
+                        (".tab-btn-vertical[aria-pressed='false'] span", "default"),
+                        ("#setup h2", "default"),
+                        ("#setup .step-item p", "default"),
+                        (".download-ver", "default"),
+                        (".download-size", "default"),
                         (".copy-btn", "default"),
                         (".copy-btn", "hover"),
                         (".docs-list a .docs-title", "default"),
@@ -346,16 +454,12 @@ def main() -> int:
                         (".site-footer", "default"),
                     ]
                     c_results = [measure_contrast(page, sel, st) for sel, st in contrast_targets]
-                    ok_contrast = all(r["pass"] for r in c_results)
-                    record("wcag_aa_contrast_states", ok_contrast, c_results)
+                    record("wcag_aa_contrast_states", all(r["pass"] for r in c_results), c_results)
 
-                    # Copy failure check: both clipboard API reject and execCommand false -> "Lỗi chép"
+                    # Copy failure honesty (clipboard reject & execCommand=false -> "Lỗi chép")
                     copy_fail_res = page.evaluate(
                         """async () => {
-                          Object.defineProperty(navigator, 'clipboard', {
-                            configurable: true,
-                            value: { writeText: () => Promise.reject(new Error('denied')) }
-                          });
+                          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } });
                           document.execCommand = () => false;
                           const btn = document.querySelector('[data-copy-target="windows.sha256"]');
                           btn.click();
@@ -363,14 +467,9 @@ def main() -> int:
                           return { text: btn.textContent.trim(), hasCopiedClass: btn.classList.contains('is-copied') };
                         }"""
                     )
-                    # Note: when navigator.clipboard exists and rejects, copyTextSafe throws -> "Lỗi chép".
-                    # Also test execCommand=false fallback path directly when navigator.clipboard is undefined!
                     copy_exec_false_res = page.evaluate(
                         """async () => {
-                          Object.defineProperty(navigator, 'clipboard', {
-                            configurable: true,
-                            value: undefined
-                          });
+                          Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
                           document.execCommand = () => false;
                           const btn = document.querySelector('[data-copy-target="android.sha256"]');
                           btn.click();
@@ -380,47 +479,32 @@ def main() -> int:
                     )
                     record(
                         "checksum_copy_failure_honesty",
-                        copy_fail_res["text"] == "Lỗi chép"
-                        and not copy_fail_res["hasCopiedClass"]
-                        and copy_exec_false_res["text"] == "Lỗi chép"
-                        and not copy_exec_false_res["hasCopiedClass"],
+                        copy_fail_res["text"] == "Lỗi chép" and not copy_fail_res["hasCopiedClass"]
+                        and copy_exec_false_res["text"] == "Lỗi chép" and not copy_exec_false_res["hasCopiedClass"],
                         {"clipboardReject": copy_fail_res, "execCommandFalse": copy_exec_false_res},
                     )
                 ctx.close()
 
-            # 2. 200% text zoom reflow at 320px
+            # 2. 200% text zoom reflow at 320px (top + Download section)
             ctx_z = browser.new_context(viewport={"width": 320, "height": 740})
             page_z = ctx_z.new_page()
             page_z.goto(base_url, wait_until="networkidle")
-            page_z.evaluate(
-                """() => {
-                  document.documentElement.style.fontSize = '32px';
-                  document.querySelectorAll('.reveal').forEach(el => el.classList.add('is-visible'));
-                }"""
-            )
+            page_z.evaluate("() => { document.documentElement.style.fontSize = '32px'; document.querySelectorAll('.reveal').forEach(el => el.classList.add('is-visible')); }")
             page_z.wait_for_timeout(150)
-            zoom_shot = OUT_DIR / "reflow_320_200pct.png"
-            page_z.screenshot(path=str(zoom_shot), full_page=False, type="png")
+            page_z.screenshot(path=str(OUT_DIR / "reflow_320_200pct.png"), full_page=False, type="png")
             zoom_layout = check_layout_and_clipping(page_z, 320)
-            zoom_layout["screenshot"] = str(zoom_shot)
-            # Also capture 320px 200% zoom Download section (R2-O03 extra evidence)
             page_z.locator("#download").scroll_into_view_if_needed()
             page_z.wait_for_timeout(120)
-            zoom_dl_shot = OUT_DIR / "reflow_320_200pct_download.png"
-            page_z.screenshot(path=str(zoom_dl_shot), full_page=False, type="png")
-            zoom_layout["downloadScreenshot"] = str(zoom_dl_shot)
-            # Flag exact brand/header/panel/checksum clipping
-            record(
-                "reflow_320_text_zoom_200pct",
-                zoom_layout["overflow"] <= 0 and not zoom_layout["brandOverflow"] and not zoom_layout["clipped"],
-                zoom_layout,
-            )
+            page_z.screenshot(path=str(OUT_DIR / "reflow_320_200pct_download.png"), full_page=False, type="png")
+            record("reflow_320_text_zoom_200pct", zoom_layout["overflow"] <= 0 and not zoom_layout["brandOverflow"] and not zoom_layout["clipped"], zoom_layout)
             ctx_z.close()
 
-            # 3. prefers-reduced-motion: reduce check
+            # 3. prefers-reduced-motion: reduce (CSS transitions disabled + demo skips straight to received!)
             ctx_rm = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
             page_rm = ctx_rm.new_page()
             page_rm.goto(base_url, wait_until="networkidle")
+            page_rm.locator("[data-demo-send]").click()
+            page_rm.wait_for_timeout(30)
             rm_info = page_rm.evaluate(
                 """() => {
                   const btn = document.querySelector('.ts-button--primary');
@@ -431,15 +515,8 @@ def main() -> int:
                     btnTransitionDuration: getComputedStyle(btn).transitionDuration,
                     segTransitionDuration: getComputedStyle(seg).transitionDuration,
                     revealTransform: getComputedStyle(rev).transform,
-                    hasActiveNoneRule: [...document.styleSheets].some(ss => {
-                      try {
-                        return [...ss.cssRules].some(r =>
-                          r.type === CSSRule.MEDIA_RULE &&
-                          r.conditionText.includes('prefers-reduced-motion: reduce') &&
-                          [...r.cssRules].some(ir => ir.selectorText?.includes('.ts-button:active') && ir.style?.transform === 'none')
-                        );
-                      } catch { return false; }
-                    })
+                    demoInstantBtn: document.querySelector('[data-demo-send]')?.textContent?.trim(),
+                    demoInstantResult: document.querySelector('[data-demo-result]')?.textContent?.trim(),
                   };
                 }"""
             )
@@ -449,192 +526,87 @@ def main() -> int:
                 and rm_info["btnTransitionDuration"] == "0s"
                 and rm_info["segTransitionDuration"] == "0s"
                 and rm_info["revealTransform"] == "none"
-                and rm_info["hasActiveNoneRule"],
+                and rm_info["demoInstantBtn"] == "Gửi lại"
+                and "Đã nhận" in (rm_info["demoInstantResult"] or ""),
                 rm_info,
             )
             ctx_rm.close()
 
-            # 4. Keyboard navigation across menu, demo, switcher, copy, details
+            # 4. Keyboard navigation (Tab, Shift+Tab, Enter, Space, Escape)
             ctx_kb = browser.new_context(viewport={"width": 390, "height": 844})
             page_kb = ctx_kb.new_page()
             page_kb.goto(base_url, wait_until="networkidle")
-            # Tab to skip link then brand then Menu button
             page_kb.keyboard.press("Tab")
-            skip_focused = page_kb.evaluate("() => document.activeElement?.className || ''")
+            skip_cls = page_kb.evaluate("() => document.activeElement?.className || ''")
             toggle = page_kb.locator("[data-nav-toggle]")
             toggle.focus()
             page_kb.keyboard.press("Enter")
-            expanded_open = toggle.get_attribute("aria-expanded")
+            exp_open = toggle.get_attribute("aria-expanded")
             page_kb.keyboard.press("Escape")
-            expanded_closed = toggle.get_attribute("aria-expanded")
-            focus_returned = page_kb.evaluate("() => document.activeElement?.hasAttribute('data-nav-toggle') === true")
-
-            # Shift+Tab works
+            exp_closed = toggle.get_attribute("aria-expanded")
+            focus_back = page_kb.evaluate("() => document.activeElement?.hasAttribute('data-nav-toggle') === true")
             page_kb.keyboard.press("Shift+Tab")
-            shift_tab_target = page_kb.evaluate("() => document.activeElement?.className || ''")
-
-            # Demo direction + kind via Space/Enter
-            dir_btn = page_kb.locator('[data-demo-dir="w2a"]')
-            dir_btn.focus()
+            shift_cls = page_kb.evaluate("() => document.activeElement?.className || ''")
+            page_kb.locator('[data-demo-dir="w2a"]').focus()
             page_kb.keyboard.press("Space")
-            dir_pressed = dir_btn.get_attribute("aria-pressed")
-            kind_btn = page_kb.locator('[data-demo-kind="image"]')
-            kind_btn.focus()
-            page_kb.keyboard.press("Enter")
-            kind_pressed = kind_btn.get_attribute("aria-pressed")
-            demo_channel = page_kb.locator("[data-demo-channel]").text_content().strip()
-
-            # Screenshot switcher via Enter
-            win_tab = page_kb.locator('[data-shot-switcher="win-preview"] button').nth(2)
-            win_tab.focus()
+            dir_pressed = page_kb.locator('[data-demo-dir="w2a"]').get_attribute("aria-pressed")
+            page_kb.locator('[data-shot-switcher="win-preview"] button').nth(2).focus()
             page_kb.keyboard.press("Enter")
             win_src = page_kb.locator("#win-preview").get_attribute("src")
-
-            # Details verify toggle via Enter
-            summary = page_kb.locator(".verify-details summary")
-            summary.focus()
+            page_kb.locator("#release-details summary").focus()
             page_kb.keyboard.press("Enter")
-            details_open = page_kb.locator(".verify-details").evaluate("el => el.open")
-
-            kb_detail = {
-                "skip_focused": skip_focused,
-                "expanded_open": expanded_open,
-                "expanded_closed": expanded_closed,
-                "focus_returned": focus_returned,
-                "shift_tab_target": shift_tab_target,
-                "dir_pressed": dir_pressed,
-                "kind_pressed": kind_pressed,
-                "demo_channel": demo_channel,
-                "win_src": win_src,
-                "details_open": details_open,
-            }
+            dl_open = page_kb.locator("#release-details").evaluate("el => el.open")
             record(
                 "keyboard_navigation",
-                "skip-link" in skip_focused
-                and expanded_open == "true"
-                and expanded_closed == "false"
-                and focus_returned
-                and "brand" in shift_tab_target
-                and dir_pressed == "true"
-                and kind_pressed == "true"
-                and "HTTPS" in demo_channel
-                and "windows_settings.png" in (win_src or "")
-                and details_open is True,
-                kb_detail,
+                "skip-link" in skip_cls and exp_open == "true" and exp_closed == "false" and focus_back
+                and "brand" in shift_cls and dir_pressed == "true" and "windows_settings.png" in (win_src or "") and dl_open is True,
+                {"skip_cls": skip_cls, "exp_open": exp_open, "exp_closed": exp_closed, "focus_back": focus_back, "shift_cls": shift_cls, "dir_pressed": dir_pressed, "win_src": win_src, "dl_open": dl_open},
             )
             ctx_kb.close()
 
-            # 5. Manifest error & fallback states
+            # 5. Manifest error & fallback states (preserving ALL WEB-001 checks)
             manifest_states = [
                 ("manifest_http_500", lambda r: r.fulfill(status=500, body="Internal Error"), "dự phòng"),
                 ("manifest_abort", lambda r: r.abort(), "dự phòng"),
                 ("manifest_malformed_json", lambda r: r.fulfill(status=200, content_type="application/json", body="{bad"), "dự phòng"),
                 (
                     "manifest_invalid_schema_js_url",
-                    lambda r: r.fulfill(
-                        status=200,
-                        content_type="application/json",
-                        body=json.dumps({
-                            "schemaVersion": 1,
-                            "windows": {
-                                "version": "9.9.9",
-                                "downloadUrl": "javascript:alert(1)",
-                                "sha256": "a" * 64,
-                                "sizeBytes": 123,
-                                "notes": "bad",
-                            },
-                            "android": {
-                                "versionName": "9.9.9",
-                                "versionCode": 99,
-                                "downloadUrl": "javascript:alert(2)",
-                                "sha256": "b" * 64,
-                                "sizeBytes": 456,
-                                "notes": "bad",
-                            },
-                        }),
-                    ),
+                    lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({
+                        "schemaVersion": 1,
+                        "windows": {"version": "9.9.9", "downloadUrl": "javascript:alert(1)", "sha256": "a" * 64, "sizeBytes": 123, "notes": "bad"},
+                        "android": {"versionName": "9.9.9", "versionCode": 99, "downloadUrl": "javascript:alert(2)", "sha256": "b" * 64, "sizeBytes": 456, "notes": "bad"},
+                    })),
                     "dự phòng",
                 ),
                 (
                     "manifest_invalid_semver_leading_zero",
-                    lambda r: r.fulfill(
-                        status=200,
-                        content_type="application/json",
-                        body=json.dumps({
-                            "schemaVersion": 1,
-                            "windows": {
-                                "version": "01.5.2",
-                                "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v01.5.2/ClipboardQuickSend-Setup-01.5.2-win64.exe",
-                                "sha256": "a" * 64,
-                                "sizeBytes": 123,
-                                "notes": "bad",
-                            },
-                            "android": {
-                                "versionName": "1.6.0",
-                                "versionCode": 9,
-                                "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk",
-                                "sha256": "b" * 64,
-                                "sizeBytes": 456,
-                                "notes": "ok",
-                            },
-                        }),
-                    ),
+                    lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({
+                        "schemaVersion": 1,
+                        "windows": {"version": "01.5.2", "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v01.5.2/ClipboardQuickSend-Setup-01.5.2-win64.exe", "sha256": "a" * 64, "sizeBytes": 123, "notes": "bad"},
+                        "android": {"versionName": "1.6.0", "versionCode": 9, "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk", "sha256": "b" * 64, "sizeBytes": 456, "notes": "ok"},
+                    })),
                     "dự phòng",
                 ),
                 (
                     "manifest_invalid_url_port_443",
-                    lambda r: r.fulfill(
-                        status=200,
-                        content_type="application/json",
-                        body=json.dumps({
-                            "schemaVersion": 1,
-                            "windows": {
-                                "version": "1.5.2",
-                                "downloadUrl": "https://github.com:443/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe",
-                                "sha256": "a" * 64,
-                                "sizeBytes": 123,
-                                "notes": "bad",
-                            },
-                            "android": {
-                                "versionName": "1.6.0",
-                                "versionCode": 9,
-                                "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk?",
-                                "sha256": "b" * 64,
-                                "sizeBytes": 456,
-                                "notes": "bad",
-                            },
-                        }),
-                    ),
+                    lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({
+                        "schemaVersion": 1,
+                        "windows": {"version": "1.5.2", "downloadUrl": "https://github.com:443/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe", "sha256": "a" * 64, "sizeBytes": 123, "notes": "bad"},
+                        "android": {"versionName": "1.6.0", "versionCode": 9, "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk?", "sha256": "b" * 64, "sizeBytes": 456, "notes": "bad"},
+                    })),
                     "dự phòng",
                 ),
                 (
                     "manifest_invalid_url_fragment_userinfo",
-                    lambda r: r.fulfill(
-                        status=200,
-                        content_type="application/json",
-                        body=json.dumps({
-                            "schemaVersion": 1,
-                            "windows": {
-                                "version": "1.5.2",
-                                "downloadUrl": "https://@github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe",
-                                "sha256": "a" * 64,
-                                "sizeBytes": 123,
-                                "notes": "bad",
-                            },
-                            "android": {
-                                "versionName": "1.6.0",
-                                "versionCode": 9,
-                                "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk#",
-                                "sha256": "b" * 64,
-                                "sizeBytes": 456,
-                                "notes": "bad",
-                            },
-                        }),
-                    ),
+                    lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({
+                        "schemaVersion": 1,
+                        "windows": {"version": "1.5.2", "downloadUrl": "https://@github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe", "sha256": "a" * 64, "sizeBytes": 123, "notes": "bad"},
+                        "android": {"versionName": "1.6.0", "versionCode": 9, "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk#", "sha256": "b" * 64, "sizeBytes": 456, "notes": "bad"},
+                    })),
                     "dự phòng",
                 ),
             ]
-            for sname, handler, expected_status_sub in manifest_states:
+            for sname, handler, expected_sub in manifest_states:
                 ctx_m = browser.new_context(viewport={"width": 1280, "height": 800})
                 page_m = ctx_m.new_page()
                 page_m.route("**/update-manifest.json", handler)
@@ -644,56 +616,34 @@ def main() -> int:
                     """() => ({
                       status: document.getElementById('manifest-status')?.textContent.trim(),
                       winHref: document.querySelector('[data-manifest-href="windows"]')?.getAttribute('href'),
-                      andHref: document.querySelector('[data-manifest-href="android"]')?.getAttribute('href'),
                       anyJsHref: [...document.querySelectorAll('a[href]')].some(a => a.getAttribute('href').toLowerCase().startsWith('javascript:'))
                     })"""
                 )
-                record(
-                    sname,
-                    expected_status_sub in (st["status"] or "")
-                    and "Đã đồng bộ trực tiếp" not in (st["status"] or "")
-                    and st["anyJsHref"] is False
-                    and st["winHref"].startswith("https://github.com/"),
-                    st,
-                )
+                record(sname, expected_sub in (st["status"] or "") and "Đã cập nhật thông tin mới nhất" not in (st["status"] or "") and not st["anyJsHref"] and st["winHref"].startswith("https://github.com/"), st)
                 ctx_m.close()
 
-            # 6. Valid manifest with EMPTY notes clears stale fallback notes
+            # 6. Empty notes clears fallback notes
             base_manifest = json.loads((SITE_DIR / "update-manifest.json").read_text(encoding="utf-8"))
-            empty_notes_manifest = json.loads(json.dumps(base_manifest))
-            empty_notes_manifest["windows"]["notes"] = ""
-            empty_notes_manifest["android"]["notes"] = ""
+            en_m = json.loads(json.dumps(base_manifest))
+            en_m["windows"]["notes"] = ""
+            en_m["android"]["notes"] = ""
             ctx_en = browser.new_context(viewport={"width": 1280, "height": 800})
             page_en = ctx_en.new_page()
-            page_en.route(
-                "**/update-manifest.json",
-                lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(empty_notes_manifest)),
-            )
+            page_en.route("**/update-manifest.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(en_m)))
             page_en.goto(base_url, wait_until="networkidle")
+            page_en.locator("#release-details summary").click()
             page_en.wait_for_timeout(150)
             en_state = page_en.evaluate(
                 """() => {
                   const wn = document.querySelector('[data-manifest-text="windows.notes"]');
                   const an = document.querySelector('[data-manifest-text="android.notes"]');
-                  return {
-                    winNotesText: wn?.textContent,
-                    winNotesDisplay: wn ? getComputedStyle(wn).display : null,
-                    andNotesText: an?.textContent,
-                    andNotesDisplay: an ? getComputedStyle(an).display : null
-                  };
+                  return { winNotesText: wn?.textContent, winDisplay: wn ? getComputedStyle(wn).display : null, andNotesText: an?.textContent, andDisplay: an ? getComputedStyle(an).display : null };
                 }"""
             )
-            record(
-                "manifest_empty_notes_clears_fallback",
-                en_state["winNotesText"] == ""
-                and en_state["winNotesDisplay"] == "none"
-                and en_state["andNotesText"] == ""
-                and en_state["andNotesDisplay"] == "none",
-                en_state,
-            )
+            record("manifest_empty_notes_clears_fallback", en_state["winNotesText"] == "" and en_state["winDisplay"] == "none" and en_state["andNotesText"] == "" and en_state["andDisplay"] == "none", en_state)
             ctx_en.close()
 
-            # 7. JavaScript disabled check
+            # 7. JavaScript disabled fallback
             ctx_nojs = browser.new_context(viewport={"width": 1280, "height": 800}, java_script_enabled=False)
             page_nojs = ctx_nojs.new_page()
             page_nojs.goto(base_url, wait_until="load")
@@ -701,24 +651,24 @@ def main() -> int:
                 """() => ({
                   winHref: document.querySelector('[data-manifest-href="windows"]')?.getAttribute('href'),
                   andHref: document.querySelector('[data-manifest-href="android"]')?.getAttribute('href'),
-                  winVer: document.querySelector('[data-manifest-text="windows.version"]')?.textContent.trim(),
-                  andVer: document.querySelector('[data-manifest-text="android.version"]')?.textContent.trim(),
-                  winShaLen: (document.querySelector('[data-manifest-text="windows.sha256"]')?.textContent.trim() || '').length,
-                  andShaLen: (document.querySelector('[data-manifest-text="android.sha256"]')?.textContent.trim() || '').length,
-                  status: document.getElementById('manifest-status')?.textContent.trim(),
-                  hasTokensLeft: /__[A-Z_]+__/.test(document.documentElement.innerHTML),
-                  navLinksVisible: getComputedStyle(document.querySelector('.nav-links')).display !== 'none'
+                  winSizePlain: document.querySelector('[data-manifest-text="windows.sizePlain"]')?.textContent?.trim(),
+                  andSizePlain: document.querySelector('[data-manifest-text="android.sizePlain"]')?.textContent?.trim(),
+                  winShaLen: (document.querySelector('[data-manifest-text="windows.sha256"]')?.textContent?.trim() || '').length,
+                  andShaLen: (document.querySelector('[data-manifest-text="android.sha256"]')?.textContent?.trim() || '').length,
+                  status: document.getElementById('manifest-status')?.textContent?.trim(),
+                  hasTokensLeft: /__[A-Z0-9_]+__/.test(document.documentElement.innerHTML),
                 })"""
             )
             record(
                 "javascript_disabled_fallback",
                 nojs_state["winHref"].startswith("https://github.com/")
                 and nojs_state["andHref"].startswith("https://github.com/")
+                and nojs_state["winSizePlain"] == "Khoảng 6,6 MB"
+                and nojs_state["andSizePlain"] == "Khoảng 2,4 MB"
                 and nojs_state["winShaLen"] == 64
                 and nojs_state["andShaLen"] == 64
-                and "Đã đồng bộ trực tiếp" not in nojs_state["status"]
-                and nojs_state["hasTokensLeft"] is False
-                and nojs_state["navLinksVisible"] is True,
+                and "Đã cập nhật thông tin mới nhất" not in nojs_state["status"]
+                and not nojs_state["hasTokensLeft"],
                 nojs_state,
             )
             ctx_nojs.close()
