@@ -293,7 +293,7 @@
   background: transparent;
   color: var(--color-ink-muted);
   font-size: var(--text-small);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
@@ -303,7 +303,6 @@
 .segmented button[aria-pressed="true"] {
   background: var(--color-surface);
   color: var(--color-ink);
-  font-weight: var(--weight-semibold);
   border-color: var(--color-brand-strong);
   box-shadow: var(--shadow-segment);
 }

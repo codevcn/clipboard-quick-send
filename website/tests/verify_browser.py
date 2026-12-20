@@ -33,7 +33,7 @@ from playwright.sync_api import sync_playwright
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE_DIR = REPO_ROOT / "_site"
-OUT_DIR = REPO_ROOT / ".taste-skill" / "web002-r3-verify"
+OUT_DIR = REPO_ROOT / ".taste-skill" / "web002-r4-verify"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -329,11 +329,11 @@ def measure_showcase_shift(page, sec_sel: str, next_sel: str, switcher_sel: str,
     snap_js = """([s, nx, bx, sw, cp]) => {
       const sy = window.scrollY;
       const sx = window.scrollX;
-      const docRect = (sel) => {
-        const el = document.querySelector(sel);
+      const toDocRect = (el) => {
         const r = el.getBoundingClientRect();
         return { top: r.top + sy, bottom: r.bottom + sy, left: r.left + sx, right: r.right + sx, width: r.width, height: r.height };
       };
+      const docRect = (sel) => toDocRect(document.querySelector(sel));
       const boxEl = document.querySelector(bx);
       const bcs = getComputedStyle(boxEl);
       const padX = parseFloat(bcs.paddingLeft) + parseFloat(bcs.paddingRight) + parseFloat(bcs.borderLeftWidth) + parseFloat(bcs.borderRightWidth);
@@ -344,6 +344,7 @@ def measure_showcase_shift(page, sec_sel: str, next_sel: str, switcher_sel: str,
       const boxR = docRect(bx);
       const swR = docRect(sw);
       const capR = docRect(cp);
+      const swBtns = [...document.querySelectorAll(sw + ' button')].map(b => toDocRect(b));
       const imgR = img.getBoundingClientRect();
       const imgFitsBox = (imgR.height <= boxR.height - padY + 1.0) && (imgR.width <= boxR.width - padX + 1.0);
       return {
@@ -354,6 +355,7 @@ def measure_showcase_shift(page, sec_sel: str, next_sel: str, switcher_sel: str,
         box: boxR,
         switcher: swR,
         caption: capR,
+        switcherButtons: swBtns,
         imgW: imgR.width,
         imgH: imgR.height,
         imgFitsBox,
@@ -398,33 +400,37 @@ def measure_showcase_shift(page, sec_sel: str, next_sel: str, switcher_sel: str,
         post["phase"] = "afterDecode"
         rows.append(post)
 
-    def span(path: tuple[str, str]) -> float:
-        vals = [r[path[0]][path[1]] for r in rows]
+    props = ("top", "bottom", "left", "right", "width", "height")
+    rect_keys = ("sec", "next", "box", "switcher", "caption")
+
+    def span_vals(vals: list[float]) -> float:
         return max(vals) - min(vals)
 
-    deltas = {
-        "secHeightDelta": span(("sec", "height")),
-        "nextTopDelta": span(("next", "top")),
-        "boxHeightDelta": span(("box", "height")),
-        "boxTopDelta": span(("box", "top")),
-        "switcherHeightDelta": span(("switcher", "height")),
-        "switcherTopDelta": span(("switcher", "top")),
-        "captionHeightDelta": span(("caption", "height")),
-        "captionTopDelta": span(("caption", "top")),
-        "allImagesFit": all(r["imgFitsBox"] for r in rows),
-        "rowCount": len(rows),
-    }
-    ok = (
-        deltas["secHeightDelta"] == 0.0
-        and deltas["nextTopDelta"] == 0.0
-        and deltas["boxHeightDelta"] == 0.0
-        and deltas["boxTopDelta"] == 0.0
-        and deltas["switcherHeightDelta"] == 0.0
-        and deltas["switcherTopDelta"] == 0.0
-        and deltas["captionHeightDelta"] == 0.0
-        and deltas["captionTopDelta"] == 0.0
-        and deltas["allImagesFit"]
-    )
+    deltas: dict[str, Any] = {}
+    all_zero = True
+    for rk in rect_keys:
+        rk_deltas = {}
+        for prop in props:
+            d = span_vals([r[rk][prop] for r in rows])
+            rk_deltas[prop] = d
+            if d != 0.0:
+                all_zero = False
+        deltas[rk] = rk_deltas
+
+    btn_count = len(rows[0]["switcherButtons"])
+    btn_deltas = []
+    for bi in range(btn_count):
+        bd = {}
+        for prop in props:
+            d = span_vals([r["switcherButtons"][bi][prop] for r in rows])
+            bd[prop] = d
+            if d != 0.0:
+                all_zero = False
+        btn_deltas.append(bd)
+    deltas["switcherButtons"] = btn_deltas
+    deltas["allImagesFit"] = all(r["imgFitsBox"] for r in rows)
+    deltas["rowCount"] = len(rows)
+    ok = all_zero and deltas["allImagesFit"]
     return {"pass": ok, "deltas": deltas, "rows": rows}
 
 
