@@ -62,6 +62,8 @@ private:
     HICON header_icon_ = nullptr;
     HICON send_icon_ = nullptr;
     HICON qr_icon_ = nullptr;
+    HICON settings_icon_ = nullptr;
+    HWND tooltip_ = nullptr;
 
     HWND lbl_server_meta_ = nullptr;
     HWND lbl_peer_status_ = nullptr;
@@ -87,6 +89,7 @@ private:
     bool hotkey_conflict_ = false;
     bool input_has_text_ = false;
     bool peer_connected_ = false;
+    bool pair_btn_hovered_ = false;
     bool update_available_ = false;
     std::string available_update_version_;
 };

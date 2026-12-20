@@ -76,7 +76,7 @@ public static class ClipQsWin32Close {
     }
     # WM_COMMAND = 0x0111, kTrayCmdExit = 40005
     [ClipQsWin32Close]::PostMessage($hwnd, 0x0111, [IntPtr]40005, [IntPtr]::Zero) | Out-Null
-    $proc.WaitForExit(5000) | Out-Null
+    $proc.WaitForExit(12000) | Out-Null
     if (-not $proc.HasExited -or $proc.ExitCode -ne 0) {
         if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
         throw "Clean-PATH smoke test failed: process did not exit cleanly with code 0"

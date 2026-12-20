@@ -29,6 +29,39 @@ constexpr int kIdBtnExit = 5007;
 constexpr int kIdBtnExitFull = 5008;
 constexpr int kHotkeyShowApp = 1;
 constexpr UINT_PTR kInputSubclassId = 101;
+constexpr UINT_PTR kPairBtnSubclassId = 102;
+
+LRESULT CALLBACK pair_btn_subclass_proc(
+    HWND hwnd,
+    UINT msg,
+    WPARAM wp,
+    LPARAM lp,
+    UINT_PTR subclass_id,
+    DWORD_PTR ref_data) {
+    bool* hovered = reinterpret_cast<bool*>(ref_data);
+    if (hovered) {
+        if (msg == WM_MOUSEMOVE) {
+            if (!*hovered) {
+                *hovered = true;
+                TRACKMOUSEEVENT tme = {};
+                tme.cbSize = sizeof(tme);
+                tme.dwFlags = TME_LEAVE;
+                tme.hwndTrack = hwnd;
+                TrackMouseEvent(&tme);
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+        } else if (msg == WM_MOUSELEAVE) {
+            if (*hovered) {
+                *hovered = false;
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+        }
+    }
+    if (msg == WM_NCDESTROY) {
+        RemoveWindowSubclass(hwnd, pair_btn_subclass_proc, subclass_id);
+    }
+    return DefSubclassProc(hwnd, msg, wp, lp);
+}
 
 LRESULT CALLBACK input_edit_subclass_proc(
     HWND hwnd,
@@ -133,6 +166,7 @@ MainWindow::~MainWindow() {
     if (header_icon_) DestroyIcon(header_icon_);
     if (send_icon_) DestroyIcon(send_icon_);
     if (qr_icon_) DestroyIcon(qr_icon_);
+    if (settings_icon_) DestroyIcon(settings_icon_);
 }
 
 bool MainWindow::create(bool start_minimized) {
@@ -247,6 +281,9 @@ void MainWindow::create_controls() {
     qr_icon_ = static_cast<HICON>(LoadImageW(
         hinst_, MAKEINTRESOURCEW(IDI_QR_ACTION), IMAGE_ICON,
         dpi_scale(hwnd_, 16), dpi_scale(hwnd_, 16), LR_DEFAULTCOLOR));
+    settings_icon_ = static_cast<HICON>(LoadImageW(
+        hinst_, MAKEINTRESOURCEW(IDI_SETTINGS_ACTION), IMAGE_ICON,
+        dpi_scale(hwnd_, 18), dpi_scale(hwnd_, 18), LR_DEFAULTCOLOR));
 
     lbl_server_meta_ = CreateWindowW(
         L"STATIC", L"",
@@ -276,6 +313,11 @@ void MainWindow::create_controls() {
         dpi_scale(hwnd_, 382), dpi_scale(hwnd_, 108), dpi_scale(hwnd_, 132), dpi_scale(hwnd_, 34),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnPair)), hinst_, nullptr);
     SendMessageW(btn_pair_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
+    SetWindowSubclass(
+        btn_pair_,
+        pair_btn_subclass_proc,
+        kPairBtnSubclassId,
+        reinterpret_cast<DWORD_PTR>(&pair_btn_hovered_));
 
     // Card 2: Optional TextField + Clear X + Primary Action + Hint + Progress
     lbl_input_title_ = CreateWindowW(
@@ -343,16 +385,32 @@ void MainWindow::create_controls() {
     SendMessageW(lbl_transfer_meta_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 
     btn_settings_ = CreateWindowW(
-        L"BUTTON", L"Cài đặt && Thiết bị tin cậy",
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-        dpi_scale(hwnd_, 22), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 206), dpi_scale(hwnd_, 32),
+        L"BUTTON", L"",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON | BS_ICON,
+        dpi_scale(hwnd_, 22), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 38), dpi_scale(hwnd_, 32),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnSettings)), hinst_, nullptr);
-    SendMessageW(btn_settings_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
+    if (settings_icon_) {
+        SendMessageW(btn_settings_, BM_SETIMAGE, IMAGE_ICON, reinterpret_cast<LPARAM>(settings_icon_));
+    }
+    tooltip_ = CreateWindowExW(
+        WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr,
+        WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX,
+        CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
+        hwnd_, nullptr, hinst_, nullptr);
+    if (tooltip_) {
+        TOOLINFOW ti = {};
+        ti.cbSize = sizeof(ti);
+        ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+        ti.hwnd = hwnd_;
+        ti.uId = reinterpret_cast<UINT_PTR>(btn_settings_);
+        ti.lpszText = const_cast<LPWSTR>(L"Cài đặt & Thiết bị tin cậy");
+        SendMessageW(tooltip_, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&ti));
+    }
 
     btn_exit_ = CreateWindowW(
-        L"BUTTON", L"Thoát",
+        L"BUTTON", L"Ẩn ứng dụng",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-        dpi_scale(hwnd_, 236), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 78), dpi_scale(hwnd_, 32),
+        dpi_scale(hwnd_, 200), dpi_scale(hwnd_, 486), dpi_scale(hwnd_, 114), dpi_scale(hwnd_, 32),
         hwnd_, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kIdBtnExit)), hinst_, nullptr);
     SendMessageW(btn_exit_, WM_SETFONT, reinterpret_cast<WPARAM>(font_body_), TRUE);
 
@@ -416,6 +474,7 @@ void MainWindow::update_connection_ui() {
     if (peer.has_value()) {
         SetWindowTextW(lbl_peer_status_, to_wide("Đã kết nối: " + peer->device_name).c_str());
         SetWindowTextW(lbl_peer_detail_, L"Kênh LAN mã hóa TLS đã sẵn sàng để gửi hoặc nhận.");
+        SetWindowTextW(btn_send_, L"Gửi clipboard đến điện thoại");
         EnableWindow(btn_send_, TRUE);
         tray_.set_tooltip("Clipboard Quick Send — Đã kết nối: " + peer->device_name);
     } else if (!trusted.empty()) {
@@ -423,11 +482,13 @@ void MainWindow::update_connection_ui() {
         SetWindowTextW(
             lbl_peer_detail_,
             to_wide("Đã ghép nối " + std::to_string(trusted.size()) + " thiết bị. Mở app Android để kết nối tự động.").c_str());
+        SetWindowTextW(btn_send_, L"Kết nối điện thoại để bắt đầu");
         EnableWindow(btn_send_, FALSE);
         tray_.set_tooltip("Clipboard Quick Send — Chờ điện thoại");
     } else {
         SetWindowTextW(lbl_peer_status_, L"Chưa ghép nối điện thoại");
         SetWindowTextW(lbl_peer_detail_, L"Bấm 'Ghép nối (QR)' để kết nối lần đầu với điện thoại Android.");
+        SetWindowTextW(btn_send_, L"Kết nối điện thoại để bắt đầu");
         EnableWindow(btn_send_, FALSE);
         tray_.set_tooltip("Clipboard Quick Send — Chưa ghép nối");
     }
@@ -593,18 +654,20 @@ void MainWindow::draw_status_dot(HDC hdc, int x, int y, int diameter, COLORREF c
 
 void MainWindow::paint_pair_button(const DRAWITEMSTRUCT* dis) {
     if (!dis) return;
+    const bool disabled = (dis->itemState & ODS_DISABLED) != 0;
     const bool pressed = (dis->itemState & ODS_SELECTED) != 0;
-    const COLORREF fill = pressed ? RGB(0xE6, 0xF7, 0xF5) : RGB(0xF8, 0xFA, 0xFC);
-    const COLORREF border = pressed ? kColorTeal : RGB(0xCB, 0xD5, 0xE1);
-    HBRUSH bg_br = CreateSolidBrush(fill);
-    HBRUSH bd_br = CreateSolidBrush(border);
-    FillRect(dis->hDC, &dis->rcItem, bg_br);
-    FrameRect(dis->hDC, &dis->rcItem, bd_br);
-    DeleteObject(bd_br);
-    DeleteObject(bg_br);
+    const bool focused = (dis->itemState & ODS_FOCUS) != 0;
+
+    // Match native non-manifested BS_PUSHBUTTON visual style used by "Ẩn ứng dụng" / "Không ẩn, thoát hoàn toàn".
+    RECT rc = dis->rcItem;
+    UINT flags = DFCS_BUTTONPUSH | (pressed ? DFCS_PUSHED : 0) | (disabled ? DFCS_INACTIVE : 0);
+    DrawFrameControl(dis->hDC, &rc, DFC_BUTTON, flags);
+    if (pressed) {
+        OffsetRect(&rc, 1, 1);
+    }
 
     SetBkMode(dis->hDC, TRANSPARENT);
-    SetTextColor(dis->hDC, kColorSlateDark);
+    SetTextColor(dis->hDC, disabled ? GetSysColor(COLOR_GRAYTEXT) : GetSysColor(COLOR_BTNTEXT));
     HFONT old_f = static_cast<HFONT>(SelectObject(dis->hDC, font_body_));
     const wchar_t* label = L"Ghép nối (QR)";
     RECT calc_rc = {0, 0, 0, 0};
@@ -618,14 +681,14 @@ void MainWindow::paint_pair_button(const DRAWITEMSTRUCT* dis) {
     const int start_x = dis->rcItem.left + (std::max)(0, (btn_w - total_w) / 2);
 
     if (qr_icon_) {
-        const int icon_y = dis->rcItem.top + (std::max)(0, (btn_h - icon_sz) / 2);
+        const int icon_y = rc.top + (std::max)(0, (btn_h - icon_sz) / 2);
         DrawIconEx(dis->hDC, start_x, icon_y, qr_icon_, icon_sz, icon_sz, 0, nullptr, DI_NORMAL);
     }
-    RECT txt_rc = {start_x + icon_sz + gap, dis->rcItem.top, start_x + total_w + 2, dis->rcItem.bottom};
+    RECT txt_rc = {start_x + icon_sz + gap, rc.top, start_x + total_w + 2, rc.bottom};
     DrawTextW(dis->hDC, label, -1, &txt_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     SelectObject(dis->hDC, old_f);
 
-    if (dis->itemState & ODS_FOCUS) {
+    if (focused) {
         RECT focus_rc = dis->rcItem;
         InflateRect(&focus_rc, -3, -3);
         DrawFocusRect(dis->hDC, &focus_rc);
@@ -646,12 +709,15 @@ void MainWindow::paint_owner_button(const DRAWITEMSTRUCT* dis) {
     SetBkMode(dis->hDC, TRANSPARENT);
     SetTextColor(dis->hDC, RGB(255, 255, 255));
     HFONT old_f = static_cast<HFONT>(SelectObject(dis->hDC, font_btn_primary_));
-    const wchar_t* label = L"Gửi clipboard đến điện thoại";
+    const wchar_t* label = peer_connected_
+                               ? L"Gửi clipboard đến điện thoại"
+                               : L"Kết nối điện thoại để bắt đầu";
     RECT calc_rc = {0, 0, 0, 0};
     DrawTextW(dis->hDC, label, -1, &calc_rc, DT_CALCRECT | DT_SINGLELINE);
     const int text_w = calc_rc.right - calc_rc.left;
-    const int icon_sz = send_icon_ ? dpi_scale(hwnd_, 18) : 0;
-    const int gap = send_icon_ ? dpi_scale(hwnd_, 8) : 0;
+    const bool show_icon = (peer_connected_ && send_icon_ != nullptr);
+    const int icon_sz = show_icon ? dpi_scale(hwnd_, 18) : 0;
+    const int gap = show_icon ? dpi_scale(hwnd_, 8) : 0;
     const int total_w = text_w + gap + icon_sz;
     const int btn_w = dis->rcItem.right - dis->rcItem.left;
     const int btn_h = dis->rcItem.bottom - dis->rcItem.top;
@@ -661,7 +727,7 @@ void MainWindow::paint_owner_button(const DRAWITEMSTRUCT* dis) {
     DrawTextW(dis->hDC, label, -1, &txt_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     SelectObject(dis->hDC, old_f);
 
-    if (send_icon_) {
+    if (show_icon) {
         const int icon_x = start_x + text_w + gap;
         const int icon_y = dis->rcItem.top + (std::max)(0, (btn_h - icon_sz) / 2);
         DrawIconEx(dis->hDC, icon_x, icon_y, send_icon_, icon_sz, icon_sz, 0, nullptr, DI_NORMAL);
@@ -911,6 +977,11 @@ LRESULT MainWindow::wnd_proc(UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_APP_UPDATE_STATE_CHANGED:
             handle_update_state_changed();
+            return 0;
+        case WM_LBUTTONDOWN:
+            if (edit_input_ && GetFocus() == edit_input_) {
+                SetFocus(hwnd_);
+            }
             return 0;
         case WM_LBUTTONUP: {
             if (update_available_) {

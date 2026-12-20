@@ -61,15 +61,6 @@
                 android:textSize="12sp"
                 android:visibility="gone" />
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/progressUpdate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:visibility="gone"
-                app:indicatorColor="@color/cqs_teal"
-                app:trackColor="#E2E8F0" />
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnUpdateAction"
                 style="@style/Widget.Material3.Button.TonalButton"

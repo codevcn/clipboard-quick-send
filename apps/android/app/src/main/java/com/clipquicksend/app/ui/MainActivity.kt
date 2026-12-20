@@ -19,7 +19,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
-import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -57,12 +56,9 @@ import com.clipquicksend.app.transfer.PendingIncomingConfirmation
 import com.clipquicksend.app.transfer.ReceivedImagePreview
 import com.clipquicksend.app.transfer.TransferController
 import com.clipquicksend.app.update.AndroidUpdateInfo
-import com.clipquicksend.app.update.InstallLaunchStatus
 import com.clipquicksend.app.update.UpdateCheckResult
-import com.clipquicksend.app.update.UpdateDownloadResult
 import com.clipquicksend.app.update.UpdateManager
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -70,8 +66,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.Call
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -103,39 +97,9 @@ class MainActivity : AppCompatActivity() {
 
     private var availableUpdate: AndroidUpdateInfo? = null
     private var updateCheckInProgress: Boolean = false
-    private var updateDownloadInProgress: Boolean = false
-    private var updateDownloadProgress: Int = 0
     private var updateStatusMessage: String = "Phiên bản hiện tại: v${BuildConfig.VERSION_NAME}"
     private var updateCheckJob: Job? = null
-    private var updateDownloadJob: Job? = null
-    private var activeUpdateCall: Call? = null
-    @Volatile
-    private var updateDownloadCancelled: Boolean = false
-    private var pendingVerifiedApk: File? = null
     private var refreshSettingsUpdateUi: (() -> Unit)? = null
-
-    private val unknownSourcesLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            val apk = pendingVerifiedApk
-            pendingVerifiedApk = null
-            if (apk != null && apk.isFile && packageManager.canRequestPackageInstalls()) {
-                when (UpdateManager.launchApkInstaller(this, apk)) {
-                    InstallLaunchStatus.LAUNCHED -> {
-                        updateStatusMessage = "Đã mở trình cài đặt Android."
-                        refreshSettingsUpdateUi?.invoke()
-                    }
-                    else -> {
-                        Toast.makeText(this, "Không thể mở trình cài đặt APK.", Toast.LENGTH_LONG).show()
-                    }
-                }
-            } else if (apk != null) {
-                Toast.makeText(
-                    this,
-                    "Bạn cần cấp quyền 'Cài đặt ứng dụng không xác định' để tự cập nhật.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }
 
     private val saveImageDocLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("image/*")) { destUri ->
@@ -216,7 +180,6 @@ class MainActivity : AppCompatActivity() {
         setupInputControls()
         setupButtons()
         observeUiState()
-        UpdateManager.cleanupStaleUpdates(this)
         maybeAutoCheckUpdates()
 
         if (savedInstanceState == null) {
@@ -277,9 +240,6 @@ class MainActivity : AppCompatActivity() {
         previewDecodeJob?.cancel()
         previewBitmap = null
         updateCheckJob?.cancel()
-        updateDownloadCancelled = true
-        runCatching { activeUpdateCall?.cancel() }
-        updateDownloadJob?.cancel()
         refreshSettingsUpdateUi = null
         controller.destroy()
         super.onDestroy()
@@ -709,7 +669,6 @@ class MainActivity : AppCompatActivity() {
         val tvUpdateTitle = view.findViewById<TextView>(R.id.tvUpdateTitle)
         val tvUpdateStatus = view.findViewById<TextView>(R.id.tvUpdateStatus)
         val tvUpdateNotes = view.findViewById<TextView>(R.id.tvUpdateNotes)
-        val progressUpdate = view.findViewById<LinearProgressIndicator>(R.id.progressUpdate)
         val btnUpdateAction = view.findViewById<MaterialButton>(R.id.btnUpdateAction)
 
         tvVersionBadge.text = "v${BuildConfig.VERSION_NAME}"
@@ -736,17 +695,10 @@ class MainActivity : AppCompatActivity() {
             } else {
                 tvUpdateNotes.visibility = View.GONE
             }
-            if (updateDownloadInProgress) {
-                progressUpdate.visibility = View.VISIBLE
-                progressUpdate.setProgressCompat(updateDownloadProgress, true)
-                btnUpdateAction.text = "Hủy tải ($updateDownloadProgress%)"
-                btnUpdateAction.isEnabled = true
-            } else if (updateCheckInProgress) {
-                progressUpdate.visibility = View.GONE
+            if (updateCheckInProgress) {
                 btnUpdateAction.text = "Đang kiểm tra…"
                 btnUpdateAction.isEnabled = false
             } else {
-                progressUpdate.visibility = View.GONE
                 btnUpdateAction.text = if (hasUpdate) "Cập nhật ngay" else "Kiểm tra cập nhật"
                 btnUpdateAction.isEnabled = true
             }
@@ -755,14 +707,9 @@ class MainActivity : AppCompatActivity() {
         bindUpdateSection()
 
         btnUpdateAction.setOnClickListener {
-            if (updateDownloadInProgress) {
-                updateDownloadCancelled = true
-                runCatching { activeUpdateCall?.cancel() }
-                return@setOnClickListener
-            }
             val info = availableUpdate
             if (info != null) {
-                startApkUpdateDownload(info)
+                openUpdateInBrowser(info)
             } else {
                 runUpdateCheck(manual = true)
             }
@@ -819,7 +766,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun runUpdateCheck(manual: Boolean) {
-        if (updateCheckInProgress || updateDownloadInProgress) return
+        if (updateCheckInProgress) return
         updateCheckInProgress = true
         if (manual) {
             updateStatusMessage = "Đang kiểm tra bản cập nhật mới…"
@@ -857,68 +804,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun startApkUpdateDownload(info: AndroidUpdateInfo) {
-        if (updateDownloadInProgress) return
-        updateDownloadInProgress = true
-        updateDownloadCancelled = false
-        updateDownloadProgress = 0
-        updateStatusMessage = "Đang tải v${info.versionName}…"
-        refreshSettingsUpdateUi?.invoke()
-
-        updateDownloadJob?.cancel()
-        updateDownloadJob = lifecycleScope.launch {
-            val res = UpdateManager.downloadAndVerifyApk(
-                context = this@MainActivity,
-                info = info,
-                onProgressPercent = { pct ->
-                    runOnUiThread {
-                        updateDownloadProgress = pct
-                        updateStatusMessage = "Đang tải v${info.versionName}… ($pct%)"
-                        refreshSettingsUpdateUi?.invoke()
-                    }
-                },
-                isCancelled = { updateDownloadCancelled },
-                registerCall = { c -> activeUpdateCall = c },
-                unregisterCall = { c -> if (activeUpdateCall === c) activeUpdateCall = null }
-            )
-            updateDownloadInProgress = false
-            when (res) {
-                is UpdateDownloadResult.Verified -> {
-                    updateStatusMessage = "Đã xác minh SHA-256 — đang mở trình cài đặt…"
-                    refreshSettingsUpdateUi?.invoke()
-                    when (UpdateManager.launchApkInstaller(this@MainActivity, res.apkFile)) {
-                        InstallLaunchStatus.LAUNCHED -> {
-                            updateStatusMessage = "Đã mở trình cài đặt Android."
-                        }
-                        InstallLaunchStatus.NEEDS_PERMISSION -> {
-                            pendingVerifiedApk = res.apkFile
-                            updateStatusMessage = "Hãy cấp quyền 'Cài đặt ứng dụng không xác định' để tiếp tục."
-                            Toast.makeText(
-                                this@MainActivity,
-                                "Vui lòng bật 'Cho phép từ nguồn này' để cài đặt bản cập nhật.",
-                                Toast.LENGTH_LONG
-                            ).show()
-                            val permIntent = Intent(
-                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:$packageName")
-                            )
-                            runCatching { unknownSourcesLauncher.launch(permIntent) }
-                        }
-                        InstallLaunchStatus.FAILED -> {
-                            updateStatusMessage = "Không thể mở trình cài đặt APK."
-                            Toast.makeText(this@MainActivity, updateStatusMessage, Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-                is UpdateDownloadResult.Cancelled -> {
-                    updateStatusMessage = res.message
-                }
-                is UpdateDownloadResult.Error -> {
-                    updateStatusMessage = res.message
-                    Toast.makeText(this@MainActivity, res.message, Toast.LENGTH_LONG).show()
-                }
-            }
-            refreshSettingsUpdateUi?.invoke()
+    private fun openUpdateInBrowser(info: AndroidUpdateInfo) {
+        val url = UpdateManager.resolveBrowserUpdateUrl(info)
+        val launched = runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            true
+        }.getOrDefault(false)
+        if (launched) {
+            Toast.makeText(
+                this,
+                "Đang mở trình duyệt để tải v${info.versionName} — tải xong hãy mở file APK để cài đè.",
+                Toast.LENGTH_LONG
+            ).show()
+        } else {
+            Toast.makeText(
+                this,
+                "Không thể mở trình duyệt. Hãy truy cập GitHub Releases để tải bản mới.",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 

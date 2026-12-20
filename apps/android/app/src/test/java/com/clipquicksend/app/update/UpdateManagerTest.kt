@@ -4,7 +4,6 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -12,18 +11,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
-import java.nio.file.Files
-import java.security.MessageDigest
 
 class UpdateManagerTest {
 
-    private fun sha256Hex(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
     private fun manifestJson(
-        versionName: String = "1.5.0",
-        versionCode: Int = 7,
-        downloadUrl: String = "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/app-release.apk",
+        versionName: String = "1.6.0",
+        versionCode: Int = 8,
+        downloadUrl: String = "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk",
         sha256: String = "a".repeat(64),
         sizeBytes: Long = 1024L,
         notes: String = "Tối ưu tốc độ"
@@ -32,8 +26,8 @@ class UpdateManagerTest {
           "schemaVersion": 1,
           "minProtocolVersion": 1,
           "windows": {
-            "version": "1.4.0",
-            "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.4.0/ClipboardQuickSend-Setup-1.4.0-win64.exe",
+            "version": "1.5.0",
+            "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/ClipboardQuickSend-Setup-1.5.0-win64.exe",
             "sha256": "${"b".repeat(64)}",
             "sizeBytes": 2048,
             "notes": "Win note"
@@ -51,19 +45,19 @@ class UpdateManagerTest {
 
     @Test
     fun parseAndEvaluateVersionCode() {
-        val valid = manifestJson(versionName = "1.5.0", versionCode = 7)
+        val valid = manifestJson(versionName = "1.6.0", versionCode = 8)
         val parsed = UpdateManager.parseManifest(valid)
         assertNotNull(parsed)
-        assertEquals("1.5.0", parsed!!.versionName)
-        assertEquals(7, parsed.versionCode)
+        assertEquals("1.6.0", parsed!!.versionName)
+        assertEquals(8, parsed.versionCode)
 
-        val newer = UpdateManager.evaluateManifestAgainstCurrent(valid, "1.4.0", 6)
+        val newer = UpdateManager.evaluateManifestAgainstCurrent(valid, "1.5.0", 7)
         assertTrue(newer is UpdateCheckResult.UpdateAvailable)
 
-        val same = UpdateManager.evaluateManifestAgainstCurrent(valid, "1.5.0", 7)
+        val same = UpdateManager.evaluateManifestAgainstCurrent(valid, "1.6.0", 8)
         assertTrue(same is UpdateCheckResult.UpToDate)
 
-        val older = UpdateManager.evaluateManifestAgainstCurrent(valid, "1.6.0", 8)
+        val older = UpdateManager.evaluateManifestAgainstCurrent(valid, "1.7.0", 9)
         assertTrue(older is UpdateCheckResult.UpToDate)
     }
 
@@ -72,7 +66,7 @@ class UpdateManagerTest {
         assertNull(UpdateManager.parseManifest("{bad json"))
         assertNull(UpdateManager.parseManifest("{\"schemaVersion\":2}"))
         assertNull(UpdateManager.parseManifest(manifestJson(downloadUrl = "https://evil.example/app.apk")))
-        assertNull(UpdateManager.parseManifest(manifestJson(downloadUrl = "http://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/app-release.apk")))
+        assertNull(UpdateManager.parseManifest(manifestJson(downloadUrl = "http://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk")))
         assertNull(UpdateManager.parseManifest(manifestJson(downloadUrl = "https://github.com/codevcn/clipboard-quick-send/releases/download/../app.apk")))
         assertNull(UpdateManager.parseManifest(manifestJson(sha256 = "not-a-sha256")))
         assertNull(UpdateManager.parseManifest(manifestJson(sizeBytes = 0L)))
@@ -81,12 +75,19 @@ class UpdateManagerTest {
     }
 
     @Test
-    fun redirectAllowlistAndCooldownAndNotesSanitization() {
-        val allowedDl = setOf("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
-        assertTrue(UpdateManager.isAllowedRedirectUrl("https://objects.githubusercontent.com/file.apk", allowedDl))
-        assertTrue(UpdateManager.isAllowedRedirectUrl("https://release-assets.githubusercontent.com/file.apk", allowedDl))
-        assertFalse(UpdateManager.isAllowedRedirectUrl("http://objects.githubusercontent.com/file.apk", allowedDl))
-        assertFalse(UpdateManager.isAllowedRedirectUrl("https://evil.com/file.apk", allowedDl))
+    fun browserUrlFallbackCooldownAndNotesSanitization() {
+        val trusted = AndroidUpdateInfo(
+            versionName = "1.6.0",
+            versionCode = 8,
+            downloadUrl = "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk",
+            sha256Hex = "a".repeat(64),
+            sizeBytes = 1024L,
+            notes = "",
+            minProtocolVersion = 1
+        )
+        assertEquals(trusted.downloadUrl, UpdateManager.resolveBrowserUpdateUrl(trusted))
+        val untrusted = trusted.copy(downloadUrl = "https://evil.example/app.apk")
+        assertEquals(UpdateManager.RELEASES_LATEST_URL, UpdateManager.resolveBrowserUpdateUrl(untrusted))
 
         val now = 1_700_000_000_000L
         val twelveHours = 12L * 60L * 60L * 1000L
@@ -102,84 +103,44 @@ class UpdateManagerTest {
     }
 
     @Test
-    fun checkAndDownloadVerifySha256WithMockWebServer() = runBlocking {
+    fun checkForUpdateWithMockWebServer() = runBlocking {
         val server = MockWebServer()
         server.start(InetAddress.getLoopbackAddress(), 0)
         try {
             val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
-            val payload = "FAKE_APK_BINARY_CONTENT_FOR_UNIT_TEST".toByteArray(Charsets.UTF_8)
-            val goodSha = sha256Hex(payload)
             val baseUrl = "http://127.0.0.1:${server.port}"
-            val dlUrl = "$baseUrl/releases/download/v1.5.0/app-release.apk"
+            val dlUrl = "$baseUrl/releases/download/v1.6.0/app-release.apk"
 
-            // 1. Check manifest endpoint
             val manifestBody = manifestJson(
-                versionName = "1.5.0",
-                versionCode = 7,
+                versionName = "1.6.0",
+                versionCode = 8,
                 downloadUrl = dlUrl,
-                sha256 = goodSha,
-                sizeBytes = payload.size.toLong()
+                sha256 = "c".repeat(64),
+                sizeBytes = 4096L
             )
             server.enqueue(MockResponse().setResponseCode(200).setBody(manifestBody))
-            val checkRes = UpdateManager.checkForUpdate(
-                currentVersionName = "1.4.0",
-                currentVersionCode = 6,
+            val res = UpdateManager.checkForUpdate(
+                currentVersionName = "1.5.0",
+                currentVersionCode = 7,
                 manifestUrl = "$baseUrl/update-manifest.json",
                 client = client,
                 allowLoopbackForTest = true
             )
-            assertTrue("Expected UpdateAvailable, got: $checkRes (dlUrl=$dlUrl)", checkRes is UpdateCheckResult.UpdateAvailable)
-            val info = (checkRes as UpdateCheckResult.UpdateAvailable).info
+            assertTrue("Expected UpdateAvailable, got: $res", res is UpdateCheckResult.UpdateAvailable)
+            val info = (res as UpdateCheckResult.UpdateAvailable).info
+            assertEquals("1.6.0", info.versionName)
+            assertEquals(8, info.versionCode)
 
-            // 2. Valid download & SHA-256 verification
-            val tmpDir = Files.createTempDirectory("cqs_upd_test").toFile()
-            try {
-                server.enqueue(MockResponse().setResponseCode(200).setBody(Buffer().write(payload)))
-                val progresses = mutableListOf<Int>()
-                val okRes = UpdateManager.downloadAndVerifyApkToDir(
-                    dir = tmpDir,
-                    info = info,
-                    onProgressPercent = { progresses.add(it) },
-                    isCancelled = { false },
-                    client = client,
-                    allowLoopbackForTest = true
-                )
-                assertTrue(okRes is UpdateDownloadResult.Verified)
-                val apkFile = (okRes as UpdateDownloadResult.Verified).apkFile
-                assertTrue(apkFile.isFile)
-                assertEquals(payload.size.toLong(), apkFile.length())
-                assertEquals(100, progresses.lastOrNull())
-
-                // 3. SHA-256 mismatch deletes file cleanly
-                val badInfo = info.copy(sha256Hex = "f".repeat(64))
-                server.enqueue(MockResponse().setResponseCode(200).setBody(Buffer().write(payload)))
-                val badRes = UpdateManager.downloadAndVerifyApkToDir(
-                    dir = tmpDir,
-                    info = badInfo,
-                    onProgressPercent = {},
-                    isCancelled = { false },
-                    client = client,
-                    allowLoopbackForTest = true
-                )
-                assertTrue(badRes is UpdateDownloadResult.Error)
-                assertFalse(apkFile.exists())
-                assertFalse(java.io.File(tmpDir, "cqs-update.apk.part").exists())
-
-                // 4. Untrusted redirect is blocked (allowLoopbackForTest=false on non-loopback host)
-                server.enqueue(MockResponse().setResponseCode(302).addHeader("Location", "https://evil.example/app.apk"))
-                val redirRes = UpdateManager.downloadAndVerifyApkToDir(
-                    dir = tmpDir,
-                    info = info,
-                    onProgressPercent = {},
-                    isCancelled = { false },
-                    client = client,
-                    allowLoopbackForTest = true
-                )
-                assertTrue(redirRes is UpdateDownloadResult.Error)
-                assertFalse(java.io.File(tmpDir, "cqs-update.apk.part").exists())
-            } finally {
-                tmpDir.deleteRecursively()
-            }
+            // Reject non-200 HTTP responses cleanly
+            server.enqueue(MockResponse().setResponseCode(500).setBody("server error"))
+            val errRes = UpdateManager.checkForUpdate(
+                currentVersionName = "1.5.0",
+                currentVersionCode = 7,
+                manifestUrl = "$baseUrl/update-manifest.json",
+                client = client,
+                allowLoopbackForTest = true
+            )
+            assertTrue(errRes is UpdateCheckResult.Error)
         } finally {
             server.shutdown()
         }

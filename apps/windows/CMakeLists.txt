@@ -206,7 +206,7 @@ endif()
 # ---------- Production Windows Desktop App Target ----------
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/app_main.cpp")
     set_source_files_properties(assets/app.rc PROPERTIES
-        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/app.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/tray-light.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/tray-dark.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/send-action.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/qr-action.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/resource.h;${CMAKE_CURRENT_SOURCE_DIR}/assets/app_version.h"
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/app.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/tray-light.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/tray-dark.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/send-action.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/qr-action.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/settings-action.ico;${CMAKE_CURRENT_SOURCE_DIR}/assets/resource.h;${CMAKE_CURRENT_SOURCE_DIR}/assets/app_version.h"
     )
     add_executable(ClipboardQuickSend WIN32
         src/app_main.cpp
