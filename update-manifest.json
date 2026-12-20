@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "minProtocolVersion": 1,
   "windows": {
-    "version": "1.4.0",
-    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.4.0/ClipboardQuickSend-Setup-1.4.0-win64.exe",
-    "sha256": "ef2e11d8a10e4848a33a0134b8c72423447ffeb15fd989b6306d78c9d20e7e12",
-    "sizeBytes": 6581176,
-    "notes": "Thêm tự động kiểm tra và cập nhật trong ứng dụng (chấm #F59E0B, WinHTTP + xác minh SHA-256)."
+    "version": "1.5.0",
+    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/ClipboardQuickSend-Setup-1.5.0-win64.exe",
+    "sha256": "7793537ad791034253122112edc7cd9dc6804b41b5cd0579c4c98b0edc23c641",
+    "sizeBytes": 6591666,
+    "notes": "Blur ngoài ô nhập, nút kết nối động, Ghép nối (QR) đồng bộ style, icon Cài đặt, đổi Thoát thành Ẩn ứng dụng."
   },
   "android": {
-    "versionName": "1.4.0",
-    "versionCode": 6,
-    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.4.0/app-release.apk",
-    "sha256": "39f4133d64810bb171b376919e9772fbde447707da00cbc38f793ebdaa03aae3",
-    "sizeBytes": 2375641,
-    "notes": "Đổi nút Cài đặt sang icon kèm chấm #F59E0B, thêm kiểm tra & tải APK xác minh SHA-256 ngay trong app."
+    "versionName": "1.5.0",
+    "versionCode": 7,
+    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.0/app-release.apk",
+    "sha256": "91047f6650fa9d4215715c4ad1b4caa31d8f344ab3b992e8fee303f4c1311abc",
+    "sizeBytes": 2367393,
+    "notes": "Chuyển cập nhật Android sang mở trình duyệt (bỏ REQUEST_INSTALL_PACKAGES để tránh cảnh báo Play Protect)."
   }
 }
