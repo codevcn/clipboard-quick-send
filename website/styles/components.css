@@ -241,10 +241,19 @@
   transform: scale(0.98);
 }
 
-.ts-button:disabled {
-  cursor: progress;
-  opacity: 0.85;
+.copy-live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
+
+  .ts-button[aria-disabled="true"] {
+    cursor: progress;
+    opacity: 0.85;
+  }
 
 .ts-button svg {
   inline-size: 1.125rem;

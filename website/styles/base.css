@@ -203,3 +203,11 @@ dd code {
     color: var(--color-ink);
   }
 }
+
+/* Graceful no-JS fallback: hide interactive-only controls while keeping links, checksums & <details> */
+html:not(.js-ready) .demo-toolbar,
+html:not(.js-ready) [data-demo-send],
+html:not(.js-ready) [data-shot-switcher],
+html:not(.js-ready) .copy-btn {
+  display: none;
+}

@@ -1,10 +1,16 @@
 /*
  * Entry point: dispatch mobile menu, interactive Dot Matrix "Gửi thử" demo,
  * zero-shift screenshot switchers, motion reveals, and live release manifest.
+ * Zero hardcoded color palettes: SVG artwork reads brand tokens directly from tokens.css.
  */
 
 import { initManifest } from "./manifest.js";
 import { initMotion } from "./motion.js";
+
+function readTokenColor(name, fallback) {
+  const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return val || fallback;
+}
 
 function initMobileMenu() {
   const toggle = document.querySelector("[data-nav-toggle]");
@@ -42,34 +48,40 @@ function initMobileMenu() {
   });
 }
 
-function createSamplePhotoSvg() {
+function createSamplePhotoSvg(size = 72) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 72 72");
-  svg.setAttribute("width", "72");
-  svg.setAttribute("height", "72");
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
   svg.setAttribute("aria-hidden", "true");
+
+  // Read strictly from tokens.css SSOT — never reuse the amber update dot decoratively
+  const skyColor = readTokenColor("--color-brand-soft", "currentColor");
+  const discColor = readTokenColor("--color-brand-on-dark", "currentColor");
+  const farHillColor = readTokenColor("--color-brand", "currentColor");
+  const nearHillColor = readTokenColor("--color-ink-surface", "currentColor");
 
   const sky = document.createElementNS(ns, "rect");
   sky.setAttribute("width", "72");
   sky.setAttribute("height", "72");
-  sky.setAttribute("fill", "#e6f4f2");
+  sky.setAttribute("fill", skyColor);
 
-  const sun = document.createElementNS(ns, "circle");
-  sun.setAttribute("cx", "50");
-  sun.setAttribute("cy", "22");
-  sun.setAttribute("r", "9");
-  sun.setAttribute("fill", "#f59e0b");
+  const disc = document.createElementNS(ns, "circle");
+  disc.setAttribute("cx", "50");
+  disc.setAttribute("cy", "22");
+  disc.setAttribute("r", "9");
+  disc.setAttribute("fill", discColor);
 
   const hillBack = document.createElementNS(ns, "path");
   hillBack.setAttribute("d", "M0 52 L22 32 L44 48 L58 38 L72 52 L72 72 L0 72 Z");
-  hillBack.setAttribute("fill", "#0d9488");
+  hillBack.setAttribute("fill", farHillColor);
 
   const hillFront = document.createElementNS(ns, "path");
   hillFront.setAttribute("d", "M0 60 L18 46 L40 60 L72 48 L72 72 L0 72 Z");
-  hillFront.setAttribute("fill", "#14212b");
+  hillFront.setAttribute("fill", nearHillColor);
 
-  svg.append(sky, sun, hillBack, hillFront);
+  svg.append(sky, disc, hillBack, hillFront);
   return svg;
 }
 
@@ -80,7 +92,7 @@ function renderPhotoCard(container, titleText, metaText) {
 
   const art = document.createElement("div");
   art.className = "demo-photo-art";
-  art.append(createSamplePhotoSvg());
+  art.append(createSamplePhotoSvg(72));
 
   const meta = document.createElement("div");
   meta.className = "demo-photo-meta";
@@ -94,6 +106,38 @@ function renderPhotoCard(container, titleText, metaText) {
   container.append(card);
 }
 
+function renderSlipPayload(slip, kind) {
+  if (!slip) return;
+  slip.replaceChildren();
+  const iconWrap = document.createElement("span");
+  iconWrap.className = "demo-slip-icon";
+
+  if (kind === "image") {
+    iconWrap.append(createSamplePhotoSvg(18));
+  } else {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 18 18");
+    svg.setAttribute("width", "16");
+    svg.setAttribute("height", "16");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("aria-hidden", "true");
+    const lines = document.createElementNS(ns, "path");
+    lines.setAttribute("d", "M3 5h12M3 9h9M3 13h6");
+    lines.setAttribute("stroke-linecap", "round");
+    svg.append(lines);
+    iconWrap.append(svg);
+  }
+
+  const label = document.createElement("span");
+  label.className = "demo-slip-text";
+  label.textContent = kind === "image" ? "anh-chuyen-di.jpg" : "Họp 9h30…";
+
+  slip.append(iconWrap, label);
+}
+
 function initExchangeDemo() {
   const root = document.getElementById("exchange-demo");
   if (!root) return;
@@ -105,6 +149,7 @@ function initExchangeDemo() {
   let timerId = null;
 
   const stage = root.querySelector("[data-demo-stage]");
+  const slip = root.querySelector("[data-demo-slip]");
   const srcTitle = root.querySelector("[data-demo-src-title]");
   const dstTitle = root.querySelector("[data-demo-dst-title]");
   const srcBody = root.querySelector("[data-demo-src-body]");
@@ -125,6 +170,15 @@ function initExchangeDemo() {
     }
   }
 
+  function resetSlipToOrigin() {
+    if (!slip) return;
+    slip.style.transition = "none";
+    stage.classList.remove("is-sending", "is-received");
+    // Force layout flush so subsequent .is-sending ALWAYS starts at 0% origin even on "Gửi lại"
+    void slip.offsetWidth;
+    slip.style.transition = "";
+  }
+
   function render() {
     const isA2W = direction === "a2w";
     const isText = kind === "text";
@@ -132,14 +186,13 @@ function initExchangeDemo() {
     srcTitle.textContent = isA2W ? "Điện thoại Android" : "Máy tính Windows";
     dstTitle.textContent = isA2W ? "Máy tính Windows" : "Điện thoại Android";
 
-    // Source pane always shows the item ready to send
     if (isText) {
       srcBody.textContent = sampleText;
     } else {
       renderPhotoCard(srcBody, "anh-chuyen-di.jpg", "Ảnh minh họa mẫu · khoảng 1,8 MB");
     }
+    renderSlipPayload(slip, kind);
 
-    // Receiver pane & controls reflect current phase
     stage.classList.toggle("is-sending", phase === "sending");
     stage.classList.toggle("is-received", phase === "received");
     dstPane.classList.toggle("is-received", phase === "received");
@@ -149,7 +202,7 @@ function initExchangeDemo() {
       dstBody.textContent = "Đang chờ bạn bấm “Gửi thử”…";
       trackLabel.textContent = "Cùng mạng Wi-Fi";
       sendBtn.textContent = "Gửi thử";
-      sendBtn.disabled = false;
+      sendBtn.removeAttribute("aria-disabled");
       sendBtn.removeAttribute("aria-busy");
       resultEl.textContent = isA2W
         ? "Sẵn sàng gửi từ điện thoại sang máy tính (mô phỏng trên trang)."
@@ -158,7 +211,8 @@ function initExchangeDemo() {
       dstBody.textContent = "Đang nhận dữ liệu…";
       trackLabel.textContent = "Đang chuyển qua Wi-Fi…";
       sendBtn.textContent = "Đang gửi…";
-      sendBtn.disabled = true;
+      // Keep native button enabled so keyboard focus never drops during send!
+      sendBtn.setAttribute("aria-disabled", "true");
       sendBtn.setAttribute("aria-busy", "true");
       resultEl.textContent = isText ? "Đang chuyển dòng chữ sang máy bên kia…" : "Đang chuyển bức ảnh sang máy bên kia…";
     } else {
@@ -181,7 +235,7 @@ function initExchangeDemo() {
       }
       trackLabel.textContent = "Đã gửi xong";
       sendBtn.textContent = "Gửi lại";
-      sendBtn.disabled = false;
+      sendBtn.removeAttribute("aria-disabled");
       sendBtn.removeAttribute("aria-busy");
     }
 
@@ -194,6 +248,7 @@ function initExchangeDemo() {
   }
 
   function startSend() {
+    if (phase === "sending") return;
     cancelPending();
     const myToken = runToken;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -202,6 +257,7 @@ function initExchangeDemo() {
       render();
       return;
     }
+    resetSlipToOrigin();
     phase = "sending";
     render();
     timerId = window.setTimeout(() => {
@@ -215,6 +271,7 @@ function initExchangeDemo() {
   root.querySelectorAll("[data-demo-dir]").forEach((btn) => {
     btn.addEventListener("click", () => {
       cancelPending();
+      resetSlipToOrigin();
       direction = btn.getAttribute("data-demo-dir") || "a2w";
       phase = "idle";
       render();
@@ -224,6 +281,7 @@ function initExchangeDemo() {
   root.querySelectorAll("[data-demo-kind]").forEach((btn) => {
     btn.addEventListener("click", () => {
       cancelPending();
+      resetSlipToOrigin();
       kind = btn.getAttribute("data-demo-kind") || "text";
       phase = "idle";
       render();

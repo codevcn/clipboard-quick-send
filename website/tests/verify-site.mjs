@@ -420,4 +420,10 @@ test("website copy matches C17 manual pairing, hides jargon inside <details>, an
   assert.ok(!tpl.includes("android_qr_scanner.png"));
 });
 
+test("main.js has zero hardcoded hex colors and never reuses --color-update decoratively", () => {
+  const js = fs.readFileSync(path.join(repoRoot, "website", "scripts", "main.js"), "utf8");
+  assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(js), false, "Found hardcoded hex color in website/scripts/main.js");
+  assert.ok(!js.includes("--color-update"), "Do not use --color-update in decorative demo SVG");
+});
+
 console.log(`\nALL_WEBSITE_TESTS_PASSED=${passed}`);

@@ -77,29 +77,6 @@
       <!-- 1. Opening / Dispatch Hero (8fr lead + 4fr rail) -->
       <section class="hero-dispatch" id="opening">
         <div class="container dispatch-grid">
-          <div class="hero-stage" aria-label="Hình minh họa hai ứng dụng thật đang kết nối và chuyển một mẩu nội dung">
-            <figure class="device-frame device-frame--phone hero-device hero-device--phone">
-              <img
-                src="./assets/screenshots/android_main_connected.png"
-                alt="Màn hình ứng dụng Clipboard Quick Send trên điện thoại Android đã kết nối"
-                width="1080"
-                height="2340"
-              />
-            </figure>
-            <figure class="device-frame hero-device hero-device--desktop">
-              <img
-                src="./assets/screenshots/windows_main_connected.png"
-                alt="Màn hình ứng dụng Clipboard Quick Send trên máy tính Windows đã kết nối"
-                width="700"
-                height="708"
-              />
-            </figure>
-            <a class="hero-slip-link" href="#try-it">
-              <span class="hero-slip-dot" aria-hidden="true"></span>
-              <span>Mẫu tin vừa chuyển sang máy tính →</span>
-            </a>
-          </div>
-
           <div class="hero-copy">
             <h1 class="hero-title">Gửi chữ và ảnh giữa điện thoại và máy tính.</h1>
             <p class="lead">
@@ -128,6 +105,39 @@
               </a>
             </div>
             <p class="hero-meta">Miễn phí · Mã nguồn mở · Không qua máy chủ trung gian</p>
+          </div>
+
+          <div class="hero-stage" aria-label="Hình minh họa hai ứng dụng thật đang kết nối và chuyển một mẩu nội dung">
+            <figure class="device-frame device-frame--phone hero-device hero-device--phone">
+              <img
+                src="./assets/screenshots/android_main_connected.png"
+                alt="Màn hình ứng dụng Clipboard Quick Send trên điện thoại Android đã kết nối"
+                width="1080"
+                height="2340"
+              />
+            </figure>
+
+            <div class="hero-bridge">
+              <span class="hero-bridge-track" aria-hidden="true"></span>
+              <a class="hero-slip-link" href="#try-it">
+                <span class="hero-slip-label">
+                  <span class="hero-slip-dot" aria-hidden="true"></span>
+                  <span>Vừa chuyển</span>
+                </span>
+                <span class="hero-slip-text">“Họp 9h30 sáng thứ Hai — P-204”</span>
+                <span class="hero-slip-cta">Xem cách gửi →</span>
+              </a>
+              <span class="hero-bridge-track" aria-hidden="true"></span>
+            </div>
+
+            <figure class="device-frame hero-device hero-device--desktop">
+              <img
+                src="./assets/screenshots/windows_main_connected.png"
+                alt="Màn hình ứng dụng Clipboard Quick Send trên máy tính Windows đã kết nối"
+                width="700"
+                height="708"
+              />
+            </figure>
           </div>
 
           <ul class="dispatch-rail" aria-label="Điểm nổi bật">
@@ -214,11 +224,7 @@
 
               <div class="demo-track" aria-hidden="true">
                 <div class="demo-track-line">
-                  <span class="demo-slip">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
-                      <path d="M5 12h14m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  </span>
+                  <span class="demo-slip" data-demo-slip></span>
                 </div>
                 <span class="demo-track-label" data-demo-track-label>Cùng mạng Wi-Fi</span>
               </div>
@@ -504,8 +510,8 @@
               <li>
                 <h3>Chỉ gửi khi bạn chủ động thực hiện</h3>
                 <p>
-                  Không có tính năng tự đồng bộ lén phía sau. Dữ liệu chỉ chuyển khi bạn bấm gửi,
-                  nhấn Enter hoặc chia sẻ từ menu của điện thoại.
+                  Ứng dụng không tự gửi nội dung khi bạn chưa yêu cầu. Dữ liệu chỉ chuyển khi bạn
+                  bấm gửi, nhấn Enter hoặc chia sẻ từ menu của điện thoại.
                 </p>
               </li>
             </ul>
@@ -562,8 +568,7 @@
           <div class="section-intro reveal">
             <h2>Tải Clipboard Quick Send</h2>
             <p class="lead">
-              Miễn phí, mã nguồn mở và không cần tạo tài khoản. Mỗi nền tảng cập nhật độc lập khi
-              có thay đổi thật.
+              Chọn đúng bản cho thiết bị của bạn. Mỗi nền tảng cập nhật độc lập khi có thay đổi thật.
             </p>
           </div>
 
@@ -623,6 +628,7 @@
                       data-copy-target="windows.sha256"
                       data-copy-value="__WINDOWS_SHA__"
                       data-default-label="Sao chép"
+                      data-copy-name="mã kiểm tra Windows"
                       aria-label="Sao chép mã kiểm tra Windows"
                     >
                       Sao chép
@@ -642,6 +648,7 @@
                       data-copy-target="android.sha256"
                       data-copy-value="__ANDROID_SHA__"
                       data-default-label="Sao chép"
+                      data-copy-name="mã kiểm tra Android"
                       aria-label="Sao chép mã kiểm tra Android"
                     >
                       Sao chép
@@ -649,6 +656,13 @@
                   </div>
                 </div>
               </div>
+
+              <span id="copy-live" class="copy-live" role="status" aria-live="polite"></span>
+
+              <p class="verify-caveat">
+                Lần đầu cài trên điện thoại Android: sau khi tải xong, mở tệp cài đặt và cho phép
+                trình duyệt cài ứng dụng khi máy hỏi.
+              </p>
 
               <pre class="verify-code"><code data-manifest-text="verify.commands">__VERIFY_COMMANDS__</code></pre>
 

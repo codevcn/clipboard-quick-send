@@ -110,19 +110,23 @@ async function copyTextSafe(value) {
 }
 
 function setupCopyButtons() {
+  const liveEl = document.getElementById("copy-live");
   document.querySelectorAll("[data-copy-target]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const value = btn.getAttribute("data-copy-value") || "";
       if (!value) return;
       const defaultLabel = btn.getAttribute("data-default-label") || "Sao chép";
+      const targetName = btn.getAttribute("data-copy-name") || "mã kiểm tra";
       try {
         const ok = await copyTextSafe(value);
         if (!ok) throw new Error("Copy command returned false");
         btn.textContent = "Đã chép";
         btn.classList.add("is-copied");
+        if (liveEl) liveEl.textContent = `Đã sao chép ${targetName}.`;
       } catch {
         btn.textContent = "Lỗi chép";
         btn.classList.remove("is-copied");
+        if (liveEl) liveEl.textContent = `Không thể sao chép ${targetName}.`;
       }
       window.setTimeout(() => {
         btn.textContent = defaultLabel;
