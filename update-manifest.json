@@ -9,11 +9,11 @@
     "notes": "Sửa lỗi treo cứng (100% CPU) khi ngắt kết nối lúc đang gửi ảnh từ điện thoại (thay std::filesystem bằng Win32 API)."
   },
   "android": {
-    "versionName": "1.5.1",
-    "versionCode": 8,
-    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.1/app-release.apk",
-    "sha256": "5b13b99288fd3263ae074105ab5a1721941fbdf75362e0b8af70fdfab998940c",
-    "sizeBytes": 2367393,
-    "notes": "Sửa câu báo lỗi ảnh clipboard dễ hiểu hơn và đổi 'Chưa liên lạc được' thành 'Không kết nối được với'."
+    "versionName": "1.6.0",
+    "versionCode": 9,
+    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk",
+    "sha256": "f97a4678abec5637e7fc605f101053fafaf2d760a7b5c0cb18032d15da15c7a6",
+    "sizeBytes": 2387929,
+    "notes": "Thêm công tắc tùy chọn 'Chạy nền chờ nhận từ máy tính' (mặc định Tắt): rung/thông báo khi PC gửi sang, 1 chạm nạp Clipboard, tự lưu ảnh vào Thư viện nếu bật tự lưu."
   }
 }
