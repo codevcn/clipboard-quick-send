@@ -7,11 +7,13 @@ Phiên bản hiện hành: **`v1.5.2` (`1.5.2.0`)**.
 Chạy từ thư mục gốc repo (Windows PowerShell 5.1):
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/fetch-windows-deps.ps1
-$env:PATH = "D:\Programs-ver-Later\msys64\ucrt64\bin;D:\Programs-ver-Later\Android\cmake\3.22.1\bin;$env:PATH"
+# Thêm MSYS2 UCRT64 bin (và CMake/Ninja nếu chưa có) vào PATH trước khi build
+$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
 cmake -S apps/windows -B apps/windows/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build apps/windows/build --parallel 2
 .\apps\windows\build\clip_poc_tests.exe
 .\apps\windows\build\clipqs_tests.exe
+# Script tự dò MSYS2 từ PATH (hoặc truyền -MsysBin <path> / env CLIPQS_MSYS_BIN) và ISCC.exe
 powershell -ExecutionPolicy Bypass -File scripts/package-windows-onedir.ps1
 ```
 

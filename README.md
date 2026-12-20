@@ -58,29 +58,33 @@
 3. **Ghép nối 1 lần:** Đảm bảo 2 máy cùng Wi-Fi / Hotspot → bấm **Ghép nối (QR)** trên Windows → quét mã từ app Android và xác nhận trên PC.
 4. **Sử dụng:** Bấm **Gửi đến máy tính** (Android) hoặc **Gửi clipboard đến điện thoại** (Windows). Xem hướng dẫn chi tiết từng tính năng tại [docs/features/](./docs/features/).
 
-## Build nhanh từ mã nguồn
+## Build từ mã nguồn
+
+**Yêu cầu:**
+- **Windows:** `MSYS2 UCRT64` (`g++`, `OpenSSL 3`), `CMake`, `Ninja`, `Inno Setup 6` (chỉ cần thêm `ucrt64\bin`, `cmake` và `ninja` vào `PATH`).
+- **Android:** `OpenJDK 21`, `Android SDK` (`compileSdk 36`, `build-tools 35+`; Gradle Wrapper đã đi kèm repo).
 
 ```powershell
-# 1. Tải dependency Windows (~cache %USERPROFILE%\.cache\clipqs)
+# 1. Tải dependency Windows (cache tại %USERPROFILE%\.cache\clipqs)
 powershell -ExecutionPolicy Bypass -File scripts/fetch-windows-deps.ps1
 
-# 2. Đồng bộ logo & icon từ branding/logo.svg
-python scripts/sync-branding.py
-
-# 3. Build, test & đóng gói Windows (MSYS2 UCRT64 + CMake + Ninja + Inno Setup 6)
-$env:PATH = "D:\Programs-ver-Later\msys64\ucrt64\bin;D:\Programs-ver-Later\Android\cmake\3.22.1\bin;$env:PATH"
+# 2. Build, test & đóng gói Windows (thay đường dẫn MSYS2 nếu chưa có trong PATH)
+$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
 cmake -S apps/windows -B apps/windows/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build apps/windows/build --parallel 2
 .\apps\windows\build\clip_poc_tests.exe
 .\apps\windows\build\clipqs_tests.exe
 powershell -ExecutionPolicy Bypass -File scripts/package-windows-onedir.ps1
 
-# 4. Build, unit test & lint Android (OpenJDK 21 + Gradle 8.13)
-cd apps\android
-.\gradlew.bat :app:testDebugUnitTest :app:assembleRelease :app:lintVitalRelease --console=plain
+# 3. Build & test Android (dùng :app:assembleDebug nếu chưa cấu hình khóa ký)
+Push-Location apps\android
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --console=plain
+# Release (cần local-signing.properties hoặc CLIPQS_KEYSTORE_*; thiếu sẽ xuất APK unsigned):
+# .\gradlew.bat :app:assembleRelease :app:lintVitalRelease --console=plain
+Pop-Location
 ```
 
-Hướng dẫn chi tiết công cụ, ký APK và các ràng buộc kỹ thuật xem tại [AGENTS.md](./AGENTS.md), [apps/windows/README.md](./apps/windows/README.md) và [apps/android/README.md](./apps/android/README.md).
+*(Chỉ cần chạy `python scripts/sync-branding.py` khi sửa logo tại [branding/logo.svg](./branding/logo.svg); yêu cầu thêm Python `Pillow` + Chrome/Edge headless. Tham khảo chi tiết tại [AGENTS.md](./AGENTS.md), [apps/windows/README.md](./apps/windows/README.md) và [apps/android/README.md](./apps/android/README.md).)*
 
 ## Kiểm chứng & giới hạn hiện tại
 

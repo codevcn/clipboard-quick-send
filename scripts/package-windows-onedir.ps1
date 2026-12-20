@@ -1,11 +1,50 @@
+param(
+    [string]$MsysBin = $env:CLIPQS_MSYS_BIN,
+    [string]$IsccPath = $env:ISCC_PATH
+)
+
 $ErrorActionPreference = "Stop"
+
+function Resolve-MsysBin([string]$Explicit) {
+    if (-not [string]::IsNullOrWhiteSpace($Explicit)) {
+        return $Explicit
+    }
+    foreach ($entry in ($env:PATH -split ';')) {
+        $dir = $entry.Trim().TrimEnd('\')
+        if ($dir -and (Test-Path (Join-Path $dir "libcrypto-3-x64.dll"))) {
+            return $dir
+        }
+    }
+    $fallback = "C:\msys64\ucrt64\bin"
+    if (Test-Path (Join-Path $fallback "libcrypto-3-x64.dll")) {
+        return $fallback
+    }
+    throw "MSYS2 UCRT64 bin directory not found. Add it to PATH, set CLIPQS_MSYS_BIN, or pass -MsysBin <path>."
+}
+
+function Resolve-Iscc([string]$Explicit) {
+    if (-not [string]::IsNullOrWhiteSpace($Explicit)) {
+        return $Explicit
+    }
+    $cmd = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $candidates = @()
+    if ($env:LOCALAPPDATA) { $candidates += (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe") }
+    if (${env:ProgramFiles(x86)}) { $candidates += (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe") }
+    if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe") }
+    foreach ($c in $candidates) {
+        if ($c -and (Test-Path $c)) { return $c }
+    }
+    throw "ISCC.exe (Inno Setup 6) not found. Add it to PATH, set ISCC_PATH, or pass -IsccPath <path>."
+}
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $winBuild = Join-Path $repoRoot "apps\windows\build"
 $exeSrc = Join-Path $winBuild "ClipboardQuickSend.exe"
 $onedir = Join-Path $repoRoot "apps\windows\dist\onedir"
 $licensesOut = Join-Path $onedir "licenses"
-$msysBin = "D:\Programs-ver-Later\msys64\ucrt64\bin"
+$msysBin = Resolve-MsysBin $MsysBin
+Write-Host "Using MSYS2 bin: $msysBin"
 
 if (-not (Test-Path $exeSrc)) {
     throw "Missing built binary: $exeSrc"
@@ -86,10 +125,8 @@ public static class ClipQsWin32Close {
     $env:PATH = $savedPath
 }
 
-$iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
-if (-not (Test-Path $iscc)) {
-    throw "ISCC.exe not found at $iscc"
-}
+$iscc = Resolve-Iscc $IsccPath
+Write-Host "Using ISCC: $iscc"
 & $iscc (Join-Path $repoRoot "installer\ClipboardQuickSend.iss")
 if ($LASTEXITCODE -ne 0) {
     throw "ISCC compilation failed with exit code $LASTEXITCODE"
