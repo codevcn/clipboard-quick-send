@@ -288,7 +288,7 @@
 .segmented button {
   min-block-size: 2.35rem;
   padding: 0.42rem 0.9rem;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: calc(var(--radius-sm) - 2px);
   background: transparent;
   color: var(--color-ink-muted);
@@ -296,13 +296,15 @@
   font-weight: var(--weight-medium);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 
 .segmented button[aria-pressed="true"] {
   background: var(--color-surface);
   color: var(--color-ink);
   font-weight: var(--weight-semibold);
+  border-color: var(--color-brand-strong);
   box-shadow: var(--shadow-segment);
 }
 

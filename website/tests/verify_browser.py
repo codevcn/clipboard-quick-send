@@ -1,15 +1,20 @@
+#!/usr/bin/env python3
 """
-End-to-end browser verification harness for Clipboard Quick Send website (_site/) — WEB-002 R2.
-Covers every WEB-001 technical regression + every R1-WEB-002 required action (R1-A01..R1-A10):
-- Container clipping check inside .preview-box and overflow:hidden/clip ancestors (ALL tabs, demo states, open <details>)
-- Unrounded layout-shift check (preview box, caption, next section, both directions, before & after decode) across ALL 5 viewports
-- Download CTA 0px alignment across all 2-column viewports (1024, 1440)
-- Screenshots of ALL 3 Windows tabs at desktop (1440px) AND mobile (390px)
-- 3 consecutive "Gửi lại" runs measuring REAL .demo-slip trajectory (start -> mid -> end), 4 combos, payload distinction, race cancel, focus retention, reduced-motion instant jump
-- REAL clipboard readText() verification for BOTH Windows and Android
-- Separate browser zoom 200% equivalent (640x450 @ DPR 2, WCAG 1.4.10 reflow) vs text resize 200% (320px, root 32px)
-- Natural Tab / Shift+Tab keyboard traversal + #copy-live role="status" announcements
-- All WEB-001 manifest error/fallback/empty-notes/JS-disabled/copy-failure checks
+WEB-002 Round 3 comprehensive Playwright verification suite.
+Covers:
+  - R2-A01 (C4): Unrounded document-coordinate zero layout shift (beforeClick, afterClickPreDecode,
+                 afterDecode) across all 5 viewports + browser zoom 200% + text resize 200%, with raw rows.
+  - R2-A02 (C7): Internal container clipping matrix across default, open <details>, demo text/photo
+                 (idle/sending/received), and all Windows/Android tabs at all 5 viewports.
+  - R2-A03 (C7): Interactive flows under separate browser zoom 200% (640x450 @ DPR 2) and
+                 text resize 200% (320px @ root fontSize=32px) incl. clipboard & demo & switchers.
+  - R2-A04 (C7): Full natural Tab/Shift+Tab + Enter/Space keyboard traversal (zero .focus()/.click()
+                 shortcuts) from skip link through CTA, demo, Gửi thử/Gửi lại, switchers, details, copy.
+  - R2-A05 (C7): WCAG 2.2 AA SC 1.4.3 (text contrast) + SC 1.4.11 (non-text state & focus-visible
+                 indicator contrast on light and dark surfaces).
+  - O4     (C3): Strict AND trajectory oracle for all 4 demo combos (Gửi thử + Gửi lại reset check)
+                 plus mobile vertical axis check, race cancel, reduced motion, no #F59E0B.
+  - WEB-001 regressions: manifest fallbacks, empty notes, JS disabled, copy error honesty.
 """
 
 from __future__ import annotations
@@ -17,86 +22,99 @@ from __future__ import annotations
 import functools
 import http.server
 import json
-import os
 import pathlib
+import re
+import socketserver
 import sys
 import threading
 from typing import Any
 
 from playwright.sync_api import sync_playwright
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
-SITE_DIR = ROOT / "_site"
-OUT_DIR = pathlib.Path(
-    os.environ.get("CQS_WEB_VERIFY_OUT", str(ROOT / ".taste-skill" / "web002-r2-verify"))
-)
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+SITE_DIR = REPO_ROOT / "_site"
+OUT_DIR = REPO_ROOT / ".taste-skill" / "web002-r3-verify"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
-        return
+        pass
 
 
-def start_server(directory: pathlib.Path) -> tuple[http.server.ThreadingHTTPServer, str]:
+def start_server(directory: pathlib.Path) -> tuple[socketserver.TCPServer, str]:
     handler = functools.partial(QuietHandler, directory=str(directory))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server = socketserver.TCPServer(("127.0.0.1", 0), handler)
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server, f"http://127.0.0.1:{port}/"
 
 
-def parse_rgb(color: str) -> tuple[int, int, int, float]:
-    color = color.strip()
-    if color.startswith("rgba(") and color.endswith(")"):
-        parts = [float(x.strip()) for x in color[5:-1].split(",")]
-        return int(parts[0]), int(parts[1]), int(parts[2]), parts[3]
-    if color.startswith("rgb(") and color.endswith(")"):
-        parts = [float(x.strip()) for x in color[4:-1].split(",")]
-        return int(parts[0]), int(parts[1]), int(parts[2]), 1.0
-    return 0, 0, 0, 0.0
+def parse_rgb(value: str) -> tuple[float, float, float, float]:
+    m = re.match(r"rgba?\(([^)]+)\)", value.strip())
+    if not m:
+        return (255.0, 255.0, 255.0, 1.0)
+    parts = [float(p.strip()) for p in m.group(1).split(",")]
+    if len(parts) == 3:
+        return (parts[0], parts[1], parts[2], 1.0)
+    return (parts[0], parts[1], parts[2], parts[3])
 
 
-def rel_luminance(rgb: tuple[int, int, int]) -> float:
-    def ch(v: int) -> float:
-        s = v / 255.0
+def rel_luminance(rgb: tuple[float, float, float]) -> float:
+    def ch(c: float) -> float:
+        s = c / 255.0
         return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
 
     r, g, b = rgb
     return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
 
 
-def contrast_ratio(fg: tuple[int, int, int], bg: tuple[int, int, int]) -> float:
-    l1, l2 = rel_luminance(fg), rel_luminance(bg)
-    return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+def contrast_ratio(c1: tuple[float, float, float], c2: tuple[float, float, float]) -> float:
+    l1 = rel_luminance(c1)
+    l2 = rel_luminance(c2)
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
 
 
-def measure_contrast(page, selector: str, state: str = "default") -> dict[str, Any]:
+def tab_to_visible(page, selector: str, max_tabs: int = 80) -> bool:
+    """Walk strictly with real Tab key from previous visible control (or top)."""
+    loc = page.locator(selector).first
+    loc.scroll_into_view_if_needed()
+    # Set up starting focus on the preceding visible focusable element without calling focus() on target
+    has_prev = loc.evaluate(
+        """(el) => {
+          const all = [...document.querySelectorAll('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
+            .filter((n) => {
+              const r = n.getBoundingClientRect();
+              const cs = getComputedStyle(n);
+              return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden';
+            });
+          const idx = all.indexOf(el);
+          if (idx > 0) { all[idx - 1].focus(); return true; }
+          return false;
+        }"""
+    )
+    if not has_prev:
+        page.evaluate("() => document.body.focus()")
+    for _ in range(min(3, max_tabs)):
+        page.keyboard.press("Tab")
+        is_target = loc.evaluate("(el) => document.activeElement === el")
+        if is_target:
+            return True
+    return False
+
+
+def measure_text_contrast(page, selector: str, state: str = "default") -> dict[str, Any]:
     loc = page.locator(selector).first
     loc.scroll_into_view_if_needed()
     if state == "hover":
         loc.hover()
         page.wait_for_timeout(160)
     elif state == "focus":
-        prev = loc.evaluate(
-            """(el) => {
-              const all = [...document.querySelectorAll('a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
-                .filter((n) => {
-                  const r = n.getBoundingClientRect();
-                  const cs = getComputedStyle(n);
-                  return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden';
-                });
-              const idx = all.indexOf(el);
-              if (idx > 0) { all[idx - 1].focus(); return true; }
-              return false;
-            }"""
-        )
-        if prev:
-            page.keyboard.press("Tab")
-        else:
-            loc.focus()
+        ok_tab = tab_to_visible(page, selector)
         page.wait_for_timeout(80)
+        assert ok_tab, f"Failed to reach {selector} via Tab"
     elif state == "active":
         box = loc.bounding_box()
         if box:
@@ -114,8 +132,7 @@ def measure_contrast(page, selector: str, state: str = "default") -> dict[str, A
           }
           if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = 'rgb(255, 255, 255)';
           return {
-            color: cs.color,
-            bg,
+            color: cs.color, bg,
             fontSize: parseFloat(cs.fontSize),
             fontWeight: parseInt(cs.fontWeight, 10) || 400,
             outlineStyle: cs.outlineStyle,
@@ -132,8 +149,11 @@ def measure_contrast(page, selector: str, state: str = "default") -> dict[str, A
     min_req = 3.0 if large else 4.5
     focus_ok = True if state != "focus" else (info["outlineStyle"] != "none" and info["outlineWidth"] != "0px")
     return {
+        "criterion": "WCAG 2.2 SC 1.4.3",
         "selector": selector,
         "state": state,
+        "fg": info["color"],
+        "bg": info["bg"],
         "ratio": ratio,
         "minRequired": min_req,
         "outline": f"{info['outlineWidth']} {info['outlineStyle']} {info['outlineColor']}",
@@ -142,101 +162,336 @@ def measure_contrast(page, selector: str, state: str = "default") -> dict[str, A
     }
 
 
-def check_layout_and_clipping(page, vw: int) -> dict[str, Any]:
+def measure_nontext_contrast(page, selector: str, prop: str, label: str, tab_focus: bool = False) -> dict[str, Any]:
+    loc = page.locator(selector).first
+    loc.scroll_into_view_if_needed()
+    if tab_focus:
+        reached = tab_to_visible(page, selector)
+        page.wait_for_timeout(80)
+        assert reached, f"Could not Tab to {selector} for SC 1.4.11 check"
+    info = loc.evaluate(
+        """(el, prop) => {
+          const cs = getComputedStyle(el);
+          const fg = cs[prop];
+          let bgCur = prop === 'outlineColor' ? el.parentElement : el;
+          if (prop === 'borderTopColor' || prop === 'borderInlineStartColor' || prop === 'borderLeftColor') {
+            bgCur = el.parentElement;
+          }
+          let bg = 'rgba(0, 0, 0, 0)';
+          while (bgCur && (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent')) {
+            bg = getComputedStyle(bgCur).backgroundColor;
+            bgCur = bgCur.parentElement;
+          }
+          if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = 'rgb(255, 255, 255)';
+          const widthPx = prop === 'outlineColor' ? parseFloat(cs.outlineWidth) :
+            (prop === 'borderLeftColor' ? parseFloat(cs.borderLeftWidth) : parseFloat(cs.borderTopWidth));
+          return {
+            fg, bg, widthPx,
+            outlineStyle: cs.outlineStyle,
+            selfBg: cs.backgroundColor,
+          };
+        }""",
+        prop,
+    )
+    ratio = round(contrast_ratio(parse_rgb(info["fg"])[:3], parse_rgb(info["bg"])[:3]), 2)
+    visible = (info["outlineStyle"] != "none" and info["widthPx"] >= 1.0) if prop == "outlineColor" else info["widthPx"] >= 1.0
+    if prop == "backgroundColor":
+        visible = True
+        ratio = round(contrast_ratio(parse_rgb(info["selfBg"])[:3], parse_rgb(info["bg"])[:3]), 2)
+    return {
+        "criterion": "WCAG 2.2 SC 1.4.11",
+        "label": label,
+        "selector": selector,
+        "property": prop,
+        "fg": info["fg"] if prop != "backgroundColor" else info["selfBg"],
+        "bg": info["bg"],
+        "widthPx": info["widthPx"],
+        "ratio": ratio,
+        "minRequired": 3.0,
+        "pass": visible and ratio >= 3.0,
+    }
+
+
+def check_state_clipping(page, vw: int, state_name: str) -> dict[str, Any]:
+    """Comprehensive viewport + INTERNAL container clipping audit across overflow:hidden/clip/scroll/auto."""
     return page.evaluate(
-        """(vw) => {
+        """([vw, stateName]) => {
           const de = document.documentElement;
           const overflow = de.scrollWidth - de.clientWidth;
-          const selectors = ['.site-header', '.brand', '.nav-toggle', '.hero-stage', '.hero-title', '.cta-group', '.demo-shell', '.windows-gallery', '.android-editorial', '.download-ledger', '.download-col', '.site-footer'];
           const viewportClipped = [];
-          for (const sel of selectors) {
+          const innerClipped = [];
+          const intentionalEllipsis = [];
+
+          const outerSels = [
+            '.site-header', '.brand', '.nav-toggle', '.hero-stage', '.hero-title',
+            '.cta-group', '.demo-shell', '.windows-gallery', '.android-editorial',
+            '.download-ledger', '.download-col', '.site-footer', '.disclosure[open]'
+          ];
+          for (const sel of outerSels) {
             document.querySelectorAll(sel).forEach((el, idx) => {
               const cs = getComputedStyle(el);
               if (cs.display === 'none' || cs.visibility === 'hidden') return;
               const r = el.getBoundingClientRect();
               if (r.width === 0 || r.height === 0) return;
               if (r.right > vw + 1.5 || r.left < -1.5) {
-                viewportClipped.push({ sel, idx, left: r.left, right: r.right, vw });
+                viewportClipped.push({ stateName, sel, idx, left: r.left, right: r.right, vw });
               }
             });
           }
-          // Check INTERNAL container clipping inside preview boxes & overflow:hidden/clip containers
-          const innerClipped = [];
+
+          // Check images inside preview boxes and hero stage
           document.querySelectorAll('.preview-box img, .hero-stage img').forEach((img) => {
             const box = img.closest('.preview-box, .hero-stage');
             if (!box) return;
             const bcs = getComputedStyle(box);
             const br = box.getBoundingClientRect();
+            if (br.width === 0 || br.height === 0) return;
             const padL = parseFloat(bcs.paddingLeft) + parseFloat(bcs.borderLeftWidth);
             const padR = parseFloat(bcs.paddingRight) + parseFloat(bcs.borderRightWidth);
             const padT = parseFloat(bcs.paddingTop) + parseFloat(bcs.borderTopWidth);
             const padB = parseFloat(bcs.paddingBottom) + parseFloat(bcs.borderBottomWidth);
             const ir = img.getBoundingClientRect();
             if (ir.left < br.left + padL - 1.5 || ir.right > br.right - padR + 1.5 || ir.top < br.top + padT - 1.5 || ir.bottom > br.bottom - padB + 1.5) {
-              innerClipped.push({ id: img.id || img.src.split('/').pop(), img: { l: ir.left, r: ir.right, t: ir.top, b: ir.bottom, w: ir.width, h: ir.height }, box: { l: br.left + padL, r: br.right - padR, t: br.top + padT, b: br.bottom - padB } });
+              innerClipped.push({ stateName, kind: 'image-in-box', id: img.id || img.src.split('/').pop(), ir: { l: ir.left, r: ir.right, t: ir.top, b: ir.bottom }, br: { l: br.left + padL, r: br.right - padR, t: br.top + padT, b: br.bottom - padB } });
             }
           });
-          // Verify rendered content ratio matches natural image ratio (object-fit: contain without distortion)
+
+          // Generic check on EVERY visible overflow:hidden/clip container (demo, cards, disclosures, preview)
+          const skipSelf = new Set(['BODY', 'HTML']);
+          document.querySelectorAll('main *').forEach((el) => {
+            if (skipSelf.has(el.tagName)) return;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return;
+            if (el.closest('details:not([open])') && el.tagName !== 'SUMMARY') return;
+            const ox = cs.overflowX;
+            const oy = cs.overflowY;
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) return;
+            if (el.classList.contains('visually-hidden') || el.classList.contains('copy-live') || el.classList.contains('skip-link')) return;
+            if (el.classList.contains('demo-slip-text') && cs.textOverflow === 'ellipsis') {
+              if (el.scrollWidth > el.clientWidth + 1) {
+                intentionalEllipsis.push({ stateName, text: el.textContent, scrollW: el.scrollWidth, clientW: el.clientWidth });
+              }
+              return;
+            }
+            if (ox === 'hidden' || ox === 'clip' || oy === 'hidden' || oy === 'clip') {
+              // Exclude decorative SVG masks or root wrappers with zero clipping
+              if (el.classList.contains('demo-photo-art')) return;
+              // Allow demo-stage to clip only moving .demo-slip edges during transition
+              if (el.classList.contains('demo-stage') || el.classList.contains('demo-shell')) {
+                for (const child of el.children) {
+                  const ccs = getComputedStyle(child);
+                  if (ccs.display === 'none' || ccs.visibility === 'hidden') continue;
+                  const cr = child.getBoundingClientRect();
+                  if (cr.width === 0 || cr.height === 0) continue;
+                  if (cr.left < r.left - 1.5 || cr.right > r.right + 1.5 || cr.top < r.top - 1.5 || cr.bottom > r.bottom + 1.5) {
+                    innerClipped.push({ stateName, kind: 'demo-child-clip', parent: el.className, child: child.className });
+                  }
+                }
+                return;
+              }
+              if (el.scrollWidth > el.clientWidth + 2) {
+                innerClipped.push({ stateName, kind: 'overflow-x', cls: el.className || el.tagName, scrollW: el.scrollWidth, clientW: el.clientWidth });
+              }
+              if (el.scrollHeight > el.clientHeight + 2 && !el.classList.contains('preview-box')) {
+                innerClipped.push({ stateName, kind: 'overflow-y', cls: el.className || el.tagName, scrollH: el.scrollHeight, clientH: el.clientHeight });
+              }
+            }
+          });
+
+          // Checksum boxes must wrap cleanly (no horizontal scroll)
           document.querySelectorAll('.checksum-value').forEach((el) => {
-            if (getComputedStyle(el).display === 'none') return;
             if (el.offsetParent === null) return;
             if (el.scrollWidth > el.clientWidth + 1) {
-              innerClipped.push({ sel: '.checksum-value', scrollWidth: el.scrollWidth, clientWidth: el.clientWidth });
+              innerClipped.push({ stateName, kind: 'checksum-scroll', scrollW: el.scrollWidth, clientW: el.clientWidth });
             }
           });
-          return { viewportWidth: vw, scrollWidth: de.scrollWidth, clientWidth: de.clientWidth, overflow, viewportClipped, innerClipped };
+
+          return { stateName, viewportWidth: vw, scrollWidth: de.scrollWidth, clientWidth: de.clientWidth, overflow, viewportClipped, innerClipped, intentionalEllipsis };
         }""",
-        vw,
+        [vw, state_name],
     )
 
 
 def measure_showcase_shift(page, sec_sel: str, next_sel: str, switcher_sel: str, box_sel: str, cap_sel: str) -> dict[str, Any]:
+    """
+    R2-A01: Record FULL unrounded document-coordinate rects across 3 explicit phases:
+      - beforeClick (baseline)
+      - afterClickPreDecode (immediately after click, BEFORE img.decode()!)
+      - afterDecode (after all img.decode() resolve + settle)
+    Traverse forward AND backward (0->1->2->1->0 / 0->1->0).
+    """
     page.locator(sec_sel).scroll_into_view_if_needed()
     page.wait_for_timeout(120)
     btns = page.locator(f"{switcher_sel} button")
     n = btns.count()
-    # Traverse forward AND backward: 0, 1, ..., n-1, ..., 0
-    order = list(range(n)) + list(range(n - 2, -1, -1))
+
+    snap_js = """([s, nx, bx, sw, cp]) => {
+      const sy = window.scrollY;
+      const sx = window.scrollX;
+      const docRect = (sel) => {
+        const el = document.querySelector(sel);
+        const r = el.getBoundingClientRect();
+        return { top: r.top + sy, bottom: r.bottom + sy, left: r.left + sx, right: r.right + sx, width: r.width, height: r.height };
+      };
+      const boxEl = document.querySelector(bx);
+      const bcs = getComputedStyle(boxEl);
+      const padX = parseFloat(bcs.paddingLeft) + parseFloat(bcs.paddingRight) + parseFloat(bcs.borderLeftWidth) + parseFloat(bcs.borderRightWidth);
+      const padY = parseFloat(bcs.paddingTop) + parseFloat(bcs.paddingBottom) + parseFloat(bcs.borderTopWidth) + parseFloat(bcs.borderBottomWidth);
+      const img = boxEl.querySelector('img');
+      const secR = docRect(s);
+      const nextR = docRect(nx);
+      const boxR = docRect(bx);
+      const swR = docRect(sw);
+      const capR = docRect(cp);
+      const imgR = img.getBoundingClientRect();
+      const imgFitsBox = (imgR.height <= boxR.height - padY + 1.0) && (imgR.width <= boxR.width - padX + 1.0);
+      return {
+        src: img.getAttribute('src'),
+        imgComplete: img.complete,
+        sec: secR,
+        next: nextR,
+        box: boxR,
+        switcher: swR,
+        caption: capR,
+        imgW: imgR.width,
+        imgH: imgR.height,
+        imgFitsBox,
+      };
+    }"""
+
     rows = []
-    for i in order:
-        btns.nth(i).click()
-        page.wait_for_timeout(120)
-        page.evaluate("() => Promise.all([...document.querySelectorAll('img')].map(img => img.decode ? img.decode().catch(()=>{}) : Promise.resolve()))")
-        page.wait_for_timeout(60)
-        m = page.evaluate(
-            """([s, nx, bx, cp]) => {
-              const se = document.querySelector(s).getBoundingClientRect();
-              const ne = document.querySelector(nx).getBoundingClientRect();
-              const be = document.querySelector(bx).getBoundingClientRect();
-              const ce = document.querySelector(cp).getBoundingClientRect();
-              const img = document.querySelector(bx + ' img');
-              const ir = img.getBoundingClientRect();
-              const padY = parseFloat(getComputedStyle(document.querySelector(bx)).paddingTop) + parseFloat(getComputedStyle(document.querySelector(bx)).paddingBottom) + parseFloat(getComputedStyle(document.querySelector(bx)).borderTopWidth) + parseFloat(getComputedStyle(document.querySelector(bx)).borderBottomWidth);
-              const imgFitsBox = ir.height <= be.height - padY + 1.0 && ir.width <= be.width + 1.0;
-              return { secH: se.height, nextTop: ne.top, boxH: be.height, capH: ce.height, imgFitsBox, imgH: ir.height, innerBoxH: be.height - padY };
+    # Baseline before any click
+    baseline = page.evaluate(snap_js, [sec_sel, next_sel, box_sel, switcher_sel, cap_sel])
+    baseline["step"] = "baseline"
+    baseline["tabIndex"] = 0
+    baseline["phase"] = "beforeClick"
+    rows.append(baseline)
+
+    order = list(range(1, n)) + list(range(n - 2, -1, -1))
+    for step_idx, tab_i in enumerate(order, 1):
+        # Click via DOM without extra sleep so pre-decode capture happens immediately after src swap!
+        pre_and_post = page.evaluate(
+            """async ([sw, tabIdx, snapSrc, args]) => {
+              const btn = document.querySelectorAll(sw + ' button')[tabIdx];
+              btn.click();
+              // Phase 1: IMMEDIATELY after click, before img.decode()!
+              const snapFn = eval('(' + snapSrc + ')');
+              const pre = snapFn(args);
+              // Phase 2: Wait for all image decodes + 1 animation frame
+              await Promise.all([...document.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => {}) : Promise.resolve()));
+              await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+              const post = snapFn(args);
+              return { pre, post };
             }""",
-            [sec_sel, next_sel, box_sel, cap_sel],
+            [switcher_sel, tab_i, snap_js, [sec_sel, next_sel, box_sel, switcher_sel, cap_sel]],
         )
-        m["tabIndex"] = i
-        rows.append(m)
-    def span(key: str) -> float:
-        vals = [r[key] for r in rows]
+        pre = pre_and_post["pre"]
+        pre["step"] = f"step{step_idx}_tab{tab_i}"
+        pre["tabIndex"] = tab_i
+        pre["phase"] = "afterClickPreDecode"
+        rows.append(pre)
+
+        post = pre_and_post["post"]
+        post["step"] = f"step{step_idx}_tab{tab_i}"
+        post["tabIndex"] = tab_i
+        post["phase"] = "afterDecode"
+        rows.append(post)
+
+    def span(path: tuple[str, str]) -> float:
+        vals = [r[path[0]][path[1]] for r in rows]
         return max(vals) - min(vals)
+
     deltas = {
-        "secHDelta": span("secH"),
-        "nextTopDelta": span("nextTop"),
-        "boxHDelta": span("boxH"),
-        "capHDelta": span("capH"),
+        "secHeightDelta": span(("sec", "height")),
+        "nextTopDelta": span(("next", "top")),
+        "boxHeightDelta": span(("box", "height")),
+        "boxTopDelta": span(("box", "top")),
+        "switcherHeightDelta": span(("switcher", "height")),
+        "switcherTopDelta": span(("switcher", "top")),
+        "captionHeightDelta": span(("caption", "height")),
+        "captionTopDelta": span(("caption", "top")),
         "allImagesFit": all(r["imgFitsBox"] for r in rows),
+        "rowCount": len(rows),
     }
     ok = (
-        deltas["secHDelta"] == 0
-        and deltas["nextTopDelta"] == 0
-        and deltas["boxHDelta"] == 0
-        and deltas["capHDelta"] == 0
+        deltas["secHeightDelta"] == 0.0
+        and deltas["nextTopDelta"] == 0.0
+        and deltas["boxHeightDelta"] == 0.0
+        and deltas["boxTopDelta"] == 0.0
+        and deltas["switcherHeightDelta"] == 0.0
+        and deltas["switcherTopDelta"] == 0.0
+        and deltas["captionHeightDelta"] == 0.0
+        and deltas["captionTopDelta"] == 0.0
         and deltas["allImagesFit"]
     )
     return {"pass": ok, "deltas": deltas, "rows": rows}
+
+
+def run_demo_strict(page, axis: str) -> dict[str, Any]:
+    """O4: Strict AND trajectory oracle for ALL 4 combos (Gửi thử + Gửi lại reset)."""
+    page.locator("#try-it").scroll_into_view_if_needed()
+    results = []
+    coord_prop = "left" if axis == "horizontal" else "top"
+    for d in ("a2w", "w2a"):
+        for k in ("text", "image"):
+            page.locator(f'[data-demo-dir="{d}"]').click()
+            page.locator(f'[data-demo-kind="{k}"]').click()
+            page.wait_for_timeout(60)
+            send_btn = page.locator("[data-demo-send]")
+
+            def one_send(label: str) -> dict[str, Any]:
+                pre = page.evaluate(f"() => document.querySelector('[data-demo-slip]').getBoundingClientRect().{coord_prop}")
+                send_btn.click()
+                # Read immediately after click (post resetSlipToOrigin) + mid + end
+                origin = page.evaluate(f"() => document.querySelector('[data-demo-slip]').getBoundingClientRect().{coord_prop}")
+                page.wait_for_timeout(200)
+                mid = page.evaluate(f"() => document.querySelector('[data-demo-slip]').getBoundingClientRect().{coord_prop}")
+                active_mid = page.evaluate("() => document.activeElement?.hasAttribute('data-demo-send') === true")
+                slip_txt = page.evaluate("() => (document.querySelector('[data-demo-slip]')?.textContent || '').trim()")
+                page.wait_for_timeout(850)
+                end = page.evaluate(f"() => document.querySelector('[data-demo-slip]').getBoundingClientRect().{coord_prop}")
+                end_btn = send_btn.text_content().strip()
+                active_end = page.evaluate("() => document.activeElement?.hasAttribute('data-demo-send') === true")
+                ok = (
+                    (mid > origin + 5.0)
+                    and (end > mid + 5.0)
+                    and (end > origin + 30.0)
+                    and (end_btn == "Gửi lại")
+                    and active_mid
+                    and active_end
+                    and ((k == "image" and "anh-chuyen-di" in slip_txt) or (k == "text" and "Họp" in slip_txt))
+                )
+                return {
+                    "label": label,
+                    "axis": axis,
+                    "pre": round(pre, 2),
+                    "originAfterReset": round(origin, 2),
+                    "mid": round(mid, 2),
+                    "end": round(end, 2),
+                    "activeMid": active_mid,
+                    "activeEnd": active_end,
+                    "endBtn": end_btn,
+                    "slipTxt": slip_txt,
+                    "ok": ok,
+                }
+
+            r1 = one_send("first_send")
+            r2 = one_send("resend_1")
+            r3 = one_send("resend_2")
+            # Confirm reset brought slip back to origin (within 2px of first send's origin)
+            reset_exact = abs(r2["originAfterReset"] - r1["originAfterReset"]) <= 2.0 and abs(r3["originAfterReset"] - r1["originAfterReset"]) <= 2.0
+            results.append({"dir": d, "kind": k, "resetExact": reset_exact, "runs": [r1, r2, r3], "ok": reset_exact and r1["ok"] and r2["ok"] and r3["ok"]})
+
+    # Race cancellation check
+    page.locator('[data-demo-dir="a2w"]').click()
+    page.locator('[data-demo-kind="text"]').click()
+    page.locator("[data-demo-send]").click()
+    page.wait_for_timeout(180)
+    page.locator('[data-demo-dir="w2a"]').click()
+    page.wait_for_timeout(1000)
+    race_ok = page.locator("[data-demo-send]").text_content().strip() == "Gửi thử" and "Đang chờ" in page.locator("[data-demo-dst-body]").text_content()
+    return {"pass": all(r["ok"] for r in results) and race_ok, "combos": results, "raceOk": race_ok}
 
 
 def main() -> int:
@@ -252,7 +507,7 @@ def main() -> int:
         report["checks"][name] = {"pass": ok, "detail": detail}
         print(f"[{'PASS' if ok else 'FAIL'}] {name}")
         if not ok:
-            failures.append(f"{name}: {json.dumps(detail, ensure_ascii=False)}")
+            failures.append(f"{name}: {json.dumps(detail, ensure_ascii=False)[:1200]}")
 
     try:
         with sync_playwright() as p:
@@ -265,9 +520,11 @@ def main() -> int:
             exe = next((c for c in exe_candidates if pathlib.Path(c).exists()), None)
             browser = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
 
-            # 1. ALL 5 viewports: clipping (viewport + internal container), shift (0px unrounded!), CTA alignment
-            shift_summary = {}
-            cta_summary = {}
+            shift_matrix: dict[str, Any] = {}
+            clip_matrix: dict[str, Any] = {}
+            cta_summary: dict[str, Any] = {}
+
+            # 1. All 5 standard viewports: full clipping state matrix + 3-phase unrounded shift
             for name, vw, vh in [
                 ("desktop_1440", 1440, 900),
                 ("small_desktop_1024", 1024, 768),
@@ -285,148 +542,116 @@ def main() -> int:
                 page.goto(base_url, wait_until="networkidle")
                 page.evaluate("() => { document.fonts.ready; document.querySelectorAll('.reveal').forEach(el => el.classList.add('is-visible')); }")
                 page.wait_for_timeout(200)
-                shot_path = OUT_DIR / f"{name}.png"
-                page.screenshot(path=str(shot_path), full_page=True, type="png")
-                layout = check_layout_and_clipping(page, vw)
-                ok_layout = layout["overflow"] <= 0 and not layout["viewportClipped"] and not layout["innerClipped"]
-                record(f"responsive_{name}", ok_layout and not console_errs and not page_errs, {**layout, "screenshot": str(shot_path), "consoleErrors": console_errs, "pageErrors": page_errs})
 
-                # Unrounded 0px layout shift on BOTH Windows & Android at ALL 5 viewports!
+                # Default clipping
+                vp_clips = [check_state_clipping(page, vw, "default")]
+
+                # Open ALL <details> and re-check internal clipping (incl. checksum wrapping!)
+                page.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = true; })")
+                page.wait_for_timeout(100)
+                vp_clips.append(check_state_clipping(page, vw, "details_open"))
+                if name == "mobile_320":
+                    page.locator("#release-details").scroll_into_view_if_needed()
+                    page.wait_for_timeout(100)
+                    page.locator("#download").screenshot(path=str(OUT_DIR / "details_open_320.png"), type="png")
+                # Close details before showcase shift check
+                page.evaluate("() => document.querySelectorAll('details').forEach(d => { d.open = false; })")
+
+                # Demo states clipping (text/photo × idle/sending/received)
+                page.locator("#try-it").scroll_into_view_if_needed()
+                for kind in ("text", "image"):
+                    page.locator(f'[data-demo-kind="{kind}"]').click()
+                    page.wait_for_timeout(60)
+                    vp_clips.append(check_state_clipping(page, vw, f"demo_{kind}_idle"))
+                    page.locator("[data-demo-send]").click()
+                    page.wait_for_timeout(250)
+                    vp_clips.append(check_state_clipping(page, vw, f"demo_{kind}_sending"))
+                    page.wait_for_timeout(750)
+                    vp_clips.append(check_state_clipping(page, vw, f"demo_{kind}_received"))
+                    if name == "mobile_320" and kind == "image":
+                        page.locator("#try-it").screenshot(path=str(OUT_DIR / "demo_photo_received_320.png"), type="png")
+
+                # Windows & Android tab switchers clipping + FULL 3-phase unrounded shift!
                 ws = measure_showcase_shift(page, "#windows", "#android", '[data-shot-switcher="win-preview"]', ".preview-box--desktop", '[data-shot-caption="win-preview"]')
                 as_ = measure_showcase_shift(page, "#android", "#privacy", '[data-shot-switcher="and-preview"]', ".preview-box--phone", '[data-shot-caption="and-preview"]')
-                shift_summary[name] = {"windows": ws["deltas"], "android": as_["deltas"], "pass": ws["pass"] and as_["pass"]}
+                shift_matrix[name] = {
+                    "windows": {"pass": ws["pass"], "deltas": ws["deltas"], "rows": ws["rows"]},
+                    "android": {"pass": as_["pass"], "deltas": as_["deltas"], "rows": as_["rows"]},
+                    "pass": ws["pass"] and as_["pass"],
+                }
 
-                # Screenshot ALL 3 Windows tabs at desktop (1440) AND mobile (390) to prove zero clipping!
-                if name in ("desktop_1440", "mobile_390"):
-                    page.locator("#windows").scroll_into_view_if_needed()
-                    tabs = page.locator('[data-shot-switcher="win-preview"] button')
-                    for ti in range(3):
-                        tabs.nth(ti).click()
-                        page.wait_for_timeout(180)
-                        page.locator(".preview-box--desktop").screenshot(path=str(OUT_DIR / f"win_tab{ti}_{vw}.png"), type="png")
-                        clip_tab = check_layout_and_clipping(page, vw)
-                        assert not clip_tab["innerClipped"], f"Clipping on win tab {ti} at {vw}: {clip_tab['innerClipped']}"
-                    tabs.nth(0).click()
+                # Check clipping on each Windows tab and Android tab
+                for ti in range(3):
+                    page.locator('[data-shot-switcher="win-preview"] button').nth(ti).click()
+                    page.wait_for_timeout(80)
+                    vp_clips.append(check_state_clipping(page, vw, f"win_tab_{ti}"))
+                page.locator('[data-shot-switcher="win-preview"] button').nth(0).click()
+                for ti in range(2):
+                    page.locator('[data-shot-switcher="and-preview"] button').nth(ti).click()
+                    page.wait_for_timeout(80)
+                    vp_clips.append(check_state_clipping(page, vw, f"and_tab_{ti}"))
+                page.locator('[data-shot-switcher="and-preview"] button').nth(0).click()
+
+                clip_ok = all(c["overflow"] <= 0 and not c["viewportClipped"] and not c["innerClipped"] for c in vp_clips)
+                clip_matrix[name] = {
+                    "pass": clip_ok,
+                    "statesChecked": len(vp_clips),
+                    "issues": [c for c in vp_clips if c["overflow"] > 0 or c["viewportClipped"] or c["innerClipped"]],
+                    "intentionalEllipsisSamples": [c["intentionalEllipsis"] for c in vp_clips if c["intentionalEllipsis"]][:3],
+                }
+                record(f"clipping_matrix_{name}", clip_ok and not console_errs and not page_errs, {
+                    "statesChecked": len(vp_clips),
+                    "issues": clip_matrix[name]["issues"],
+                    "consoleErrors": console_errs,
+                    "pageErrors": page_errs,
+                })
 
                 # Download CTA alignment on every 2-column viewport (> 780px)
                 if vw > 780:
                     page.locator("#download").scroll_into_view_if_needed()
                     cta = page.evaluate(
                         """() => {
-                          const btns = [...document.querySelectorAll('#download .download-cta')];
-                          const r = btns.map(b => b.getBoundingClientRect());
+                          const r = [...document.querySelectorAll('.download-cta')].map(el => el.getBoundingClientRect());
                           return { topDiff: Math.abs(r[0].top - r[1].top), bottomDiff: Math.abs(r[0].bottom - r[1].bottom), tops: [r[0].top, r[1].top] };
                         }"""
                     )
                     cta_summary[name] = cta
 
                 if name == "desktop_1440":
-                    # Capture key sections for Before/After comparison
-                    for sid in ["opening", "try-it", "windows", "android", "privacy", "download"]:
-                        loc = page.locator(f"#{sid}")
-                        loc.scroll_into_view_if_needed()
-                        page.wait_for_timeout(120)
-                        loc.screenshot(path=str(OUT_DIR / f"sec_{sid}.png"), type="png")
-
                     # Plain language check
-                    plain = page.evaluate(
+                    banned = [
+                        "update-manifest.json", "SHA-256", "std::filesystem", "Win32 API",
+                        "100% CPU", "Inno Setup", "6,30 MiB", "2,28 MiB", "API 26", "build 9",
+                        "WSS /v1/ws", "TLS 1.2+", "DPAPI", "AES-256-GCM", "SPKI",
+                        "REQUEST_INSTALL_PACKAGES", "VISIBILITY_PRIVATE", "data_extraction_rules",
+                        "specialUse", "lan_clipboard_receiver",
+                    ]
+                    main_text = page.evaluate(
                         """() => {
-                          const clone = document.body.cloneNode(true);
-                          clone.querySelectorAll('details, script, style').forEach(e => e.remove());
-                          const txt = clone.innerText || '';
-                          const banned = ['update-manifest.json', 'SHA-256', 'std::filesystem', 'Win32 API', 'Inno Setup', 'WSS /v1/ws', 'certSha256', 'DPAPI', 'AES-256-GCM', 'VISIBILITY_PRIVATE', 'REQUEST_INSTALL_PACKAGES', 'Electron', 'WebView2'];
-                          return {
-                            bannedFound: banned.filter(b => txt.includes(b)),
-                            hasYellowNotice: !!document.querySelector('.download-notice'),
-                            winSizePlain: document.querySelector('[data-manifest-text="windows.sizePlain"]')?.textContent?.trim(),
-                            andSizePlain: document.querySelector('[data-manifest-text="android.sizePlain"]')?.textContent?.trim(),
-                          };
+                          const clone = document.querySelector('main').cloneNode(true);
+                          clone.querySelectorAll('details').forEach(d => d.remove());
+                          return clone.innerText;
                         }"""
                     )
-                    record("plain_language_main_surface", not plain["bannedFound"] and not plain["hasYellowNotice"] and plain["winSizePlain"] == "Khoảng 6,6 MB" and plain["andSizePlain"] == "Khoảng 2,4 MB", plain)
+                    found = [b for b in banned if b in main_text]
+                    has_yellow = page.evaluate("() => !!document.querySelector('.manifest-notice')")
+                    win_sz = page.locator('[data-manifest-text="windows.sizePlain"]').text_content().strip()
+                    and_sz = page.locator('[data-manifest-text="android.sizePlain"]').text_content().strip()
+                    record("plain_language_main_surface", not found and not has_yellow and "Khoảng 6,6 MB" == win_sz and "Khoảng 2,4 MB" == and_sz, {"bannedFound": found, "hasYellowNotice": has_yellow, "winSizePlain": win_sz, "andSizePlain": and_sz})
 
-                    # Expanded <details> clipping + real clipboard readText + live announcement check
-                    page.locator("#release-details summary").click()
-                    page.wait_for_timeout(150)
-                    dl_clip = check_layout_and_clipping(page, vw)
-                    page.locator("#release-details").screenshot(path=str(OUT_DIR / "after_download_details_1440.png"), type="png")
-                    manifest_disk = json.loads((SITE_DIR / "update-manifest.json").read_text(encoding="utf-8"))
-                    w, a = manifest_disk["windows"], manifest_disk["android"]
-                    page.locator('[data-copy-target="windows.sha256"]').click()
-                    page.wait_for_timeout(150)
-                    clip_win = page.evaluate("() => navigator.clipboard.readText()")
-                    live_win = page.locator("#copy-live").text_content().strip()
-                    page.locator('[data-copy-target="android.sha256"]').click()
-                    page.wait_for_timeout(150)
-                    clip_and = page.evaluate("() => navigator.clipboard.readText()")
-                    live_and = page.locator("#copy-live").text_content().strip()
-                    win_aria = page.locator('[data-copy-target="windows.sha256"]').get_attribute("aria-label")
-                    and_aria = page.locator('[data-copy-target="android.sha256"]').get_attribute("aria-label")
-                    record(
-                        "manifest_details_wrap_and_real_clipboard",
-                        not dl_clip["innerClipped"] and clip_win == w["sha256"] and clip_and == a["sha256"]
-                        and win_aria != and_aria and "Windows" in live_win and "Android" in live_and,
-                        {"innerClipped": dl_clip["innerClipped"], "clipWinMatch": clip_win == w["sha256"], "clipAndMatch": clip_and == a["sha256"], "winAria": win_aria, "andAria": and_aria, "liveWin": live_win, "liveAnd": live_and},
-                    )
-
-                    # Demo: ALL 4 combos + payload distinction + 3 CONSECUTIVE "Gửi lại" verifying real .demo-slip movement + focus retention + race cancel!
-                    page.locator("#try-it").scroll_into_view_if_needed()
-                    demo_combos = []
-                    for d in ["a2w", "w2a"]:
-                        for k in ["text", "image"]:
-                            page.locator(f'[data-demo-dir="{d}"]').click()
-                            page.locator(f'[data-demo-kind="{k}"]').click()
-                            slip_txt = page.locator("[data-demo-slip]").text_content().strip()
-                            send_btn = page.locator("[data-demo-send]")
-                            send_btn.focus()
-                            send_btn.click()
-                            mid_info = page.evaluate(
-                                """() => {
-                                  const s = document.querySelector('[data-demo-slip]');
-                                  const tr = document.querySelector('.demo-track-line').getBoundingClientRect();
-                                  return { activeIsSend: document.activeElement?.hasAttribute('data-demo-send') === true, startStyle: getComputedStyle(s).insetInlineStart, opacity: getComputedStyle(s).opacity, trackW: tr.width };
-                                }"""
-                            )
-                            page.wait_for_timeout(950)
-                            end_btn = send_btn.text_content().strip()
-                            end_focus = page.evaluate("() => document.activeElement?.hasAttribute('data-demo-send') === true")
-                            demo_combos.append({"dir": d, "kind": k, "slipTxt": slip_txt, "midInfo": mid_info, "endBtn": end_btn, "endFocus": end_focus, "ok": end_btn == "Gửi lại" and mid_info["activeIsSend"] and end_focus and ((k == "image" and "anh-chuyen-di" in slip_txt) or (k == "text" and "Họp" in slip_txt))})
-
-                    # 3 consecutive sends on the same selection verifying slip actually resets to origin (left < mid < right) every time!
-                    page.locator('[data-demo-dir="a2w"]').click()
-                    page.locator('[data-demo-kind="image"]').click()
-                    consecutive = []
-                    for run_i in range(3):
-                        send_btn = page.locator("[data-demo-send]")
-                        before_x = page.evaluate("() => document.querySelector('[data-demo-slip]').getBoundingClientRect().left")
-                        send_btn.click()
-                        page.wait_for_timeout(160)
-                        mid_x = page.evaluate("() => document.querySelector('[data-demo-slip]').getBoundingClientRect().left")
-                        page.wait_for_timeout(850)
-                        end_x = page.evaluate("() => document.querySelector('[data-demo-slip]').getBoundingClientRect().left")
-                        moved = (mid_x > before_x + 5) or (end_x > mid_x + 5)
-                        consecutive.append({"run": run_i + 1, "beforeX": round(before_x, 1), "midX": round(mid_x, 1), "endX": round(end_x, 1), "moved": moved})
-                    # Capture mid-flight screenshot of photo slip crossing bridge!
-                    page.locator("[data-demo-send]").click()
-                    page.wait_for_timeout(320)
-                    page.locator("#try-it").screenshot(path=str(OUT_DIR / "sec_try-it_sending_photo.png"), type="png")
-                    page.wait_for_timeout(700)
-                    # Race cancel
-                    page.locator('[data-demo-dir="a2w"]').click()
-                    page.locator('[data-demo-kind="text"]').click()
-                    page.locator("[data-demo-send]").click()
-                    page.wait_for_timeout(180)
-                    page.locator('[data-demo-dir="w2a"]').click()
-                    page.wait_for_timeout(1000)
-                    race_ok = page.locator("[data-demo-send]").text_content().strip() == "Gửi thử" and "Đang chờ" in page.locator("[data-demo-dst-body]").text_content()
-                    record("interactive_demo_4_combos_3_resends_and_race", all(c["ok"] for c in demo_combos) and all(r["moved"] for r in consecutive) and race_ok, {"combos": demo_combos, "consecutive": consecutive, "raceOk": race_ok})
+                    # O4 strict demo trajectory on horizontal desktop track
+                    demo_desktop = run_demo_strict(page, "horizontal")
+                    record("demo_strict_trajectory_desktop_4combos_3runs", demo_desktop["pass"], demo_desktop)
 
                     # Check no #f59e0b inside demo SVG
                     demo_no_orange = page.evaluate("() => !document.querySelector('#exchange-demo').innerHTML.toLowerCase().includes('#f59e0b')")
                     record("demo_svg_uses_tokens_no_orange", demo_no_orange, {"demo_no_orange": demo_no_orange})
 
-                    # WCAG AA contrast across states
-                    targets = [
+                    # R2-A05: WCAG 2.2 AA Text contrast (SC 1.4.3) + Non-text state/focus contrast (SC 1.4.11)
+                    # Open release-details so .copy-btn is visible for hover/focus/default measurements
+                    page.locator("#release-details summary").click()
+                    page.wait_for_timeout(100)
+                    text_targets = [
                         ("h1.hero-title", "default"), (".lead", "default"), (".nav-side a", "default"), (".nav-side a", "hover"),
                         (".nav-side a[data-ts-keep]", "default"), (".ts-button--primary", "default"), (".ts-button--primary", "hover"),
                         (".ts-button--primary", "active"), (".ts-button--primary", "focus"), (".ts-button--dark", "default"),
@@ -436,8 +661,25 @@ def main() -> int:
                         (".download-size", "default"), (".copy-btn", "default"), (".copy-btn", "hover"),
                         (".docs-list a .docs-title", "default"), (".docs-list a .docs-desc", "default"), (".site-footer", "default"),
                     ]
-                    c_res = [measure_contrast(page, s, st) for s, st in targets]
-                    record("wcag_aa_contrast_states", all(r["pass"] for r in c_res), c_res)
+                    t_res = [measure_text_contrast(page, s, st) for s, st in text_targets]
+                    record("wcag_aa_text_contrast_sc143", all(r["pass"] for r in t_res), t_res)
+
+                    # Ensure demo received state for SC 1.4.11 checks
+                    page.locator('[data-demo-dir="a2w"]').click()
+                    page.locator('[data-demo-kind="text"]').click()
+                    page.locator("[data-demo-send]").click()
+                    page.wait_for_timeout(1000)
+                    nt_res = [
+                        measure_nontext_contrast(page, ".ts-button--primary", "outlineColor", "Primary CTA focus-visible ring on light", tab_focus=True),
+                        measure_nontext_contrast(page, ".ts-button--dark", "outlineColor", "Dark CTA focus-visible ring on light", tab_focus=True),
+                        measure_nontext_contrast(page, "#setup details summary", "outlineColor", "Dark section disclosure focus-visible ring", tab_focus=True),
+                        measure_nontext_contrast(page, ".docs-list a", "outlineColor", "Footer doc link focus-visible ring on dark", tab_focus=True),
+                        measure_nontext_contrast(page, ".copy-btn", "outlineColor", "Copy button focus-visible ring on light", tab_focus=True),
+                        measure_nontext_contrast(page, ".demo-device--target.is-received", "borderTopColor", "Demo target received border vs paper surface"),
+                        measure_nontext_contrast(page, ".tab-btn-vertical[aria-pressed='true']", "borderLeftColor", "Active Windows tab accent border vs white"),
+                        measure_nontext_contrast(page, ".segmented button[aria-pressed='true']", "borderTopColor", "Selected segmented button contrast check"),
+                    ]
+                    record("wcag_aa_nontext_focus_sc1411", all(r["pass"] for r in nt_res), nt_res)
 
                     # Copy failure honesty
                     copy_fail = page.evaluate(
@@ -461,52 +703,197 @@ def main() -> int:
                         }"""
                     )
                     record("checksum_copy_failure_honesty", copy_fail["text"] == "Lỗi chép" and copy_exec["text"] == "Lỗi chép" and "Không thể sao chép" in copy_fail["live"], {"clipboardReject": copy_fail, "execFalse": copy_exec})
+
+                if name == "mobile_390":
+                    demo_mobile = run_demo_strict(page, "vertical")
+                    record("demo_strict_trajectory_mobile_vertical", demo_mobile["pass"], demo_mobile)
+
                 ctx.close()
 
-            record("zero_layout_shift_all_5_viewports", all(v["pass"] for v in shift_summary.values()), shift_summary)
-            record("download_cta_alignment_0px_2col", all(v["topDiff"] == 0 and v["bottomDiff"] == 0 for v in cta_summary.values()), cta_summary)
-
-            # 2a. Browser zoom 200% equivalent (640x450 @ deviceScaleFactor=2 — WCAG 1.4.10 reflow of 1280x900 desktop)
-            ctx_bz = browser.new_context(viewport={"width": 640, "height": 450}, device_scale_factor=2)
+            # 2a. Browser zoom 200% equivalent (640x450 @ DPR 2 — WCAG 1.4.10 reflow of 1280x900)
+            ctx_bz = browser.new_context(viewport={"width": 640, "height": 450}, device_scale_factor=2, permissions=["clipboard-read", "clipboard-write"])
             page_bz = ctx_bz.new_page()
             page_bz.goto(base_url, wait_until="networkidle")
             page_bz.evaluate("() => { document.fonts.ready; document.querySelectorAll('.reveal').forEach(e => e.classList.add('is-visible')); }")
-            page_bz.wait_for_timeout(150)
-            page_bz.screenshot(path=str(OUT_DIR / "browser_zoom_200pct_640.png"), full_page=False, type="png")
-            bz_layout = check_layout_and_clipping(page_bz, 640)
-            record("browser_zoom_200pct_reflow", bz_layout["overflow"] <= 0 and not bz_layout["viewportClipped"] and not bz_layout["innerClipped"], bz_layout)
+            page_bz.wait_for_timeout(550)
+            bz_shift_w = measure_showcase_shift(page_bz, "#windows", "#android", '[data-shot-switcher="win-preview"]', ".preview-box--desktop", '[data-shot-caption="win-preview"]')
+            bz_shift_a = measure_showcase_shift(page_bz, "#android", "#privacy", '[data-shot-switcher="and-preview"]', ".preview-box--phone", '[data-shot-caption="and-preview"]')
+            shift_matrix["browser_zoom_200pct_640"] = {"windows": bz_shift_w, "android": bz_shift_a, "pass": bz_shift_w["pass"] and bz_shift_a["pass"]}
+            # Interactive flows under zoom 200%
+            page_bz.locator("#try-it").scroll_into_view_if_needed()
+            page_bz.locator('[data-demo-kind="image"]').click()
+            page_bz.locator("[data-demo-send]").click()
+            page_bz.wait_for_timeout(1000)
+            bz_demo_clip = check_state_clipping(page_bz, 640, "zoom200_demo_photo_received")
+            page_bz.locator("#release-details summary").click()
+            page_bz.wait_for_timeout(100)
+            bz_open_clip = check_state_clipping(page_bz, 640, "zoom200_details_open")
+            win_sha_bz = page_bz.locator('[data-manifest-text="windows.sha256"]').text_content().strip()
+            page_bz.locator('[data-copy-target="windows.sha256"]').click()
+            page_bz.wait_for_timeout(120)
+            bz_clip_win = page_bz.evaluate("() => navigator.clipboard.readText()")
+            page_bz.locator("#release-details").scroll_into_view_if_needed()
+            page_bz.wait_for_timeout(100)
+            page_bz.screenshot(path=str(OUT_DIR / "zoom_200pct_details_open.png"), full_page=False, type="png")
+            bz_ok = (
+                bz_demo_clip["overflow"] <= 0 and not bz_demo_clip["viewportClipped"] and not bz_demo_clip["innerClipped"]
+                and bz_open_clip["overflow"] <= 0 and not bz_open_clip["viewportClipped"] and not bz_open_clip["innerClipped"]
+                and bz_clip_win == win_sha_bz and len(win_sha_bz) == 64
+            )
+            record("browser_zoom_200pct_interactive_flows", bz_ok, {"demoClip": bz_demo_clip, "openClip": bz_open_clip, "clipWinMatch": bz_clip_win == win_sha_bz})
             ctx_bz.close()
 
-            # 2b. Separate text resize 200% check (320px viewport, root fontSize = 32px)
-            ctx_tz = browser.new_context(viewport={"width": 320, "height": 740})
+            # 2b. Text resize 200% (320px viewport, root fontSize = 32px) — separate check!
+            ctx_tz = browser.new_context(viewport={"width": 320, "height": 740}, permissions=["clipboard-read", "clipboard-write"])
             page_tz = ctx_tz.new_page()
             page_tz.goto(base_url, wait_until="networkidle")
             page_tz.evaluate("() => { document.documentElement.style.fontSize = '32px'; document.querySelectorAll('.reveal').forEach(e => e.classList.add('is-visible')); }")
-            page_tz.wait_for_timeout(150)
-            page_tz.screenshot(path=str(OUT_DIR / "text_resize_200pct_320.png"), full_page=False, type="png")
-            tz_layout = check_layout_and_clipping(page_tz, 320)
-            page_tz.locator("#download").scroll_into_view_if_needed()
+            page_tz.wait_for_timeout(550)
+            tz_shift_w = measure_showcase_shift(page_tz, "#windows", "#android", '[data-shot-switcher="win-preview"]', ".preview-box--desktop", '[data-shot-caption="win-preview"]')
+            tz_shift_a = measure_showcase_shift(page_tz, "#android", "#privacy", '[data-shot-switcher="and-preview"]', ".preview-box--phone", '[data-shot-caption="and-preview"]')
+            shift_matrix["text_resize_200pct_320"] = {"windows": tz_shift_w, "android": tz_shift_a, "pass": tz_shift_w["pass"] and tz_shift_a["pass"]}
+            page_tz.locator("#try-it").scroll_into_view_if_needed()
+            page_tz.locator('[data-demo-kind="image"]').click()
+            page_tz.locator("[data-demo-send]").click()
+            page_tz.wait_for_timeout(1000)
+            tz_demo_clip = check_state_clipping(page_tz, 320, "text200_demo_photo_received")
+            page_tz.locator("#release-details summary").click()
+            page_tz.wait_for_timeout(100)
+            tz_open_clip = check_state_clipping(page_tz, 320, "text200_details_open")
+            and_sha_tz = page_tz.locator('[data-manifest-text="android.sha256"]').text_content().strip()
+            page_tz.locator('[data-copy-target="android.sha256"]').click()
             page_tz.wait_for_timeout(120)
-            page_tz.screenshot(path=str(OUT_DIR / "text_resize_200pct_320_download.png"), full_page=False, type="png")
-            record("text_resize_200pct_320", tz_layout["overflow"] <= 0 and not tz_layout["viewportClipped"] and not tz_layout["innerClipped"], tz_layout)
+            tz_clip_and = page_tz.evaluate("() => navigator.clipboard.readText()")
+            page_tz.locator("#release-details").scroll_into_view_if_needed()
+            page_tz.wait_for_timeout(100)
+            page_tz.screenshot(path=str(OUT_DIR / "text_resize_200pct_details_open.png"), full_page=False, type="png")
+            tz_ok = (
+                tz_demo_clip["overflow"] <= 0 and not tz_demo_clip["viewportClipped"] and not tz_demo_clip["innerClipped"]
+                and tz_open_clip["overflow"] <= 0 and not tz_open_clip["viewportClipped"] and not tz_open_clip["innerClipped"]
+                and tz_clip_and == and_sha_tz and len(and_sha_tz) == 64
+            )
+            record("text_resize_200pct_interactive_flows", tz_ok, {"demoClip": tz_demo_clip, "openClip": tz_open_clip, "clipAndMatch": tz_clip_and == and_sha_tz})
             ctx_tz.close()
 
-            # 3. Natural Tab / Shift+Tab keyboard traversal (no script .focus() shortcuts!)
-            ctx_kb = browser.new_context(viewport={"width": 1440, "height": 900})
+            # Record full 7-environment 3-phase shift matrix (with ALL raw rows!)
+            shift_summary_out = {
+                k: {
+                    "pass": v["pass"],
+                    "windowsDeltas": v["windows"]["deltas"],
+                    "androidDeltas": v["android"]["deltas"],
+                    "windowsRows": v["windows"]["rows"],
+                    "androidRows": v["android"]["rows"],
+                }
+                for k, v in shift_matrix.items()
+            }
+            record("zero_layout_shift_3phase_all5_plus_zoom", all(v["pass"] for v in shift_matrix.values()), shift_summary_out)
+            record("download_cta_alignment_0px_2col", all(v["topDiff"] == 0 and v["bottomDiff"] == 0 for v in cta_summary.values()), cta_summary)
+
+            # 3. R2-A04: FULL natural Tab / Shift+Tab + Enter/Space traversal (zero .focus()/.click()!)
+            ctx_kb = browser.new_context(viewport={"width": 1440, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
             page_kb = ctx_kb.new_page()
             page_kb.goto(base_url, wait_until="networkidle")
-            seen_order = []
-            for _ in range(18):
+            page_kb.evaluate("() => { document.fonts.ready; document.querySelectorAll('.reveal').forEach(e => e.classList.add('is-visible')); }")
+            visited: list[dict[str, str]] = []
+            activated: dict[str, Any] = {}
+            win_sha_kb = page_kb.locator('[data-manifest-text="windows.sha256"]').text_content().strip()
+            and_sha_kb = page_kb.locator('[data-manifest-text="android.sha256"]').text_content().strip()
+
+            for step in range(55):
                 page_kb.keyboard.press("Tab")
-                item = page_kb.evaluate("() => { const a = document.activeElement; return { tag: a.tagName, text: (a.textContent || '').trim().slice(0, 32), id: a.id || '' }; }")
-                seen_order.append(item)
-            # Shift+Tab moves backward
-            page_kb.keyboard.press("Shift+Tab")
-            after_shift = page_kb.evaluate("() => (document.activeElement.textContent || '').trim().slice(0, 32)")
-            # Trigger "Gửi thử" via Enter when tabbed to it later
-            found_skip = "Bỏ qua điều hướng" in seen_order[0]["text"]
-            reached_demo = any("Gửi thử" in x["text"] or "Điện thoại" in x["text"] for x in seen_order)
-            record("keyboard_natural_tab_order", found_skip and reached_demo and len(seen_order) == 18, {"order": seen_order, "afterShiftTab": after_shift})
+                cur = page_kb.evaluate(
+                    """() => {
+                      const a = document.activeElement;
+                      return {
+                        tag: a.tagName,
+                        id: a.id || '',
+                        cls: (a.className && typeof a.className === 'string') ? a.className.slice(0, 48) : '',
+                        text: (a.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40),
+                        aria: a.getAttribute('aria-label') || '',
+                        roleAttr: a.hasAttribute('data-demo-dir') ? 'demo-dir:' + a.getAttribute('data-demo-dir')
+                          : a.hasAttribute('data-demo-kind') ? 'demo-kind:' + a.getAttribute('data-demo-kind')
+                          : a.hasAttribute('data-demo-send') ? 'demo-send'
+                          : a.hasAttribute('data-shot-src') ? 'shot:' + a.getAttribute('data-shot-src').split('/').pop()
+                          : a.hasAttribute('data-copy-target') ? 'copy:' + a.getAttribute('data-copy-target')
+                          : (a.tagName === 'SUMMARY' ? 'summary:' + (a.closest('details')?.id || 'inline') : '')
+                      };
+                    }"""
+                )
+                visited.append(cur)
+                r = cur["roleAttr"]
+
+                if r == "demo-dir:w2a":
+                    page_kb.keyboard.press("Enter")
+                    activated["demo_dir_w2a"] = page_kb.evaluate("() => document.querySelector('[data-demo-dir=\"w2a\"]').getAttribute('aria-pressed') === 'true'")
+                elif r == "demo-kind:image":
+                    page_kb.keyboard.press("Space")
+                    activated["demo_kind_image"] = page_kb.evaluate("() => document.querySelector('[data-demo-kind=\"image\"]').getAttribute('aria-pressed') === 'true'")
+                elif r == "demo-send":
+                    # First send via Enter
+                    page_kb.keyboard.press("Enter")
+                    page_kb.wait_for_timeout(150)
+                    mid_label = page_kb.locator("[data-demo-send]").text_content().strip()
+                    mid_focus = page_kb.evaluate("() => document.activeElement?.hasAttribute('data-demo-send') === true")
+                    page_kb.wait_for_timeout(900)
+                    after_label = page_kb.locator("[data-demo-send]").text_content().strip()
+                    after_focus = page_kb.evaluate("() => document.activeElement?.hasAttribute('data-demo-send') === true")
+                    # Resend via Space!
+                    page_kb.keyboard.press("Space")
+                    page_kb.wait_for_timeout(150)
+                    resend_mid = page_kb.locator("[data-demo-send]").text_content().strip()
+                    resend_focus = page_kb.evaluate("() => document.activeElement?.hasAttribute('data-demo-send') === true")
+                    page_kb.wait_for_timeout(900)
+                    activated["demo_send_and_resend"] = (
+                        mid_label == "Đang gửi…" and mid_focus and after_label == "Gửi lại" and after_focus
+                        and resend_mid == "Đang gửi…" and resend_focus
+                    )
+                elif r.startswith("shot:"):
+                    page_kb.keyboard.press("Enter")
+                    page_kb.wait_for_timeout(40)
+                    activated[r] = page_kb.evaluate("(fn) => document.querySelector('#win-preview').src.includes(fn) || document.querySelector('#and-preview').src.includes(fn)", r.split(":", 1)[1])
+                elif r == "summary:release-details":
+                    page_kb.keyboard.press("Enter")
+                    page_kb.wait_for_timeout(80)
+                    activated["release_details_opened"] = page_kb.evaluate("() => document.getElementById('release-details').open === true")
+                elif r == "copy:windows.sha256":
+                    page_kb.keyboard.press("Enter")
+                    page_kb.wait_for_timeout(120)
+                    clip = page_kb.evaluate("() => navigator.clipboard.readText()")
+                    live = page_kb.locator("#copy-live").text_content().strip()
+                    activated["copy_win_kb"] = (clip == win_sha_kb and "Windows" in live)
+                elif r == "copy:android.sha256":
+                    page_kb.keyboard.press("Space")
+                    page_kb.wait_for_timeout(120)
+                    clip = page_kb.evaluate("() => navigator.clipboard.readText()")
+                    live = page_kb.locator("#copy-live").text_content().strip()
+                    activated["copy_and_kb"] = (clip == and_sha_kb and "Android" in live)
+                    break
+
+            # Explicit Shift+Tab reverse verification (check 5 steps match visited stack backwards!)
+            shift_ok = True
+            shift_trace = []
+            for back_i in range(2, 7):
+                if len(visited) < back_i:
+                    break
+                page_kb.keyboard.press("Shift+Tab")
+                cur_back = page_kb.evaluate("() => ({ text: (document.activeElement.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40), aria: document.activeElement.getAttribute('aria-label') || '' })")
+                expected = visited[-back_i]
+                # Dynamic copy buttons temporarily change visible text ("Sao chép" -> "Đã chép"); match accessible name when present!
+                match = (cur_back["aria"] == expected["aria"]) if expected["aria"] else (cur_back["text"] == expected["text"])
+                shift_trace.append({"got": cur_back, "expected": {"text": expected["text"], "aria": expected["aria"]}, "match": match})
+                if not match:
+                    shift_ok = False
+
+            required_acts = ["demo_dir_w2a", "demo_kind_image", "demo_send_and_resend", "release_details_opened", "copy_win_kb", "copy_and_kb"]
+            all_acts_ok = all(activated.get(k) is True for k in required_acts) and all(v for k, v in activated.items() if k.startswith("shot:"))
+            reached_copy = activated.get("copy_and_kb") is True
+            record("keyboard_full_natural_traversal_and_shift_tab", reached_copy and all_acts_ok and shift_ok, {
+                "stepsCount": len(visited),
+                "visitedSummary": [f"{v['tag']}:{v['roleAttr'] or v['text'][:24]}" for v in visited],
+                "activated": activated,
+                "shiftTabVerified": shift_ok,
+                "shiftTrace": shift_trace,
+            })
             ctx_kb.close()
 
             # 4. Mobile menu Escape + focus return
@@ -525,7 +912,7 @@ def main() -> int:
             record("mobile_menu_keyboard_escape", on_menu and exp1 == "true" and exp0 == "false" and back_menu, {"on_menu": on_menu, "exp1": exp1, "exp0": exp0, "back_menu": back_menu})
             ctx_m.close()
 
-            # 5. prefers-reduced-motion: reduce (CSS + instant demo)
+            # 5. prefers-reduced-motion: reduce
             ctx_rm = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
             page_rm = ctx_rm.new_page()
             page_rm.goto(base_url, wait_until="networkidle")

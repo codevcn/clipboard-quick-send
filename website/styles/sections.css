@@ -687,15 +687,23 @@
 .preview-caption {
   font-size: var(--text-small);
   color: var(--color-ink-muted);
-  min-block-size: 3.4em;
-  display: grid;
-  align-content: start;
 }
 
-@media (max-width: 560px) {
-  .preview-caption {
-    min-block-size: 4.8em;
-  }
+/* Reserve exact max height across all tab captions at every viewport and zoom level (0px shift) */
+.preview-caption-slot {
+  display: grid;
+  align-items: stretch;
+}
+
+.preview-caption-live,
+.preview-caption-sizer {
+  grid-area: 1 / 1;
+}
+
+.preview-caption-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
 }
 
 @media (max-width: 860px) {
