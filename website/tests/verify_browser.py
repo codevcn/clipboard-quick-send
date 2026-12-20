@@ -403,6 +403,12 @@ def main() -> int:
             page_z.screenshot(path=str(zoom_shot), full_page=False, type="png")
             zoom_layout = check_layout_and_clipping(page_z, 320)
             zoom_layout["screenshot"] = str(zoom_shot)
+            # Also capture 320px 200% zoom Download section (R2-O03 extra evidence)
+            page_z.locator("#download").scroll_into_view_if_needed()
+            page_z.wait_for_timeout(120)
+            zoom_dl_shot = OUT_DIR / "reflow_320_200pct_download.png"
+            page_z.screenshot(path=str(zoom_dl_shot), full_page=False, type="png")
+            zoom_layout["downloadScreenshot"] = str(zoom_dl_shot)
             # Flag exact brand/header/panel/checksum clipping
             record(
                 "reflow_320_text_zoom_200pct",
@@ -541,6 +547,84 @@ def main() -> int:
                                 "versionName": "9.9.9",
                                 "versionCode": 99,
                                 "downloadUrl": "javascript:alert(2)",
+                                "sha256": "b" * 64,
+                                "sizeBytes": 456,
+                                "notes": "bad",
+                            },
+                        }),
+                    ),
+                    "dự phòng",
+                ),
+                (
+                    "manifest_invalid_semver_leading_zero",
+                    lambda r: r.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body=json.dumps({
+                            "schemaVersion": 1,
+                            "windows": {
+                                "version": "01.5.2",
+                                "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v01.5.2/ClipboardQuickSend-Setup-01.5.2-win64.exe",
+                                "sha256": "a" * 64,
+                                "sizeBytes": 123,
+                                "notes": "bad",
+                            },
+                            "android": {
+                                "versionName": "1.6.0",
+                                "versionCode": 9,
+                                "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk",
+                                "sha256": "b" * 64,
+                                "sizeBytes": 456,
+                                "notes": "ok",
+                            },
+                        }),
+                    ),
+                    "dự phòng",
+                ),
+                (
+                    "manifest_invalid_url_port_443",
+                    lambda r: r.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body=json.dumps({
+                            "schemaVersion": 1,
+                            "windows": {
+                                "version": "1.5.2",
+                                "downloadUrl": "https://github.com:443/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe",
+                                "sha256": "a" * 64,
+                                "sizeBytes": 123,
+                                "notes": "bad",
+                            },
+                            "android": {
+                                "versionName": "1.6.0",
+                                "versionCode": 9,
+                                "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk?",
+                                "sha256": "b" * 64,
+                                "sizeBytes": 456,
+                                "notes": "bad",
+                            },
+                        }),
+                    ),
+                    "dự phòng",
+                ),
+                (
+                    "manifest_invalid_url_fragment_userinfo",
+                    lambda r: r.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body=json.dumps({
+                            "schemaVersion": 1,
+                            "windows": {
+                                "version": "1.5.2",
+                                "downloadUrl": "https://@github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe",
+                                "sha256": "a" * 64,
+                                "sizeBytes": 123,
+                                "notes": "bad",
+                            },
+                            "android": {
+                                "versionName": "1.6.0",
+                                "versionCode": 9,
+                                "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk#",
                                 "sha256": "b" * 64,
                                 "sizeBytes": 456,
                                 "notes": "bad",

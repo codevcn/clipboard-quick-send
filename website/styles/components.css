@@ -16,11 +16,11 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: var(--space-brand-gap);
   color: var(--color-ink);
   text-decoration: none;
   font-weight: var(--weight-bold);
-  font-size: 1.05rem;
+  font-size: var(--text-brand);
   letter-spacing: -0.015em;
   white-space: nowrap;
   flex-shrink: 0;
@@ -33,7 +33,7 @@
 .brand-mark {
   inline-size: 2.15rem;
   block-size: 2.15rem;
-  border-radius: 0.55rem;
+  border-radius: var(--radius-brand);
   flex-shrink: 0;
 }
 
@@ -46,7 +46,7 @@
 .nav-links {
   display: flex;
   align-items: center;
-  gap: clamp(0.7rem, 1.6vw, var(--space-md));
+  gap: var(--space-nav-gap);
   list-style: none;
   padding: 0;
 }
@@ -54,7 +54,7 @@
 .nav-links a {
   color: var(--color-ink-muted);
   text-decoration: none;
-  font-size: clamp(0.875rem, 0.8rem + 0.25vw, var(--text-ui));
+  font-size: var(--text-nav);
   font-weight: var(--weight-medium);
   white-space: nowrap;
   padding-block: var(--space-xs);
@@ -73,7 +73,7 @@
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: var(--space-compact-gap);
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   padding-inline: 0.8rem;
@@ -94,14 +94,14 @@
 
   .header-inner {
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--space-2sm);
   }
 
   .brand {
     flex: 1 1 auto;
     max-inline-size: 100%;
-    font-size: clamp(0.9rem, 0.78rem + 0.8vw, 1.05rem);
-    gap: clamp(0.45rem, 2vw, 0.7rem);
+    font-size: var(--text-brand-sm);
+    gap: var(--space-brand-gap-sm);
     min-inline-size: 0;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -156,7 +156,7 @@
 
   html:not(.js-ready) .nav-links {
     flex-wrap: wrap;
-    gap: 0.5rem 1rem;
+    gap: var(--space-2sm) var(--space-col-gap);
   }
 }
 
@@ -167,7 +167,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
+  gap: var(--space-inline-gap);
   min-block-size: 3rem;
   padding: var(--space-sm) 1.35rem;
   border: 0;
@@ -278,7 +278,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2sm);
   min-inline-size: 0;
   max-inline-size: 100%;
   padding: 0.6rem 0.75rem;

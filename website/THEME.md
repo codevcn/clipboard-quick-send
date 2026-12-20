@@ -21,11 +21,11 @@ Mọi thay đổi màu sắc, font chữ, tỷ lệ chữ, khoảng cách tái s
 
 - **Bắt buộc dùng token trong `tokens.css`:**
   - Mọi giá trị màu (`#hex`, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, `oklab()`, `color()`).
-  - Mọi `box-shadow`, `font-family`, `transition` duration/easing, scale chữ chuẩn (`--text-*`), bán kính bo góc chuẩn (`--radius-*`), khoảng cách chuẩn (`--space-*`).
+  - Mọi `box-shadow`, `font-family`, `font-size`, `border-radius`, `gap` (ngoài `0`), `transition` duration/easing (ngoài `none`).
   - Thẻ `<meta name="theme-color">` trong `index.html` dùng placeholder `__THEME_COLOR__`, được `build-site.mjs` trích tự động từ `--color-ink-surface` trong `tokens.css` (không nhập tay 2 nơi).
 - **Literal CSS được phép ngoài `tokens.css`:**
   - Breakpoint trong `@media (...)` (CSS thuần chưa hỗ trợ custom property trong media query).
-  - Kích thước hình học/tỷ lệ riêng của một section (vd: `max-inline-size: 16ch`, `19rem` cho khung điện thoại, `minmax(0, 1.65fr)`), hoặc `1px` / `2px` hairline border.
+  - Kích thước hình học/tỷ lệ riêng của một section (vd: `max-inline-size: 16ch`, `19rem` cho khung điện thoại, `minmax(0, 1.65fr)`), `padding` vi chỉnh nội bộ của control, hoặc `1px` / `2px` hairline border.
   - Từ khóa cấu trúc (`transparent`, `currentColor`, `none`, `auto`, `0`, `100%`).
 
 ## 3. Typography & Accessibility

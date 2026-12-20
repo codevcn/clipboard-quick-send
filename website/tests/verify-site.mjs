@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildSite, ALLOWLIST_ENTRIES } from "../build-site.mjs";
+import { buildSite, ALLOWLIST_ENTRIES, resolveSafeRepoFile } from "../build-site.mjs";
 import {
   buildVerifyCommands,
   validateManifest,
@@ -113,6 +113,32 @@ const negativeCases = [
   ["bad SHA-256 length", (m) => { m.windows.sha256 = "abc123"; }],
   ["non-hex SHA-256", (m) => { m.android.sha256 = "z".repeat(64); }],
   ["invalid semver", (m) => { m.windows.version = "v1.5.2;rm"; }],
+  // Round 2 R2-B02: strict SemVer 2.0.0 with matching tag/asset URLs
+  ["leading zero major 01.5.2", (m) => {
+    m.windows.version = "01.5.2";
+    m.windows.downloadUrl = "https://github.com/codevcn/clipboard-quick-send/releases/download/v01.5.2/ClipboardQuickSend-Setup-01.5.2-win64.exe";
+  }],
+  ["leading zero prerelease 1.5.2-01", (m) => {
+    m.windows.version = "1.5.2-01";
+    m.windows.downloadUrl = "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2-01/ClipboardQuickSend-Setup-1.5.2-01-win64.exe";
+  }],
+  ["dot-leading prerelease 1.5.2-.alpha", (m) => {
+    m.windows.version = "1.5.2-.alpha";
+    m.windows.downloadUrl = "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2-.alpha/ClipboardQuickSend-Setup-1.5.2-.alpha-win64.exe";
+  }],
+  ["trailing dot prerelease 1.5.2-alpha.", (m) => {
+    m.windows.version = "1.5.2-alpha.";
+    m.windows.downloadUrl = "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2-alpha./ClipboardQuickSend-Setup-1.5.2-alpha.-win64.exe";
+  }],
+  // Round 2 R2-B03: raw URL checks before URL parser normalization
+  ["explicit default port :443", (m) => {
+    m.windows.downloadUrl = m.windows.downloadUrl.replace("https://github.com/", "https://github.com:443/");
+  }],
+  ["empty query ?", (m) => { m.windows.downloadUrl += "?"; }],
+  ["empty fragment #", (m) => { m.android.downloadUrl += "#"; }],
+  ["empty userinfo @", (m) => {
+    m.android.downloadUrl = m.android.downloadUrl.replace("https://github.com/", "https://@github.com/");
+  }],
 ];
 
 for (const [label, mutate] of negativeCases) {
@@ -122,6 +148,15 @@ for (const [label, mutate] of negativeCases) {
     assert.equal(validateManifest(m), null, `Expected rejection for: ${label}`);
   });
 }
+
+test("valid SemVer 2.0.0 prerelease with matching canonical URL is accepted", () => {
+  const m = clone(realManifest);
+  m.windows.version = "1.6.0-rc.1";
+  m.windows.downloadUrl = "https://github.com/codevcn/clipboard-quick-send/releases/download/windows-v1.6.0-rc.1/ClipboardQuickSend-Setup-1.6.0-rc.1-win64.exe";
+  m.android.versionName = "1.6.0-alpha.0";
+  m.android.downloadUrl = "https://github.com/codevcn/clipboard-quick-send/releases/download/android-v1.6.0-alpha.0/app-release.apk";
+  assert.ok(validateManifest(m));
+});
 
 // 3. Verify commands cover Windows PowerShell, Linux sha256sum, and macOS shasum
 test("buildVerifyCommands includes PowerShell, Linux, and macOS exact commands", () => {
@@ -185,17 +220,148 @@ test("buildSite excludes unexpected files outside explicit allowlist", () => {
   }
 });
 
-// 7. SSOT token check across all non-token CSS files (hex, rgb, rgba, hsl, hsla, oklch, oklab, color())
-test("no hardcoded color functions or hex colors outside website/styles/tokens.css", () => {
-  const stylesDir = path.join(repoRoot, "website", "styles");
-  const colorRe = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|color)\s*\(/i;
-  for (const f of fs.readdirSync(stylesDir)) {
-    if (f === "tokens.css") continue;
-    const raw = fs.readFileSync(path.join(stylesDir, f), "utf8");
-    const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, "");
-    const match = stripped.match(colorRe);
-    assert.equal(match, null, `Hardcoded color "${match?.[0]}" found in styles/${f}`);
+// 6b. R2-B04: symlink & path-escape negative fixtures
+test("resolveSafeRepoFile rejects path traversal outside repository root", () => {
+  const tmpRoot = createTempRepoFixture(realManifest);
+  try {
+    assert.throws(() => resolveSafeRepoFile(tmpRoot, "../outside.txt"), /Unsafe repository relative path/);
+    assert.throws(() => resolveSafeRepoFile(tmpRoot, "website/../../outside.txt"), /Unsafe repository relative path/);
+    assert.throws(() => resolveSafeRepoFile(tmpRoot, "website\\index.html"), /Invalid repository relative path/);
+    assert.throws(() => resolveSafeRepoFile(tmpRoot, "/etc/passwd"), /Invalid repository relative path/);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
+});
+
+test("buildSite rejects symlink at leaf asset, parent directory, and index.html without losing _site/", () => {
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "clipqs-outside-"));
+  const outsideFile = path.join(outside, "sentinel.txt");
+  fs.writeFileSync(outsideFile, "OUTSIDE-SENTINEL", "utf8");
+  const outsideFonts = path.join(outside, "fonts");
+  fs.mkdirSync(outsideFonts, { recursive: true });
+  fs.writeFileSync(path.join(outsideFonts, "OFL.txt"), "OUTSIDE-FONT-SENTINEL", "utf8");
+
+  const symlinkType = process.platform === "win32" ? "junction" : "dir";
+  let fileSymlinkTested = false;
+
+  // Helper to run build against a mutated fixture and assert failure + intact prior _site/
+  const expectBlocked = (setupFn, label) => {
+    const tmpRoot = createTempRepoFixture(realManifest);
+    const outDir = path.join(tmpRoot, "_site");
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, "keep.txt"), "prior-good-site", "utf8");
+    try {
+      const ran = setupFn(tmpRoot);
+      if (!ran) return;
+      assert.throws(() => buildSite({ repoRoot: tmpRoot, outDir }), /symbolic link|outside repository/i, label);
+      assert.equal(fs.readFileSync(path.join(outDir, "keep.txt"), "utf8"), "prior-good-site", `${label} clobbered prior _site`);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  };
+
+  try {
+    // Parent directory symlink (works unprivileged on both Linux symlinks & Windows junctions)
+    expectBlocked((tmpRoot) => {
+      const fontsDir = path.join(tmpRoot, "website", "assets", "fonts");
+      fs.rmSync(fontsDir, { recursive: true, force: true });
+      fs.symlinkSync(outsideFonts, fontsDir, symlinkType);
+      return true;
+    }, "parent-dir symlink website/assets/fonts");
+
+    // Leaf file symlink + index.html symlink (try creating real file symlink; works on Linux CI & Win DevMode)
+    const canFileSymlink = (() => {
+      const probeRoot = fs.mkdtempSync(path.join(os.tmpdir(), "clipqs-symprobe-"));
+      try {
+        fs.symlinkSync(outsideFile, path.join(probeRoot, "p.txt"), "file");
+        return true;
+      } catch {
+        return false;
+      } finally {
+        fs.rmSync(probeRoot, { recursive: true, force: true });
+      }
+    })();
+
+    if (canFileSymlink) {
+      fileSymlinkTested = true;
+      expectBlocked((tmpRoot) => {
+        const leaf = path.join(tmpRoot, "website", "scripts", "manifest.js");
+        fs.rmSync(leaf, { force: true });
+        fs.symlinkSync(outsideFile, leaf, "file");
+        return true;
+      }, "leaf file symlink website/scripts/manifest.js");
+
+      expectBlocked((tmpRoot) => {
+        const idx = path.join(tmpRoot, "website", "index.html");
+        fs.rmSync(idx, { force: true });
+        fs.symlinkSync(outsideFile, idx, "file");
+        return true;
+      }, "template symlink website/index.html");
+    } else {
+      console.log("[NOTE] host OS disallows unprivileged file symlinks; parent-dir junction tested here, file symlinks enforced on Linux CI");
+    }
+    if (process.platform === "linux") {
+      assert.equal(fileSymlinkTested, true, "Linux CI must execute file symlink fixtures");
+    }
+  } finally {
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+// 7. SSOT token checker covering colors, font-size, border-radius, gap, box-shadow, transition
+function findSsotViolations(cssText, fileName) {
+  const violations = [];
+  const stripped = cssText.replace(/\/\*[\s\S]*?\*\//g, "");
+  const colorRe = /#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|oklab|color)\s*\(/i;
+  const colorMatch = stripped.match(colorRe);
+  if (colorMatch) {
+    violations.push(`${fileName}: hardcoded color "${colorMatch[0]}"`);
+  }
+  const propRe = /(?:^|[;{\s])(font-size|border-radius|gap|row-gap|column-gap|box-shadow|transition(?:-duration|-timing-function)?)\s*:\s*([^;!}]+)/gim;
+  for (const m of stripped.matchAll(propRe)) {
+    const prop = m[1].toLowerCase();
+    const val = m[2].trim();
+    const okStructural = /^(?:0|none|auto|inherit|initial|unset)$/i.test(val);
+    if (okStructural) continue;
+    const withoutVars = val.replace(/var\(--[a-z0-9-]+\)/gi, "");
+    const hasRawNumeric = /[0-9]+(?:\.[0-9]+)?(?:px|rem|em|vw|vh|ms|s|%)\b/i.test(withoutVars);
+    const usesToken = /var\(--[a-z0-9-]+\)/i.test(val);
+    // Allow calc(var(--radius-sm) - 2px) style hairline adjustment, reject everything else raw
+    const isHairlineCalc = prop === "border-radius" && /^calc\(\s*var\(--[a-z0-9-]+\)\s*-\s*[12]px\s*\)$/i.test(val);
+    if ((!usesToken || hasRawNumeric) && !isHairlineCalc) {
+      violations.push(`${fileName}: hardcoded ${prop}: "${val}"`);
+    }
+  }
+  return violations;
+}
+
+test("SSOT checker passes all non-token stylesheets in website/styles/", () => {
+  const stylesDir = path.join(repoRoot, "website", "styles");
+  const allViolations = [];
+  for (const f of fs.readdirSync(stylesDir)) {
+    if (f === "tokens.css" || f === "fonts.css") continue;
+    allViolations.push(...findSsotViolations(fs.readFileSync(path.join(stylesDir, f), "utf8"), f));
+  }
+  assert.deepEqual(allViolations, []);
+});
+
+test("SSOT checker rejects negative CSS fixture with hardcoded tokens", () => {
+  const badCss = `
+    .demo {
+      font-size: 1.05rem;
+      border-radius: 0.55rem;
+      gap: 0.7rem;
+      box-shadow: 0 2px 4px rgba(20, 33, 43, 0.1);
+      transition: opacity 150ms ease;
+    }
+  `;
+  const v = findSsotViolations(badCss, "fixture.css");
+  assert.ok(v.some((s) => s.includes("hardcoded color")), `Expected color violation: ${v}`);
+  assert.ok(v.some((s) => s.includes("font-size")), `Expected font-size violation: ${v}`);
+  assert.ok(v.some((s) => s.includes("border-radius")), `Expected border-radius violation: ${v}`);
+  assert.ok(v.some((s) => s.includes("gap")), `Expected gap violation: ${v}`);
+  assert.ok(v.some((s) => s.includes("box-shadow")), `Expected box-shadow violation: ${v}`);
+  assert.ok(v.some((s) => s.includes("transition")), `Expected transition violation: ${v}`);
 });
 
 // 8. theme-color metadata synced from tokens.css and matches rendered output

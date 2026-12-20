@@ -9,7 +9,7 @@
 .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  gap: clamp(2rem, 5vw, 4rem);
+  gap: var(--space-grid-lg);
   align-items: center;
 }
 
@@ -28,7 +28,7 @@
 .hero-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1rem;
+  gap: var(--space-row-gap) var(--space-col-gap);
   font-size: var(--text-small);
   color: var(--color-ink-muted);
 }
@@ -44,7 +44,7 @@
 .hero-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.85fr);
-  gap: clamp(var(--space-sm), 2vw, var(--space-md));
+  gap: var(--space-stage-gap);
   align-items: end;
 }
 
@@ -96,7 +96,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: var(--space-item);
 }
 
 .demo-label-note {
@@ -132,7 +132,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2sm);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
 }
@@ -159,7 +159,7 @@
 .demo-sample-image {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-sm);
 }
 
 .demo-sample-image img {
@@ -175,7 +175,7 @@
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 0.4rem;
+  gap: var(--space-compact-gap);
   padding-inline: 0.5rem;
   text-align: center;
   color: var(--color-ink-muted);
@@ -194,7 +194,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1.25rem;
+  gap: var(--space-2sm) var(--space-md);
   padding: 0.85rem var(--space-md);
   border-block-start: 1px solid var(--color-border);
   font-size: var(--text-xs);
@@ -271,7 +271,7 @@
 .showcase-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: clamp(2rem, 5vw, 4rem);
+  gap: var(--space-grid-lg);
   align-items: center;
 }
 
@@ -289,14 +289,14 @@
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 0.7rem;
+  gap: var(--space-brand-gap);
 }
 
 .feature-points li {
   padding-inline-start: 1.25rem;
   position: relative;
   color: var(--color-ink);
-  font-size: 0.97rem;
+  font-size: var(--text-feature);
 }
 
 .feature-points li::before {
@@ -328,7 +328,7 @@
 
 .showcase-metrics strong {
   display: block;
-  font-size: 1.15rem;
+  font-size: var(--text-metric);
   color: var(--color-ink);
 }
 
@@ -366,7 +366,7 @@
 .privacy-split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(2rem, 5vw, 3.5rem);
+  gap: var(--space-grid-md);
   margin-block-start: var(--space-lg);
 }
 
@@ -382,7 +382,7 @@
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-sm);
   font-size: var(--text-small);
   color: var(--color-ink-muted);
 }
@@ -407,7 +407,7 @@
 .download-notice {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-inline-gap);
   padding: 0.45rem 0.85rem;
   border-radius: var(--radius-sm);
   background: var(--color-update-bg);
@@ -441,7 +441,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2sm);
 }
 
 .download-version {
@@ -526,7 +526,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.35rem 1rem;
+  gap: var(--space-row-gap) var(--space-col-gap);
   padding-block: 1rem;
   text-decoration: none;
   color: var(--color-ink-on-dark);

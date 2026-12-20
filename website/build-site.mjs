@@ -4,7 +4,8 @@
  * - Copies ONLY an explicit per-file allowlist (never recursive directory copy).
  * - Syncs <meta name="theme-color"> directly from --color-ink-surface in styles/tokens.css.
  * - Replaces HTML placeholders in a single pass with a callback (safe for $, $&, $$).
- * - Stages into a temp directory and verifies exact inventory before replacing _site/.
+ * - Validates every source path component (parent dirs + leaf) via lstat and realpath inside repoRoot.
+ * - Replaces _site/ via staged replacement with backup rollback on rename failure.
  */
 
 import crypto from "node:crypto";
@@ -86,22 +87,65 @@ function listFilesRecursive(dir, baseDir = dir) {
   return out.sort();
 }
 
+function isInsideDir(realRoot, realTarget) {
+  const rel = path.relative(realRoot, realTarget);
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
+
+export function resolveSafeRepoFile(repoRoot, relPath, { optional = false } = {}) {
+  if (
+    typeof relPath !== "string" ||
+    relPath.length === 0 ||
+    relPath.includes("\\") ||
+    relPath.includes("\0") ||
+    relPath.startsWith("/")
+  ) {
+    throw new Error(`Invalid repository relative path: ${relPath}`);
+  }
+  const parts = relPath.split("/");
+  if (parts.some((seg) => seg === "" || seg === "." || seg === "..")) {
+    throw new Error(`Unsafe repository relative path: ${relPath}`);
+  }
+
+  const realRoot = fs.realpathSync(repoRoot);
+  let cur = repoRoot;
+  for (let i = 0; i < parts.length; i++) {
+    cur = path.join(cur, parts[i]);
+    let st;
+    try {
+      st = fs.lstatSync(cur);
+    } catch (err) {
+      if (optional && err && err.code === "ENOENT") return null;
+      throw new Error(`Missing source path: ${relPath}`);
+    }
+    if (st.isSymbolicLink()) {
+      throw new Error(`Refusing symbolic link in source path: ${relPath} (at "${parts.slice(0, i + 1).join("/")}")`);
+    }
+    const isLeaf = i === parts.length - 1;
+    if (isLeaf && !st.isFile()) {
+      throw new Error(`Source path must be a regular file: ${relPath}`);
+    }
+    if (!isLeaf && !st.isDirectory()) {
+      throw new Error(`Source parent path must be a directory: ${parts.slice(0, i + 1).join("/")}`);
+    }
+  }
+
+  const realFile = fs.realpathSync(cur);
+  if (!isInsideDir(realRoot, realFile)) {
+    throw new Error(`Source path resolves outside repository root: ${relPath}`);
+  }
+  return realFile;
+}
+
 function copyAllowlistedFile(repoRoot, tmpDir, entry) {
-  const srcPath = path.join(repoRoot, ...entry.src.split("/"));
-  if (!fs.existsSync(srcPath)) {
-    throw new Error(`Missing allowlisted asset: ${entry.src}`);
-  }
-  const st = fs.lstatSync(srcPath);
-  if (st.isSymbolicLink() || !st.isFile()) {
-    throw new Error(`Allowlisted asset must be a regular file (no symlink): ${entry.src}`);
-  }
+  const srcPath = resolveSafeRepoFile(repoRoot, entry.src);
   const dstPath = path.join(tmpDir, ...entry.dst.split("/"));
   fs.mkdirSync(path.dirname(dstPath), { recursive: true });
   fs.copyFileSync(srcPath, dstPath);
 }
 
 export function buildSite({ repoRoot = DEFAULT_REPO_ROOT, outDir = path.join(repoRoot, "_site") } = {}) {
-  const manifestPath = path.join(repoRoot, "update-manifest.json");
+  const manifestPath = resolveSafeRepoFile(repoRoot, "update-manifest.json");
   const manifestRaw = fs.readFileSync(manifestPath, "utf8");
   let manifestJson;
   try {
@@ -118,7 +162,7 @@ export function buildSite({ repoRoot = DEFAULT_REPO_ROOT, outDir = path.join(rep
   const win = manifest.windows;
   const and = manifest.android;
 
-  const tokensPath = path.join(repoRoot, "website", "styles", "tokens.css");
+  const tokensPath = resolveSafeRepoFile(repoRoot, "website/styles/tokens.css");
   const themeColor = extractThemeColor(fs.readFileSync(tokensPath, "utf8"));
 
   const verifyCommands = buildVerifyCommands(win, and);
@@ -160,7 +204,7 @@ export function buildSite({ repoRoot = DEFAULT_REPO_ROOT, outDir = path.join(rep
     __MANIFEST_JSON__: JSON.stringify(embeddedManifest).replaceAll("</", "<\\/"),
   });
 
-  const templatePath = path.join(repoRoot, "website", "index.html");
+  const templatePath = resolveSafeRepoFile(repoRoot, "website/index.html");
   const template = fs.readFileSync(templatePath, "utf8");
   const seenTokens = new Set();
   // Single-pass callback replacement: immune to $, $&, $$, and token-like substrings in notes!
@@ -188,8 +232,8 @@ export function buildSite({ repoRoot = DEFAULT_REPO_ROOT, outDir = path.join(rep
       expectedFiles.add(entry.dst);
     }
 
-    const cnameSrc = path.join(repoRoot, "website", "CNAME");
-    if (fs.existsSync(cnameSrc) && fs.lstatSync(cnameSrc).isFile()) {
+    const cnameSrc = resolveSafeRepoFile(repoRoot, "website/CNAME", { optional: true });
+    if (cnameSrc) {
       fs.copyFileSync(cnameSrc, path.join(tmpDir, "CNAME"));
       expectedFiles.add("CNAME");
     }
@@ -208,8 +252,24 @@ export function buildSite({ repoRoot = DEFAULT_REPO_ROOT, outDir = path.join(rep
       );
     }
 
-    fs.rmSync(outDir, { recursive: true, force: true });
-    fs.renameSync(tmpDir, outDir);
+    // Staged replacement with backup rollback (preserves previous outDir if rename fails).
+    const backupDir = path.join(path.dirname(outDir), `.${path.basename(outDir)}.bak-${process.pid}`);
+    fs.rmSync(backupDir, { recursive: true, force: true });
+    const hadOut = fs.existsSync(outDir);
+    if (hadOut) {
+      fs.renameSync(outDir, backupDir);
+    }
+    try {
+      fs.renameSync(tmpDir, outDir);
+    } catch (renameErr) {
+      if (hadOut && fs.existsSync(backupDir) && !fs.existsSync(outDir)) {
+        fs.renameSync(backupDir, outDir);
+      }
+      throw renameErr;
+    }
+    if (hadOut) {
+      fs.rmSync(backupDir, { recursive: true, force: true });
+    }
 
     const inventory = actualFiles.map((rel) => {
       const full = path.join(outDir, ...rel.split("/"));
