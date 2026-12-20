@@ -32,9 +32,17 @@
 
 ## Giao diện
 
-| Windows Desktop (đã kết nối) | Android App (màn hình chính) | Android App (đã kết nối) |
+### Windows Desktop (`v1.5.2`)
+
+| Đã kết nối | Chưa kết nối | Cài đặt |
 | :---: | :---: | :---: |
-| <img src="./evidence/screenshots/windows_main_connected.png" alt="Giao diện Windows Desktop đã kết nối" width="380" /> | <img src="./evidence/screenshots/android_release_ui.png" alt="Giao diện Android Release" width="190" /> | <img src="./evidence/screenshots/android_release_connected.png" alt="Giao diện Android đã kết nối" width="190" /> |
+| <img src="./evidence/screenshots/windows_main_connected.png" alt="Giao diện Windows Desktop đã kết nối" width="270" /> | <img src="./evidence/screenshots/windows_main.png" alt="Giao diện Windows Desktop chưa kết nối" width="270" /> | <img src="./evidence/screenshots/windows_settings.png" alt="Cửa sổ Cài đặt Windows Desktop" width="270" /> |
+
+### Android (`v1.6.0`)
+
+| Màn hình chính (đã kết nối) | Cài đặt & tùy chọn chạy nền |
+| :---: | :---: |
+| <img src="./evidence/screenshots/android_main_connected.png" alt="Giao diện Android v1.6.0 đã kết nối" width="230" /> | <img src="./evidence/screenshots/android_settings.png" alt="Cài đặt Android v1.6.0" width="230" /> |
 
 ## Bắt đầu nhanh
 
