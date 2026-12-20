@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "minProtocolVersion": 1,
   "windows": {
-    "version": "1.5.1",
-    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.1/ClipboardQuickSend-Setup-1.5.1-win64.exe",
-    "sha256": "21f644e60c3bcab8a7ccf7f10e6b6df20b54e30dc325f2f151c6ffcd9db17e43",
-    "sizeBytes": 6597652,
-    "notes": "Thêm icon lưu (lucide:save) ở bên trái nút 'Lưu thay đổi' trong cửa sổ Cài đặt."
+    "version": "1.5.2",
+    "downloadUrl": "https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe",
+    "sha256": "fb1a8ff7248f173373b8fffe09668c9af42aaa7075f95935aee5262c23042149",
+    "sizeBytes": 6602339,
+    "notes": "Sửa lỗi treo cứng (100% CPU) khi ngắt kết nối lúc đang gửi ảnh từ điện thoại (thay std::filesystem bằng Win32 API)."
   },
   "android": {
     "versionName": "1.5.1",
