@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.2"><img src="https://img.shields.io/badge/release-win%20v1.5.2%20%7C%20android%20v1.5.1-0D9488" alt="Release Windows v1.5.2 | Android v1.5.1" /></a>
+  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.6.0"><img src="https://img.shields.io/badge/release-win%20v1.5.2%20%7C%20android%20v1.6.0-0D9488" alt="Release Windows v1.5.2 | Android v1.6.0" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Android%208--16-14212B" alt="Platforms" />
   <img src="https://img.shields.io/badge/protocol-WSS%20%2B%20HTTPS%20(v1--draft)-0D9488" alt="Protocol v1-draft" />
   <img src="https://img.shields.io/badge/privacy-No%20Cloud%20%7C%20No%20History-14212B" alt="Privacy" />
@@ -23,7 +23,7 @@
 
 ## Tính năng nổi bật
 
-- **Chỉ truyền khi bạn bấm gửi (On-demand only):** Không theo dõi clipboard nền, không lưu lịch sử clipboard, không đồng bộ tự động, không qua máy chủ đám mây cho dữ liệu clipboard và không chạy Android background `Service`. (Tùy chọn tự động kiểm tra metadata phiên bản mới mỗi 12 giờ từ `update-manifest.json` trên GitHub; có thể tắt trong Cài đặt, không gửi dữ liệu clipboard hay ID thiết bị.)
+- **Chỉ truyền khi bạn bấm gửi (mặc định không chạy ngầm):** Không theo dõi clipboard nền, không lưu lịch sử clipboard, không đồng bộ tự động và không qua máy chủ đám mây cho dữ liệu clipboard. Trên Android có thêm công tắc tùy chọn **"Chạy nền chờ nhận từ máy tính"** (mặc định **Tắt**) để giữ kết nối LAN nhẹ bằng foreground notification và rung/bật thông báo khi PC gửi sang (không tự đọc clipboard; 1 chạm để nạp vào Clipboard). (Tùy chọn tự động kiểm tra metadata phiên bản mới mỗi 12 giờ từ `update-manifest.json` trên GitHub; có thể tắt trong Cài đặt, không gửi dữ liệu clipboard hay ID thiết bị.)
 - **Hỗ trợ văn bản & ảnh tĩnh hai chiều:**
   - Văn bản UTF-8 (giữ nguyên tiếng Việt Unicode, emoji, xuống dòng CRLF/LF).
   - Ảnh tĩnh `PNG`, `JPEG`, `WebP` (kiểm tra dung lượng, kích thước và `SHA-256` trước khi ghi vào clipboard).
@@ -32,7 +32,7 @@
   - Ghép nối lần đầu bằng mã **QR offline** (token CSPRNG 256-bit dùng 1 lần, hạn `300s` / 5 phút) kèm ghim đầy đủ `certSha256` / `SPKI` và tên host `SAN`.
   - Lưu khóa an toàn bằng **Windows DPAPI** (`CurrentUser`) và **Android Keystore** (`AES-256-GCM`).
 - **Giao diện tối giản cho người dùng cuối:**
-  - **Android:** Ô nhập chữ nhanh (không tự focus khi mở app, chạm ngoài để ẩn bàn phím, nút `X` chỉ xóa ô nhập), nút **"Chọn ảnh từ thư viện"** (Android Photo Picker gửi ngay), nhận chia sẻ từ **Share Sheet** (`image/*` & `text/plain`, kèm Direct Share shortcut tự gửi khi kết nối), nút **"Kết nối lại"**, thanh nút **"Gửi đến máy tính"** cố định ở đáy (tự đổi trạng thái khi chưa kết nối), **preview ảnh vừa nhận** kèm **Lightbox pinch-to-zoom**, lưu ảnh gốc (`Pictures/ClipboardQuickSend`) & tùy chọn **tự động lưu ảnh nhận được vào Thư viện**, **nút icon Cài đặt** kèm chấm tròn báo cập nhật (`#F59E0B`), mục **Cập nhật ứng dụng** (kiểm tra mỗi 12 giờ, mở trình duyệt tải APK từ GitHub để không cần quyền `REQUEST_INSTALL_PACKAGES`) và hộp thoại **Giới thiệu ứng dụng**.
+  - **Android:** Ô nhập chữ nhanh (không tự focus khi mở app, chạm ngoài để ẩn bàn phím, nút `X` chỉ xóa ô nhập), nút **"Chọn ảnh từ thư viện"** (Android Photo Picker gửi ngay), nhận chia sẻ từ **Share Sheet** (`image/*` & `text/plain`, kèm Direct Share shortcut tự gửi khi kết nối), nút **"Kết nối lại"**, thanh nút **"Gửi đến máy tính"** cố định ở đáy (tự đổi trạng thái khi chưa kết nối), **preview ảnh vừa nhận** kèm **Lightbox pinch-to-zoom**, lưu ảnh gốc (`Pictures/ClipboardQuickSend`), tùy chọn **tự động lưu ảnh nhận được vào Thư viện**, tùy chọn **"Chạy nền chờ nhận từ máy tính"** (mặc định **Tắt**; rung/thông báo bảo mật khi PC gửi sang, 1 chạm nạp Clipboard, tự lưu thẳng vào Thư viện nếu bật tự lưu ảnh, có nút **Tắt** ngay trên thông báo), **nút icon Cài đặt** kèm chấm tròn báo cập nhật (`#F59E0B`), mục **Cập nhật ứng dụng** (kiểm tra mỗi 12 giờ, mở trình duyệt tải APK từ GitHub để không cần quyền `REQUEST_INSTALL_PACKAGES`) và hộp thoại **Giới thiệu ứng dụng**.
   - **Windows:** Một tiến trình gọn nhẹ có ô nhập văn bản nhanh (nhấn vùng ngoài để bỏ focus, nút `X`, `Enter` để gửi / `Shift+Enter` xuống dòng, để trống gửi clipboard hiện tại), chấm tròn trạng thái kết nối, chấm tròn báo cập nhật (`#F59E0B`) trên thanh tiêu đề & menu khay hệ thống, nút **Ghép nối (QR)** đồng bộ giao diện nút hệ thống, nút **Gửi clipboard đến điện thoại** tự đổi sang **"Kết nối điện thoại để bắt đầu"** khi chưa kết nối, nút icon **Cài đặt**, nút **Ẩn ứng dụng** (xuống khay / `Esc`) & **Không ẩn, thoát hoàn toàn**, phím tắt toàn cục tùy chỉnh (`Ctrl`/`Alt`/`Shift` + phím, mặc định `Ctrl+Alt+8`), khởi động cùng Windows, hộp thoại chọn mục khi nhận nhiều mục, icon gửi đồng bộ (`lucide:send-horizontal`), mục **Cập nhật ứng dụng** (WinHTTP HTTPS + xác minh `SHA-256` & tự mở bộ cài) và hộp thoại **Giới thiệu ứng dụng**.
 - **Tự tìm thấy nhau trong mạng LAN:** Windows quảng bá DNS-SD và Android dò qua `NsdManager`, hỗ trợ nhập IP/cổng thủ công làm phương án dự phòng mà không bỏ qua kiểm tra TLS pinning.
 - **Branding đơn nguồn:** Một tệp [branding/logo.svg](./branding/logo.svg) duy nhất (*08 — Dot Matrix*) tự động sinh bộ icon cho Android, Windows App/Tray và trình cài đặt Inno Setup.
@@ -47,7 +47,7 @@
 
 1. **Tải bản cài đặt** tại trang [Releases](https://github.com/codevcn/clipboard-quick-send/releases):
    - Windows (`x64`, [v1.5.2](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.2)): `ClipboardQuickSend-Setup-1.5.2-win64.exe`
-   - Android (`API 26–36`, [v1.5.1](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.1)): `app-release.apk`
+   - Android (`API 26–36`, [v1.6.0](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.6.0)): `app-release.apk`
 2. **Cài đặt trên Windows:** Nháy chuột phải vào file Setup → **Run as administrator** (để tự thêm quy tắc tường lửa `Clipboard Quick Send (LAN TLS)` cho mạng Private/Domain LocalSubnet).
 3. **Cài đặt trên Android:** Mở `app-release.apk` và cài đặt.
 4. **Ghép nối lần đầu (chỉ 1 lần):**
@@ -66,7 +66,7 @@
 clipboard-quick-send/
 ├── apps/
 │   ├── windows/         # C++20 modular monolith (Win32 GUI/Tray, Boost.Asio/Beast, OpenSSL 3.6.5, WIC, libwebp)
-│   └── android/         # Kotlin foreground-only app (OkHttp 4.12.0, pinned SSLSocket WSS, AndroidKeyStore, ZXing)
+│   └── android/         # Kotlin app (mặc định foreground-only + tùy chọn FGS nền; OkHttp 4.12.0, pinned WSS, AndroidKeyStore, ZXing)
 │       └── paste-target # App phụ khác UID dùng kiểm thử ContentProvider cross-UID (C13)
 ├── branding/            # branding/logo.svg (Single Source of Truth) + dist/ + concepts-v2/
 ├── installer/           # Inno Setup script (ClipboardQuickSend.iss, onedir) + THIRD_PARTY_LICENSES.txt

@@ -2,7 +2,6 @@ package com.clipquicksend.app.ui
 
 import android.Manifest
 import android.app.Dialog
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,8 +16,6 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -45,11 +42,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.clipquicksend.app.AppRuntime
 import com.clipquicksend.app.BuildConfig
 import com.clipquicksend.app.R
 import com.clipquicksend.app.databinding.ActivityMainBinding
+import com.clipquicksend.app.media.MediaStoreImageSaver
 import com.clipquicksend.app.protocol.ItemKind
 import com.clipquicksend.app.security.AndroidAppSettings
+import com.clipquicksend.app.service.BackgroundReceiveService
 import com.clipquicksend.app.transfer.ConnectionStatus
 import com.clipquicksend.app.transfer.MainUiState
 import com.clipquicksend.app.transfer.PendingIncomingConfirmation
@@ -94,6 +94,9 @@ class MainActivity : AppCompatActivity() {
     private var pendingSavePreview: ReceivedImagePreview? = null
     private var lastAutoSavedFileName: String? = null
     private var activeLightboxDialog: Dialog? = null
+    private var activeBgClipDialog: AlertDialog? = null
+    private var pendingApplyFromNotification: Boolean = false
+    private var lastServiceSyncedRunning: Boolean? = null
 
     private var availableUpdate: AndroidUpdateInfo? = null
     private var updateCheckInProgress: Boolean = false
@@ -160,6 +163,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    private val notifPermLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) {
+                Toast.makeText(
+                    this,
+                    "Đã bật chạy nền, nhưng quyền thông báo đang tắt nên bạn sẽ không thấy cảnh báo rung.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -175,7 +189,11 @@ class MainActivity : AppCompatActivity() {
         }
         applyWindowInsets()
 
-        controller = TransferController(this)
+        controller = AppRuntime.getController(this)
+        val appCtx = applicationContext
+        controller.onBackgroundClipConsumed = {
+            BackgroundReceiveService.cancelIncomingNotification(appCtx)
+        }
         sendBtnIcon = ContextCompat.getDrawable(this, R.drawable.ic_send_horizontal)
         setupInputControls()
         setupButtons()
@@ -183,7 +201,11 @@ class MainActivity : AppCompatActivity() {
         maybeAutoCheckUpdates()
 
         if (savedInstanceState == null) {
-            deferredExternalSend = extractSharePayload(intent)
+            if (intent?.action == BackgroundReceiveService.ACTION_APPLY_PENDING_CLIP) {
+                pendingApplyFromNotification = true
+            } else {
+                deferredExternalSend = extractSharePayload(intent)
+            }
         }
         // Keep focus off EditText on launch.
         binding.rootLayout.requestFocus()
@@ -192,6 +214,13 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == BackgroundReceiveService.ACTION_APPLY_PENDING_CLIP) {
+            pendingApplyFromNotification = true
+            if (activityWindowFocus) {
+                handlePendingBackgroundClipOnFocus()
+            }
+            return
+        }
         val payload = extractSharePayload(intent) ?: return
         if (activityStarted) {
             dispatchExternalSend(payload)
@@ -204,6 +233,10 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         activityStarted = true
         controller.onForegroundStart()
+        if (controller.isBackgroundReceiveActive()) {
+            BackgroundReceiveService.start(this)
+            lastServiceSyncedRunning = true
+        }
         val pending = deferredExternalSend
         deferredExternalSend = null
         if (pending != null) {
@@ -230,6 +263,8 @@ class MainActivity : AppCompatActivity() {
         dlgConfirmFocusGrace = false
         activeConfirmationDialog?.dismiss()
         activeConfirmationDialog = null
+        activeBgClipDialog?.dismiss()
+        activeBgClipDialog = null
         activeLightboxDialog?.dismiss()
         activeLightboxDialog = null
         updateControllerWindowFocus()
@@ -241,7 +276,9 @@ class MainActivity : AppCompatActivity() {
         previewBitmap = null
         updateCheckJob?.cancel()
         refreshSettingsUpdateUi = null
-        controller.destroy()
+        if (isFinishing && !controller.isBackgroundReceiveActive()) {
+            AppRuntime.destroyIfIdle()
+        }
         super.onDestroy()
     }
 
@@ -252,6 +289,52 @@ class MainActivity : AppCompatActivity() {
             dlgConfirmFocusGrace = false
         }
         updateControllerWindowFocus()
+        if (hasFocus) {
+            handlePendingBackgroundClipOnFocus()
+        }
+    }
+
+    private fun handlePendingBackgroundClipOnFocus() {
+        val pending = controller.peekPendingBackgroundClip() ?: run {
+            pendingApplyFromNotification = false
+            return
+        }
+        val forceImmediate = pendingApplyFromNotification ||
+            !controller.getSettings().confirmBeforeApplyingClipboard
+        pendingApplyFromNotification = false
+        if (forceImmediate) {
+            val msg = controller.consumePendingBackgroundClipIfReady(hasWindowFocus = true)
+            if (!msg.isNullOrBlank()) {
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        if (activeBgClipDialog?.isShowing == true) return
+        val kindDesc = if (pending.itemMeta.kind == ItemKind.IMAGE) {
+            "ảnh (${pending.itemMeta.sizeBytes / 1024} KiB)"
+        } else {
+            "văn bản (${pending.itemMeta.sizeBytes} bytes)"
+        }
+        val dlg = AlertDialog.Builder(this)
+            .setTitle("Nhận clipboard từ máy tính")
+            .setMessage("Máy tính đã gửi $kindDesc khi ứng dụng chạy nền. Bạn có muốn nạp vào Clipboard không?")
+            .setPositiveButton("Lưu vào Clipboard") { _, _ ->
+                activeBgClipDialog = null
+                val msg = controller.consumePendingBackgroundClipIfReady(hasWindowFocus = true)
+                if (!msg.isNullOrBlank()) {
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("Bỏ qua") { _, _ ->
+                activeBgClipDialog = null
+                controller.discardPendingBackgroundClip()
+            }
+            .setOnCancelListener {
+                activeBgClipDialog = null
+            }
+            .create()
+        activeBgClipDialog = dlg
+        dlg.show()
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -551,6 +634,21 @@ class MainActivity : AppCompatActivity() {
 
         updateDirectShareShortcut(state.serverName)
 
+        binding.tvPrivacyFooter.text = if (state.backgroundReceiveEnabled) {
+            "Đang bật chạy nền chờ nhận từ máy tính • Chỉ đọc clipboard khi bạn bấm gửi"
+        } else {
+            "Chỉ đọc và truyền clipboard khi bạn bấm nút • Không chạy ngầm"
+        }
+        val shouldRunBg = state.backgroundReceiveEnabled && state.connectionStatus != ConnectionStatus.NOT_PAIRED
+        if (activityStarted && shouldRunBg != lastServiceSyncedRunning) {
+            lastServiceSyncedRunning = shouldRunBg
+            if (shouldRunBg) {
+                BackgroundReceiveService.start(this)
+            } else {
+                BackgroundReceiveService.stop(this)
+            }
+        }
+
         binding.tvTransferMessage.text = state.transferMessage
         binding.layoutProgressRow.visibility = if (state.isTransferActive) View.VISIBLE else View.GONE
         binding.progressTransfer.setProgressCompat(state.progressPercent, true)
@@ -661,6 +759,7 @@ class MainActivity : AppCompatActivity() {
         val swAutoCheck = view.findViewById<SwitchMaterial>(R.id.switchAutoCheckUpdates)
         val swConfirm = view.findViewById<SwitchMaterial>(R.id.switchConfirmReceive)
         val swAutoSave = view.findViewById<SwitchMaterial>(R.id.switchAutoSaveImages)
+        val swBgReceive = view.findViewById<SwitchMaterial>(R.id.switchBackgroundReceive)
         val tvSummary = view.findViewById<TextView>(R.id.tvPairedServerSummary)
         val layoutOpenAbout = view.findViewById<View>(R.id.layoutOpenAbout)
         val tvVersionBadge = view.findViewById<TextView>(R.id.tvSettingsVersionBadge)
@@ -677,6 +776,7 @@ class MainActivity : AppCompatActivity() {
         swAutoCheck.isChecked = currentSettings.autoCheckUpdates
         swConfirm.isChecked = currentSettings.confirmBeforeApplyingClipboard
         swAutoSave.isChecked = currentSettings.autoSaveReceivedImages
+        swBgReceive.isChecked = currentSettings.backgroundReceiveEnabled
 
         val bindUpdateSection: () -> Unit = {
             val info = availableUpdate
@@ -727,20 +827,47 @@ class MainActivity : AppCompatActivity() {
             .setView(view)
             .setPositiveButton("Lưu") { _, _ ->
                 val latest = controller.getSettings()
+                val wantBg = swBgReceive.isChecked
                 controller.saveSettings(
                     AndroidAppSettings(
                         confirmBeforeApplyingClipboard = swConfirm.isChecked,
                         autoSaveReceivedImages = swAutoSave.isChecked,
+                        backgroundReceiveEnabled = wantBg,
                         autoCheckUpdates = swAutoCheck.isChecked,
                         lastUpdateCheckMs = latest.lastUpdateCheckMs
                     )
                 )
+                if (wantBg) {
+                    controller.onBackgroundModeEnabled()
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    if (controller.trustStore.loadPairedServer() != null) {
+                        BackgroundReceiveService.start(this)
+                        lastServiceSyncedRunning = true
+                    } else {
+                        Toast.makeText(
+                            this,
+                            "Đã bật chạy nền — dịch vụ sẽ tự kích hoạt sau khi bạn ghép nối máy tính.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } else {
+                    controller.onBackgroundModeDisabled()
+                    BackgroundReceiveService.stop(this)
+                    lastServiceSyncedRunning = false
+                }
             }
             .setNegativeButton("Đóng", null)
 
         if (paired != null) {
             builder.setNeutralButton("Ngắt ghép nối") { _, _ ->
                 controller.unpairServer()
+                BackgroundReceiveService.stop(this)
+                lastServiceSyncedRunning = false
                 Toast.makeText(this, "Đã ngắt ghép nối khỏi ${paired.serverName}", Toast.LENGTH_SHORT).show()
             }
         }
@@ -859,7 +986,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         binding.cardReceivedImage.visibility = View.VISIBLE
-        if (controller.getSettings().autoSaveReceivedImages &&
+        if (!preview.alreadyAutoSaved &&
+            controller.getSettings().autoSaveReceivedImages &&
             preview.providerFileName != lastAutoSavedFileName
         ) {
             lastAutoSavedFileName = preview.providerFileName
@@ -1009,30 +1137,7 @@ class MainActivity : AppCompatActivity() {
         mimeType: String,
         displayName: String
     ): Boolean = withContext(Dispatchers.IO) {
-        val resolver = contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/ClipboardQuickSend")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        var createdUri: Uri? = null
-        try {
-            val input = resolver.openInputStream(sourceUri) ?: return@withContext false
-            createdUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: return@withContext false
-            input.use { src ->
-                resolver.openOutputStream(createdUri)?.use { dst ->
-                    src.copyTo(dst, 64 * 1024)
-                } ?: throw IllegalStateException("Cannot open output stream")
-            }
-            val doneValues = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
-            resolver.update(createdUri, doneValues, null, null)
-            true
-        } catch (_: Throwable) {
-            createdUri?.let { runCatching { resolver.delete(it, null, null) } }
-            false
-        }
+        MediaStoreImageSaver.saveImageToGallery(this@MainActivity, sourceUri, mimeType, displayName) != null
     }
 
     private suspend fun copyUriToDestination(sourceUri: Uri, destUri: Uri): Boolean =

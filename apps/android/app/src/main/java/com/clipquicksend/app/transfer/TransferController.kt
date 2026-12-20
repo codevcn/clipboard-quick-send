@@ -10,6 +10,7 @@ import com.clipquicksend.app.clipboard.PreparedIncomingClip
 import com.clipquicksend.app.clipboard.StagedOutgoingBatch
 import com.clipquicksend.app.clipboard.StagedOutgoingItem
 import com.clipquicksend.app.discovery.MdnsDiscoveryManager
+import com.clipquicksend.app.media.MediaStoreImageSaver
 import com.clipquicksend.app.network.ClipHttpClient
 import com.clipquicksend.app.network.ClipWsClient
 import com.clipquicksend.app.network.WsEventListener
@@ -80,7 +81,17 @@ data class ReceivedImagePreview(
     val contentUri: Uri,
     val mimeType: String,
     val sizeBytes: Long,
-    val providerFileName: String
+    val providerFileName: String,
+    val alreadyAutoSaved: Boolean = false
+)
+
+data class PendingBackgroundClip(
+    val transferId: String,
+    val serverName: String,
+    val itemMeta: ClipboardItemMeta,
+    val prepared: PreparedIncomingClip,
+    val autoSavedDisplayName: String?,
+    val receivedAtMs: Long
 )
 
 data class MainUiState(
@@ -94,6 +105,8 @@ data class MainUiState(
     val progressPercent: Int = 0,
     val pendingConfirmation: PendingIncomingConfirmation? = null,
     val lastReceivedImage: ReceivedImagePreview? = null,
+    val backgroundReceiveEnabled: Boolean = false,
+    val hasPendingBackgroundClip: Boolean = false,
     val toastOrError: String? = null
 )
 
@@ -110,6 +123,8 @@ class TransferController(context: Context) {
         val allItemsDelivered: AtomicBoolean = AtomicBoolean(false),
         @Volatile var wireState: TransferState = TransferState.OFFERED,
         val expectedFgGen: Long = 0L,
+        val expectedBgGen: Long = 0L,
+        val allowBackground: Boolean = false,
         @Volatile var workerActive: Boolean = false,
         @Volatile var activeWorkerToken: Long = 0L,
         @Volatile var workerDoneLatch: CountDownLatch? = null,
@@ -180,6 +195,23 @@ class TransferController(context: Context) {
     @Volatile
     var hasWindowFocus: Boolean = false
 
+    @Volatile
+    var onBackgroundClipReady: ((PendingBackgroundClip) -> Unit)? = null
+
+    @Volatile
+    var onBackgroundClipConsumed: (() -> Unit)? = null
+
+    @Volatile
+    private var isInForeground: Boolean = false
+
+    @Volatile
+    private var cachedBgReceiveEnabled: Boolean = false
+
+    @Volatile
+    private var cachedPaired: Boolean = false
+
+    private var pendingBackgroundClip: PendingBackgroundClip? = null
+
     private var pinnedHttpClient: OkHttpClient? = null
     private var activeProfile: PairedServerProfile? = null
     private var activePort: Int = ProtocolConstants.DEFAULT_PORT
@@ -193,6 +225,8 @@ class TransferController(context: Context) {
     private val stateLock = Any()
     @Volatile
     private var foregroundGeneration: Long = 0L
+    @Volatile
+    private var backgroundSessionGeneration: Long = 0L
     private var transferGenerationSeq: Long = 0L
     private var workerTokenSeq: Long = 0L
     private var activeCtx: TransferContext? = null
@@ -255,60 +289,255 @@ class TransferController(context: Context) {
 
     init {
         clipboardRepo.purgeOrphanStaging()
+        cachedBgReceiveEnabled = trustStore.loadSettings().backgroundReceiveEnabled
+        cachedPaired = trustStore.loadPairedServer() != null
         refreshInitialState()
+    }
+
+    fun isConnected(): Boolean = synchronized(stateLock) {
+        wsClient?.isAuthenticated() == true
+    }
+
+    fun isBackgroundReceiveActive(): Boolean = cachedBgReceiveEnabled && cachedPaired
+
+    private fun isIncomingValidLocked(ctx: TransferContext): Boolean {
+        if (ctx.cancelled.get() || ctx.terminated.get()) return false
+        return if (ctx.allowBackground) {
+            cachedBgReceiveEnabled && cachedPaired && backgroundSessionGeneration == ctx.expectedBgGen
+        } else {
+            foregroundGeneration == ctx.expectedFgGen
+        }
     }
 
     fun refreshInitialState() {
         val profile = trustStore.loadPairedServer()
+        cachedPaired = profile != null
+        cachedBgReceiveEnabled = trustStore.loadSettings().backgroundReceiveEnabled
         if (profile == null) {
             _uiState.value = MainUiState(
                 connectionStatus = ConnectionStatus.NOT_PAIRED,
                 serverName = null,
-                connectionSubtitle = "Bấm Quét QR trên màn hình máy tính để kết nối lần đầu."
+                connectionSubtitle = "Bấm Quét QR trên màn hình máy tính để kết nối lần đầu.",
+                backgroundReceiveEnabled = cachedBgReceiveEnabled,
+                hasPendingBackgroundClip = synchronized(stateLock) { pendingBackgroundClip != null }
             )
         } else {
             _uiState.value = MainUiState(
                 connectionStatus = ConnectionStatus.DISCOVERING_OR_CONNECTING,
                 serverName = profile.serverName,
-                connectionSubtitle = "Đang kết nối tới ${profile.serverName}..."
+                connectionSubtitle = "Đang kết nối tới ${profile.serverName}...",
+                backgroundReceiveEnabled = cachedBgReceiveEnabled,
+                hasPendingBackgroundClip = synchronized(stateLock) { pendingBackgroundClip != null }
             )
         }
     }
 
     fun onForegroundStart() {
-        val gen = synchronized(stateLock) { ++foregroundGeneration }
+        val gen = synchronized(stateLock) {
+            isInForeground = true
+            cachedBgReceiveEnabled = trustStore.loadSettings().backgroundReceiveEnabled
+            cachedPaired = trustStore.loadPairedServer() != null
+            ++foregroundGeneration
+        }
+        _uiState.value = _uiState.value.copy(
+            backgroundReceiveEnabled = cachedBgReceiveEnabled,
+            hasPendingBackgroundClip = synchronized(stateLock) { pendingBackgroundClip != null }
+        )
         if (mdnsManager == null) {
             mdnsManager = MdnsDiscoveryManager(appContext) { list ->
-                if (foregroundGeneration != gen) return@MdnsDiscoveryManager
+                val allowMdnsCallback = isInForeground || (isBackgroundReceiveActive() && !isConnected())
+                if (!allowMdnsCallback) return@MdnsDiscoveryManager
+                if (isInForeground && foregroundGeneration != gen) return@MdnsDiscoveryManager
                 discoveredServers = list
                 val prof = trustStore.loadPairedServer()
                 if (prof != null && wsClient?.isAuthenticated() != true && connectJob?.isActive != true) {
-                    connectIfPaired()
+                    connectIfPaired(forBackground = !isInForeground && isBackgroundReceiveActive())
                 }
             }
         }
         mdnsManager?.startForegroundDiscovery()
-        connectIfPaired()
+        connectIfPaired(forBackground = false)
     }
 
     fun onForegroundStop() {
+        val keepAliveBg: Boolean
+        val cancelActiveNow: Boolean
         synchronized(stateLock) {
+            isInForeground = false
             foregroundGeneration++
+            keepAliveBg = isBackgroundReceiveActive()
+            val cur = activeCtx
+            cancelActiveNow = cur != null && (!keepAliveBg ||
+                cur.direction != TransferDirection.WINDOWS_TO_ANDROID ||
+                !cur.allowBackground)
         }
         discardPendingShare()
+        pairingJob?.cancel()
+        pairingJob = null
+        if (cancelActiveNow) {
+            cancelActiveTransfer("Ứng dụng đã chuyển xuống nền")
+        }
+        if (keepAliveBg) {
+            // Release multicast lock whenever already connected or while waiting between retries.
+            mdnsManager?.stopDiscovery()
+            _uiState.value = _uiState.value.copy(lastReceivedImage = null)
+            return
+        }
         mdnsManager?.stopDiscovery()
         connectJob?.cancel()
         connectJob = null
-        pairingJob?.cancel()
-        pairingJob = null
         cancelAllActiveHttpCalls()
-        cancelActiveTransfer("Ứng dụng đã chuyển xuống nền")
         disconnectWs()
         _uiState.value = _uiState.value.copy(lastReceivedImage = null)
     }
 
+    fun onBackgroundModeEnabled() {
+        synchronized(stateLock) {
+            cachedBgReceiveEnabled = trustStore.loadSettings().backgroundReceiveEnabled
+            cachedPaired = trustStore.loadPairedServer() != null
+        }
+        _uiState.value = _uiState.value.copy(backgroundReceiveEnabled = cachedBgReceiveEnabled)
+        if (isBackgroundReceiveActive() && !isConnected()) {
+            ensureConnectedForBackground()
+        }
+    }
+
+    fun onBackgroundModeDisabled() {
+        val stalePending: PendingBackgroundClip?
+        val shouldDisconnect: Boolean
+        val shouldCancelActive: Boolean
+        synchronized(stateLock) {
+            cachedBgReceiveEnabled = false
+            backgroundSessionGeneration++
+            stalePending = pendingBackgroundClip.also { pendingBackgroundClip = null }
+            val cur = activeCtx
+            shouldCancelActive = !isInForeground && cur != null
+            shouldDisconnect = !isInForeground
+        }
+        stalePending?.let { clipboardRepo.discardPreparedClipboard(it.prepared) }
+        onBackgroundClipConsumed?.invoke()
+        _uiState.value = _uiState.value.copy(
+            backgroundReceiveEnabled = false,
+            hasPendingBackgroundClip = false
+        )
+        if (shouldCancelActive) {
+            cancelActiveTransfer("Đã tắt chế độ chạy nền")
+        }
+        if (shouldDisconnect) {
+            mdnsManager?.stopDiscovery()
+            connectJob?.cancel()
+            connectJob = null
+            cancelAllActiveHttpCalls()
+            disconnectWs()
+        }
+    }
+
+    fun ensureConnectedForBackground() {
+        if (!isBackgroundReceiveActive() || isConnected()) return
+        if (connectJob?.isActive == true) return
+        if (mdnsManager == null) {
+            mdnsManager = MdnsDiscoveryManager(appContext) { list ->
+                if (!isBackgroundReceiveActive() || isConnected()) return@MdnsDiscoveryManager
+                discoveredServers = list
+                if (wsClient?.isAuthenticated() != true && connectJob?.isActive != true) {
+                    connectIfPaired(forBackground = true)
+                }
+            }
+        }
+        connectIfPaired(forBackground = true)
+    }
+
+    fun peekPendingBackgroundClip(): PendingBackgroundClip? = synchronized(stateLock) {
+        val clip = pendingBackgroundClip ?: return null
+        if (System.currentTimeMillis() - clip.receivedAtMs > PENDING_BG_CLIP_TTL_MS) {
+            pendingBackgroundClip = null
+            scope.launch { clipboardRepo.discardPreparedClipboard(clip.prepared) }
+            onBackgroundClipConsumed?.invoke()
+            _uiState.value = _uiState.value.copy(hasPendingBackgroundClip = false)
+            return null
+        }
+        clip
+    }
+
+    fun discardPendingBackgroundClip() {
+        val discarded = synchronized(stateLock) {
+            pendingBackgroundClip.also { pendingBackgroundClip = null }
+        }
+        if (discarded != null) {
+            clipboardRepo.discardPreparedClipboard(discarded.prepared)
+            onBackgroundClipConsumed?.invoke()
+            _uiState.value = _uiState.value.copy(hasPendingBackgroundClip = false)
+        }
+    }
+
+    /**
+     * Commits a background-received clipboard item once MainActivity holds window focus.
+     * Returns a user-facing confirmation message on success, or null if nothing was applied.
+     */
+    fun consumePendingBackgroundClipIfReady(hasWindowFocus: Boolean): String? {
+        if (!hasWindowFocus) return null
+        val clip = synchronized(stateLock) {
+            pendingBackgroundClip?.also { pendingBackgroundClip = null }
+        } ?: return null
+
+        if (System.currentTimeMillis() - clip.receivedAtMs > PENDING_BG_CLIP_TTL_MS) {
+            clipboardRepo.discardPreparedClipboard(clip.prepared)
+            onBackgroundClipConsumed?.invoke()
+            _uiState.value = _uiState.value.copy(hasPendingBackgroundClip = false)
+            return "Dữ liệu chờ đã hết hạn (quá 30 phút), hãy gửi lại từ máy tính."
+        }
+
+        return try {
+            runOnMainSync {
+                clipboardRepo.commitPreparedClipboard(clip.prepared, hasWindowFocus)
+            }
+            val previewAfterCommit = if (clip.prepared is PreparedIncomingClip.ImageUri) {
+                ReceivedImagePreview(
+                    contentUri = clip.prepared.contentUri,
+                    mimeType = clip.prepared.mimeType,
+                    sizeBytes = clip.itemMeta.sizeBytes,
+                    providerFileName = clip.prepared.providerFileName,
+                    alreadyAutoSaved = clip.autoSavedDisplayName != null
+                )
+            } else {
+                null
+            }
+            onBackgroundClipConsumed?.invoke()
+            val msg = when {
+                clip.itemMeta.kind == ItemKind.IMAGE && clip.autoSavedDisplayName != null ->
+                    "Đã nạp ảnh vào Clipboard (đã lưu sẵn ${clip.autoSavedDisplayName})!"
+                clip.itemMeta.kind == ItemKind.IMAGE ->
+                    "Đã nạp ảnh từ ${clip.serverName} vào Clipboard!"
+                else ->
+                    "Đã nạp văn bản từ ${clip.serverName} vào Clipboard!"
+            }
+            _uiState.value = _uiState.value.copy(
+                lastReceivedImage = previewAfterCommit,
+                hasPendingBackgroundClip = false,
+                transferState = TransferState.COMPLETED,
+                transferMessage = msg
+            )
+            msg
+        } catch (t: Throwable) {
+            clipboardRepo.discardPreparedClipboard(clip.prepared)
+            onBackgroundClipConsumed?.invoke()
+            _uiState.value = _uiState.value.copy(hasPendingBackgroundClip = false)
+            "Không thể nạp dữ liệu vào Clipboard: ${t.message ?: "lỗi không xác định"}"
+        }
+    }
+
     fun destroy() {
+        val stalePending = synchronized(stateLock) {
+            backgroundSessionGeneration++
+            pendingBackgroundClip.also { pendingBackgroundClip = null }
+        }
+        stalePending?.let { clipboardRepo.discardPreparedClipboard(it.prepared) }
         onForegroundStop()
+        mdnsManager?.stopDiscovery()
+        connectJob?.cancel()
+        connectJob = null
+        cancelAllActiveHttpCalls()
+        disconnectWs()
         clipboardRepo.purgeOrphanStaging()
         scope.cancel()
     }
@@ -447,6 +676,7 @@ class TransferController(context: Context) {
                     throw ProtocolException("ERR_CANCELLED", "Ứng dụng đã chuyển xuống nền")
                 }
                 trustStore.savePairedServer(profile)
+                cachedPaired = true
                 _uiState.value = _uiState.value.copy(
                     toastOrError = "Đã ghép nối thành công với ${profile.serverName}!"
                 )
@@ -500,10 +730,12 @@ class TransferController(context: Context) {
         connectIfPaired()
     }
 
-    fun connectIfPaired() {
+    fun connectIfPaired(forBackground: Boolean = false) {
         val expectedGen = foregroundGeneration
+        val expectedBgGen = backgroundSessionGeneration
         val profile = trustStore.loadPairedServer()
         if (profile == null) {
+            cachedPaired = false
             disconnectWs()
             _uiState.value = _uiState.value.copy(
                 connectionStatus = ConnectionStatus.NOT_PAIRED,
@@ -512,12 +744,23 @@ class TransferController(context: Context) {
             )
             return
         }
+        cachedPaired = true
         if (wsClient?.isAuthenticated() == true || connectJob?.isActive == true) {
             return
         }
 
+        val isConnectValid: () -> Boolean = {
+            if (trustStore.loadPairedServer() == null) {
+                false
+            } else if (forBackground) {
+                cachedBgReceiveEnabled && backgroundSessionGeneration == expectedBgGen
+            } else {
+                foregroundGeneration == expectedGen
+            }
+        }
+
         connectJob = scope.launch {
-            if (foregroundGeneration != expectedGen) return@launch
+            if (!isConnectValid()) return@launch
             _uiState.value = _uiState.value.copy(
                 connectionStatus = ConnectionStatus.DISCOVERING_OR_CONNECTING,
                 serverName = profile.serverName,
@@ -533,7 +776,7 @@ class TransferController(context: Context) {
             var chosenIp: String? = null
             var chosenClient: OkHttpClient? = null
             for (ip in candidates) {
-                if (foregroundGeneration != expectedGen || trustStore.loadPairedServer() == null) {
+                if (!isConnectValid()) {
                     return@launch
                 }
                 val client = TlsPinning.createPinnedClient(
@@ -561,11 +804,15 @@ class TransferController(context: Context) {
                 }
             }
 
-            if (foregroundGeneration != expectedGen || trustStore.loadPairedServer() == null) {
+            if (!isConnectValid()) {
                 return@launch
             }
 
             if (chosenIp == null || chosenClient == null) {
+                if (forBackground && isBackgroundReceiveActive()) {
+                    // Kick off mDNS briefly so DHCP / Hotspot IP changes can be rediscovered.
+                    mdnsManager?.startForegroundDiscovery()
+                }
                 discardPendingShare("Không tìm thấy ${profile.serverName} để tự gửi. Hãy kiểm tra Wi-Fi rồi thử lại.")
                 _uiState.value = _uiState.value.copy(
                     connectionStatus = ConnectionStatus.OFFLINE,
@@ -576,7 +823,7 @@ class TransferController(context: Context) {
             }
 
             if (mdnsMatch != null && !profile.endpoints.contains(chosenIp)) {
-                if (foregroundGeneration != expectedGen || trustStore.loadPairedServer() == null) {
+                if (!isConnectValid()) {
                     return@launch
                 }
                 trustStore.savePairedServer(
@@ -584,7 +831,7 @@ class TransferController(context: Context) {
                 )
             }
 
-            if (foregroundGeneration != expectedGen) return@launch
+            if (!isConnectValid()) return@launch
             val pinSpec = PinSpec(
                 expectedServerHost = profile.serverHost,
                 resolvedIps = listOf(chosenIp),
@@ -594,7 +841,7 @@ class TransferController(context: Context) {
             val prevClient: WsTransport?
             val client: WsTransport
             synchronized(stateLock) {
-                if (foregroundGeneration != expectedGen) return@launch
+                if (!isConnectValid()) return@launch
                 prevClient = wsClient
                 val connGen = ++activeWsGeneration
                 pinnedHttpClient = chosenClient
@@ -1790,7 +2037,15 @@ class TransferController(context: Context) {
     }
 
     fun unpairServer() {
-        synchronized(stateLock) { foregroundGeneration++ }
+        val stalePending: PendingBackgroundClip?
+        synchronized(stateLock) {
+            foregroundGeneration++
+            backgroundSessionGeneration++
+            cachedPaired = false
+            stalePending = pendingBackgroundClip.also { pendingBackgroundClip = null }
+        }
+        stalePending?.let { clipboardRepo.discardPreparedClipboard(it.prepared) }
+        onBackgroundClipConsumed?.invoke()
         discardPendingShare()
         mdnsManager?.stopDiscovery()
         connectJob?.cancel()
@@ -1801,12 +2056,19 @@ class TransferController(context: Context) {
         cancelActiveTransfer("Ngắt ghép nối máy tính")
         disconnectWs()
         trustStore.clearPairedServer()
-        _uiState.value = _uiState.value.copy(lastReceivedImage = null)
+        _uiState.value = _uiState.value.copy(
+            lastReceivedImage = null,
+            hasPendingBackgroundClip = false
+        )
         refreshInitialState()
     }
 
     fun getSettings(): AndroidAppSettings = trustStore.loadSettings()
-    fun saveSettings(settings: AndroidAppSettings) = trustStore.saveSettings(settings)
+    fun saveSettings(settings: AndroidAppSettings) {
+        trustStore.saveSettings(settings)
+        cachedBgReceiveEnabled = settings.backgroundReceiveEnabled
+        _uiState.value = _uiState.value.copy(backgroundReceiveEnabled = settings.backgroundReceiveEnabled)
+    }
     fun clearToast() {
         _uiState.value = _uiState.value.copy(toastOrError = null)
     }
@@ -1840,12 +2102,14 @@ class TransferController(context: Context) {
                 client.sendStatus(offer.transferId, TransferState.REJECTED, "ERR_PAYLOAD_TOO_LARGE", "Expected single canonical item")
                 return
             }
-            if (!hasWindowFocus) {
+            if (!hasWindowFocus && !isBackgroundReceiveActive()) {
                 client.sendStatus(offer.transferId, TransferState.CANCELLED, "ERR_CANCELLED", "Android app not in foreground focus")
                 return
             }
             http = pinnedHttpClient ?: return
             profile = activeProfile ?: return
+            val allowBg = isBackgroundReceiveActive()
+            val expectedBg = backgroundSessionGeneration
             val gen = ++transferGenerationSeq
             val newCtx = TransferContext(
                 transferId = offer.transferId,
@@ -1854,6 +2118,8 @@ class TransferController(context: Context) {
                 direction = TransferDirection.WINDOWS_TO_ANDROID,
                 wireState = TransferState.ACCEPTED,
                 expectedFgGen = fgGen,
+                expectedBgGen = expectedBg,
+                allowBackground = allowBg,
                 incomingOffer = offer
             )
             if (item.payloadTransport == PayloadTransport.HTTPS) {
@@ -1915,7 +2181,7 @@ class TransferController(context: Context) {
                 activeHttpCalls.remove(c)
             }
             try {
-                if (ctx.cancelled.get() || ctx.terminated.get() || foregroundGeneration != fgGen) {
+                if (!isIncomingValidLocked(ctx)) {
                     throw ProtocolException("ERR_CANCELLED", "Đã hủy tải.")
                 }
                 ctx.wireState = TransferState.TRANSFERRING
@@ -1939,11 +2205,11 @@ class TransferController(context: Context) {
                             )
                         }
                     },
-                    isCancelled = { ctx.cancelled.get() || ctx.terminated.get() || foregroundGeneration != fgGen },
+                    isCancelled = { !isIncomingValidLocked(ctx) },
                     registerCall = reg,
                     unregisterCall = unreg
                 )
-                if (ctx.cancelled.get() || ctx.terminated.get() || foregroundGeneration != fgGen) {
+                if (!isIncomingValidLocked(ctx)) {
                     throw ProtocolException("ERR_CANCELLED", "Đã hủy tải.")
                 }
                 ctx.allItemsDelivered.set(true)
@@ -1992,9 +2258,7 @@ class TransferController(context: Context) {
         val activeOk = synchronized(stateLock) {
             activeCtx?.transferId == transferId &&
                 activeCtx?.generation == ctx.generation &&
-                !ctx.cancelled.get() &&
-                !ctx.terminated.get() &&
-                foregroundGeneration == expectedFgGen
+                isIncomingValidLocked(ctx)
         }
         if (!activeOk) {
             downloadedFile?.delete()
@@ -2002,12 +2266,13 @@ class TransferController(context: Context) {
             return
         }
         val settings = trustStore.loadSettings()
-        if (settings.confirmBeforeApplyingClipboard) {
+        val deliverInBackground = !hasWindowFocus && ctx.allowBackground
+        if (!deliverInBackground && settings.confirmBeforeApplyingClipboard) {
             val pending = PendingIncomingConfirmation(transferId, item, inlineText, downloadedFile)
             val rejected = synchronized(stateLock) {
                 if (activeCtx?.transferId != transferId || activeCtx?.generation != ctx.generation ||
                     ctx.wsGeneration != activeWsGeneration ||
-                    ctx.cancelled.get() || ctx.terminated.get() || foregroundGeneration != expectedFgGen
+                    !isIncomingValidLocked(ctx)
                 ) {
                     true
                 } else {
@@ -2039,22 +2304,84 @@ class TransferController(context: Context) {
             }
 
             synchronized(stateLock) {
-                if (ctx.cancelled.get() || ctx.terminated.get()) {
+                if (!isIncomingValidLocked(ctx)) {
                     throw ProtocolException("ERR_CANCELLED", "Lượt truyền đã hủy trước khi ghi clipboard.")
                 }
                 ctx.preparedClip = prepared
             }
 
             val commitClip = prepared
+            if (deliverInBackground) {
+                val autoSavedName = if (commitClip is PreparedIncomingClip.ImageUri &&
+                    settings.autoSaveReceivedImages
+                ) {
+                    MediaStoreImageSaver.saveImageToGallery(
+                        appContext,
+                        commitClip.contentUri,
+                        commitClip.mimeType
+                    )
+                } else {
+                    null
+                }
+                val serverName = synchronized(stateLock) {
+                    activeProfile?.serverName ?: trustStore.loadPairedServer()?.serverName ?: "máy tính"
+                }
+                val newPending = PendingBackgroundClip(
+                    transferId = transferId,
+                    serverName = serverName,
+                    itemMeta = item,
+                    prepared = commitClip,
+                    autoSavedDisplayName = autoSavedName,
+                    receivedAtMs = System.currentTimeMillis()
+                )
+                val oldPending: PendingBackgroundClip?
+                synchronized(stateLock) {
+                    val cur = activeCtx
+                    if (cur == null ||
+                        cur.transferId != transferId ||
+                        cur.generation != ctx.generation ||
+                        !isIncomingValidLocked(cur)
+                    ) {
+                        throw ProtocolException("ERR_CANCELLED", "Lượt truyền đã hủy trước khi lưu thông báo.")
+                    }
+                    oldPending = pendingBackgroundClip
+                    pendingBackgroundClip = newPending
+                    cur.preparedClip = null
+                }
+                prepared = null
+                oldPending?.let { clipboardRepo.discardPreparedClipboard(it.prepared) }
+                destDir?.deleteRecursively()
+                synchronized(stateLock) { recordCompleted(transferId) }
+                val bgMsg = when {
+                    item.kind == ItemKind.IMAGE && autoSavedName != null ->
+                        "Đã nhận & lưu ảnh ($autoSavedName). Chạm thông báo để nạp vào Clipboard."
+                    item.kind == ItemKind.IMAGE ->
+                        "Đã nhận ảnh ở nền. Chạm thông báo để nạp vào Clipboard."
+                    else ->
+                        "Đã nhận văn bản ở nền. Chạm thông báo để nạp vào Clipboard."
+                }
+                _uiState.value = _uiState.value.copy(hasPendingBackgroundClip = true)
+                terminateActiveTransfer(
+                    expectedTid = transferId,
+                    expectedGen = ctx.generation,
+                    state = TransferState.COMPLETED,
+                    message = bgMsg,
+                    notifyPeerCancel = false,
+                    postCleanupAction = {
+                        client?.sendStatus(transferId, TransferState.COMPLETED, appliedItemId = item.itemId)
+                        onBackgroundClipReady?.invoke(newPending)
+                    }
+                )
+                return
+            }
+
             runOnMainSync {
                 synchronized(stateLock) {
                     val cur = activeCtx
                     if (cur == null ||
                         cur.transferId != transferId ||
                         cur.generation != ctx.generation ||
-                        cur.cancelled.get() ||
-                        cur.terminated.get() ||
-                        foregroundGeneration != expectedFgGen
+                        !isIncomingValidLocked(cur)
                     ) {
                         throw ProtocolException("ERR_CANCELLED", "Lượt truyền đã hủy trước khi ghi clipboard.")
                     }
@@ -2063,6 +2390,12 @@ class TransferController(context: Context) {
                 }
             }
             prepared = null
+            // Supersede any older queued background clip so tapping an old notification never overwrites this.
+            val staleBg = synchronized(stateLock) {
+                pendingBackgroundClip.also { pendingBackgroundClip = null }
+            }
+            staleBg?.let { clipboardRepo.discardPreparedClipboard(it.prepared) }
+            onBackgroundClipConsumed?.invoke()
             val previewAfterCommit = if (commitClip is PreparedIncomingClip.ImageUri) {
                 ReceivedImagePreview(
                     contentUri = commitClip.contentUri,
@@ -2073,7 +2406,10 @@ class TransferController(context: Context) {
             } else {
                 null
             }
-            _uiState.value = _uiState.value.copy(lastReceivedImage = previewAfterCommit)
+            _uiState.value = _uiState.value.copy(
+                lastReceivedImage = previewAfterCommit,
+                hasPendingBackgroundClip = false
+            )
             destDir?.deleteRecursively()
             synchronized(stateLock) { recordCompleted(transferId) }
             val kindLabel = if (item.kind == ItemKind.IMAGE) "ảnh" else "văn bản"
@@ -2150,6 +2486,10 @@ class TransferController(context: Context) {
                 }
             }
             timeoutToCancel?.cancel()
+            if (!isInForeground && isBackgroundReceiveActive()) {
+                // Release MulticastLock immediately once the background WebSocket is up.
+                mdnsManager?.stopDiscovery()
+            }
             if (shareToDispatch != null && clientSnap != null && profileSnap != null && httpSnap != null) {
                 scope.launch(Dispatchers.IO) {
                     if (!quiesceRetiringBeforeStart()) {
@@ -2204,14 +2544,14 @@ class TransferController(context: Context) {
                     ctx.activeWorkerToken != 0L ||
                     ctx.wireState != TransferState.ACCEPTED
                 ) return
-                expectedFgGen = foregroundGeneration
+                expectedFgGen = ctx.expectedFgGen
                 workerToken = beginWorkerLocked(ctx)
             }
             val entered = AtomicBoolean(false)
             val job = scope.launch {
                 entered.set(true)
                 try {
-                    if (ctx.cancelled.get() || ctx.terminated.get() || foregroundGeneration != expectedFgGen) {
+                    if (!isIncomingValidLocked(ctx)) {
                         throw ProtocolException("ERR_CANCELLED", "Đã hủy.")
                     }
                     clipboardRepo.prepareIncomingText(text.text, item.sizeBytes, item.sha256)
@@ -2527,5 +2867,9 @@ class TransferController(context: Context) {
         err[0]?.let { throw it }
         @Suppress("UNCHECKED_CAST")
         return box[0] as T
+    }
+
+    companion object {
+        private const val PENDING_BG_CLIP_TTL_MS = 30L * 60L * 1000L
     }
 }

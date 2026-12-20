@@ -99,6 +99,23 @@
             android:layout_marginTop="8dp"
             android:text="Tự động lưu ảnh nhận được vào Thư viện (Pictures/ClipboardQuickSend)" />
 
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switchBackgroundReceive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Chạy nền chờ nhận từ máy tính" />
+
+        <TextView
+            android:id="@+id/tvBackgroundReceiveNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingExtra="2dp"
+            android:text="Mặc định Tắt. Khi bật, ứng dụng giữ kết nối LAN nhẹ ở nền; khi PC gửi sang sẽ rung/bật thông báo (1 chạm để nạp vào Clipboard; riêng ảnh nếu bật tự lưu sẽ lưu thẳng vào Thư viện)."
+            android:textColor="@color/cqs_text_secondary"
+            android:textSize="11.5sp" />
+
         <TextView
             android:id="@+id/tvPairedServerSummary"
             android:layout_width="match_parent"
