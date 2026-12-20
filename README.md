@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.1"><img src="https://img.shields.io/badge/release-v1.5.1-0D9488" alt="Release v1.5.1" /></a>
+  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.2"><img src="https://img.shields.io/badge/release-win%20v1.5.2%20%7C%20android%20v1.5.1-0D9488" alt="Release Windows v1.5.2 | Android v1.5.1" /></a>
   <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Android%208--16-14212B" alt="Platforms" />
   <img src="https://img.shields.io/badge/protocol-WSS%20%2B%20HTTPS%20(v1--draft)-0D9488" alt="Protocol v1-draft" />
   <img src="https://img.shields.io/badge/privacy-No%20Cloud%20%7C%20No%20History-14212B" alt="Privacy" />
@@ -45,9 +45,9 @@
 
 ## Bắt đầu nhanh (Dành cho người dùng)
 
-1. **Tải bản cài đặt** tại trang [Releases v1.5.1](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.1):
-   - Windows (`x64`): `ClipboardQuickSend-Setup-1.5.1-win64.exe`
-   - Android (`API 26–36`): `app-release.apk`
+1. **Tải bản cài đặt** tại trang [Releases](https://github.com/codevcn/clipboard-quick-send/releases):
+   - Windows (`x64`, [v1.5.2](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.2)): `ClipboardQuickSend-Setup-1.5.2-win64.exe`
+   - Android (`API 26–36`, [v1.5.1](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.1)): `app-release.apk`
 2. **Cài đặt trên Windows:** Nháy chuột phải vào file Setup → **Run as administrator** (để tự thêm quy tắc tường lửa `Clipboard Quick Send (LAN TLS)` cho mạng Private/Domain LocalSubnet).
 3. **Cài đặt trên Android:** Mở `app-release.apk` và cài đặt.
 4. **Ghép nối lần đầu (chỉ 1 lần):**
@@ -106,7 +106,7 @@ powershell -ExecutionPolicy Bypass -File scripts/package-windows-onedir.ps1
 ```
 Đầu ra:
 - Portable `onedir`: `apps/windows/dist/onedir/ClipboardQuickSend.exe` (kèm 5 DLL OpenSSL/MinGW và `THIRD_PARTY_LICENSES.txt`)
-- Bộ cài: `installer/dist/ClipboardQuickSend-Setup-1.5.1-win64.exe`
+- Bộ cài: `installer/dist/ClipboardQuickSend-Setup-1.5.2-win64.exe`
 
 *(Điều chỉnh đường dẫn `MSYS2` và `CMake` theo máy của bạn.)*
 

@@ -313,7 +313,6 @@ void TransferCoordinator::on_wss_disconnected(std::string_view session_id) {
             active_transfer_->error_code = "ERR_CANCELLED";
             active_transfer_->error_message = "Peer disconnected before transfer completion";
             auth_registry_.remove_transfer(active_transfer_->transfer_id);
-            temp_storage_.cleanup_transfer(active_transfer_->transfer_id);
             remember_terminal_id_locked(active_transfer_->transfer_id);
             fail_snap = make_snapshot_locked(*active_transfer_);
             last_transfer_snapshot_ = fail_snap;
@@ -323,8 +322,13 @@ void TransferCoordinator::on_wss_disconnected(std::string_view session_id) {
         record_audit_locked("wss", "session_disconnected");
     }
 
+    // Abort stalled HTTPS upload sockets BEFORE cleaning up temp files so writers close first,
+    // and never hold coordinator mutex_ during filesystem I/O.
     if (!abort_tid.empty() && abort_cb) {
         abort_cb(abort_tid);
+    }
+    if (!abort_tid.empty()) {
+        temp_storage_.cleanup_transfer(abort_tid);
     }
     if (fail_snap.has_value() && on_tr_cb) {
         on_tr_cb(*fail_snap);

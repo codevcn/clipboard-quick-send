@@ -552,17 +552,40 @@ UpdateDownloadResult download_and_verify_installer(
 void cleanup_stale_update_files() {
     const auto temp_dir = temp_updates_dir();
     if (temp_dir.empty()) return;
-    std::error_code ec;
-    const auto now = std::filesystem::file_time_type::clock::now();
-    for (const auto& entry : std::filesystem::directory_iterator(temp_dir, ec)) {
-        if (!entry.is_regular_file(ec)) continue;
-        const auto name = entry.path().filename().string();
-        if (!name.starts_with("ClipboardQuickSend-Update-")) continue;
-        const auto age = now - entry.last_write_time(ec);
-        if (!ec && (name.ends_with(".part") || age > std::chrono::hours(1))) {
-            std::filesystem::remove(entry.path(), ec);
-        }
+    std::wstring base = temp_dir.wstring();
+    if (!base.empty() && base.back() != L'\\' && base.back() != L'/') {
+        base.push_back(L'\\');
     }
+    const std::wstring pattern = base + L"ClipboardQuickSend-Update-*";
+    WIN32_FIND_DATAW ffd = {};
+    HANDLE fh = FindFirstFileW(pattern.c_str(), &ffd);
+    if (fh == INVALID_HANDLE_VALUE) return;
+
+    FILETIME now_ft = {};
+    GetSystemTimeAsFileTime(&now_ft);
+    ULARGE_INTEGER now_u = {};
+    now_u.LowPart = now_ft.dwLowDateTime;
+    now_u.HighPart = now_ft.dwHighDateTime;
+    constexpr unsigned long long kOneHourTicks = 3600ULL * 10000000ULL;
+
+    std::size_t visited = 0;
+    do {
+        if (++visited > 256) break;
+        if (ffd.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) {
+            continue;
+        }
+        const std::wstring name(ffd.cFileName);
+        const bool is_part = name.size() >= 5 && name.compare(name.size() - 5, 5, L".part") == 0;
+        ULARGE_INTEGER ft_u = {};
+        ft_u.LowPart = ffd.ftLastWriteTime.dwLowDateTime;
+        ft_u.HighPart = ffd.ftLastWriteTime.dwHighDateTime;
+        const bool is_stale = now_u.QuadPart > ft_u.QuadPart && (now_u.QuadPart - ft_u.QuadPart) > kOneHourTicks;
+        if (is_part || is_stale) {
+            const std::wstring full = base + name;
+            DeleteFileW(full.c_str());
+        }
+    } while (FindNextFileW(fh, &ffd));
+    FindClose(fh);
 }
 
 }  // namespace clipqs::update

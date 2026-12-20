@@ -1389,6 +1389,53 @@ void test_update_manager() {
           "Update compute_file_sha256_hex matches NIST vector for 'abc'");
 }
 
+void test_temp_storage_win32_cleanup_regression() {
+    const auto temp_root = std::filesystem::temp_directory_path() /
+                           ("clipqs_win32_rm_" + std::to_string(clipqs::security::now_unix_ms()));
+    clipqs::clipboard::TempTransferStorage ts(temp_root);
+
+    // 1. Non-existent transfer cleanup returns quickly without hanging
+    const auto t0 = std::chrono::steady_clock::now();
+    ts.cleanup_transfer("tr-nonexistent-001");
+    ts.cleanup_transfer("tr-nonexistent-002");
+
+    // 2. Open locked file during cleanup must return immediately (no libstdc++ remove_all loop)
+    std::string err;
+    auto writer = ts.create_writer("tr-locked-001", "item-1", 4096, err);
+    check(writer != nullptr && writer->is_open(), "Win32 cleanup regression: create locked writer", err);
+    const std::string chunk = "locked-bytes";
+    check(writer->append_chunk(
+              std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(chunk.data()), chunk.size()), err),
+          "Win32 cleanup regression: write chunk while open", err);
+    ts.cleanup_transfer("tr-locked-001");
+    writer->abort();
+    ts.cleanup_transfer("tr-locked-001");
+
+    // 3. Read-only file + nested directory cleanup removes cleanly
+    clipqs::clipboard::StoredTransferItem stored;
+    check(ts.store_bytes_streaming(
+              "tr-readonly-001",
+              "item-ro",
+              std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(chunk.data()), chunk.size()),
+              4096,
+              stored,
+              err),
+          "Win32 cleanup regression: stage read-only item", err);
+    const DWORD ro_attrs = GetFileAttributesW(stored.file_path.c_str());
+    SetFileAttributesW(stored.file_path.c_str(), ro_attrs | FILE_ATTRIBUTE_READONLY);
+    ts.cleanup_transfer("tr-readonly-001");
+    check(GetFileAttributesW(stored.file_path.c_str()) == INVALID_FILE_ATTRIBUTES,
+          "Win32 cleanup regression: read-only temp file removed cleanly");
+
+    ts.purge_expired(0);
+    ts.purge_all();
+    const double elapsed_ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - t0).count();
+    check(elapsed_ms < 2000.0 && GetFileAttributesW(temp_root.c_str()) == INVALID_FILE_ATTRIBUTES,
+          "Win32 cleanup regression: all cleanup paths finished fast with empty root",
+          "elapsed_ms=" + std::to_string(elapsed_ms));
+}
+
 }  // namespace
 
 int main() {
@@ -1407,6 +1454,7 @@ int main() {
     test_tls_server_end_to_end_and_security(root);
     test_r3_security_and_abort_regressions(root);
     test_update_manager();
+    test_temp_storage_win32_cleanup_regression();
 
     std::cout << "\nSummary: " << g_pass << " passed, " << g_fail << " failed.\n";
     return g_fail == 0 ? 0 : 1;

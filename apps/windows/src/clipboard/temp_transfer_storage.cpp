@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cwchar>
 
 namespace clipqs::clipboard {
 namespace {
@@ -93,6 +94,111 @@ bool is_contained_child(const std::filesystem::path& root, const std::filesystem
         }
     }
     return true;
+}
+
+struct FindHandleGuard {
+    HANDLE h = INVALID_HANDLE_VALUE;
+    ~FindHandleGuard() {
+        if (h != INVALID_HANDLE_VALUE) {
+            FindClose(h);
+        }
+    }
+    FindHandleGuard(const FindHandleGuard&) = delete;
+    FindHandleGuard& operator=(const FindHandleGuard&) = delete;
+    explicit FindHandleGuard(HANDLE handle = INVALID_HANDLE_VALUE) : h(handle) {}
+};
+
+void delete_file_win32(const std::wstring& path, DWORD attrs) {
+    if (attrs & FILE_ATTRIBUTE_READONLY) {
+        SetFileAttributesW(path.c_str(), attrs & ~FILE_ATTRIBUTE_READONLY);
+    }
+    DeleteFileW(path.c_str());
+}
+
+// Pure Win32 bounded recursive removal — avoids GCC 15.2 libstdc++ std::filesystem::remove_all()
+// infinite-loop bug on Windows (PR libstdc++/127555). Never follows reparse points/symlinks.
+void remove_tree_win32(
+    const std::wstring& path,
+    int depth,
+    int max_depth,
+    std::size_t& entries_visited,
+    std::size_t max_entries) {
+    if (path.empty() || depth > max_depth || entries_visited >= max_entries) {
+        return;
+    }
+    const DWORD attrs = GetFileAttributesW(path.c_str());
+    if (attrs == INVALID_FILE_ATTRIBUTES) {
+        return;
+    }
+    if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) {
+        if (attrs & FILE_ATTRIBUTE_DIRECTORY) {
+            RemoveDirectoryW(path.c_str());
+        } else {
+            delete_file_win32(path, attrs);
+        }
+        return;
+    }
+    if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
+        delete_file_win32(path, attrs);
+        return;
+    }
+
+    std::wstring pattern = path;
+    if (!pattern.empty() && pattern.back() != L'\\' && pattern.back() != L'/') {
+        pattern.push_back(L'\\');
+    }
+    pattern.push_back(L'*');
+
+    WIN32_FIND_DATAW ffd = {};
+    FindHandleGuard fh(FindFirstFileW(pattern.c_str(), &ffd));
+    if (fh.h != INVALID_HANDLE_VALUE) {
+        std::wstring base = path;
+        if (!base.empty() && base.back() != L'\\' && base.back() != L'/') {
+            base.push_back(L'\\');
+        }
+        do {
+            if (wcscmp(ffd.cFileName, L".") == 0 || wcscmp(ffd.cFileName, L"..") == 0) {
+                continue;
+            }
+            if (++entries_visited > max_entries) {
+                break;
+            }
+            const std::wstring child = base + ffd.cFileName;
+            if (ffd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+                if (ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                    RemoveDirectoryW(child.c_str());
+                } else {
+                    delete_file_win32(child, ffd.dwFileAttributes);
+                }
+            } else if (ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                remove_tree_win32(child, depth + 1, max_depth, entries_visited, max_entries);
+            } else {
+                delete_file_win32(child, ffd.dwFileAttributes);
+            }
+        } while (FindNextFileW(fh.h, &ffd));
+    }
+
+    if (attrs & FILE_ATTRIBUTE_READONLY) {
+        SetFileAttributesW(path.c_str(), attrs & ~FILE_ATTRIBUTE_READONLY);
+    }
+    RemoveDirectoryW(path.c_str());
+}
+
+void remove_tree_bounded(const std::filesystem::path& path, int max_depth = 4, std::size_t max_entries = 1024) {
+    std::size_t visited = 0;
+    remove_tree_win32(path.wstring(), 0, max_depth, visited, max_entries);
+}
+
+std::int64_t filetime_to_unix_ms(const FILETIME& ft) {
+    ULARGE_INTEGER uli = {};
+    uli.LowPart = ft.dwLowDateTime;
+    uli.HighPart = ft.dwHighDateTime;
+    // Windows epoch (1601-01-01) to Unix epoch (1970-01-01) in 100ns ticks.
+    constexpr unsigned long long kEpochDiffTicks = 116444736000000000ULL;
+    if (uli.QuadPart < kEpochDiffTicks) {
+        return 0;
+    }
+    return static_cast<std::int64_t>((uli.QuadPart - kEpochDiffTicks) / 10000ULL);
 }
 
 }  // namespace
@@ -181,12 +287,11 @@ void TempItemWriter::abort() {
     if (ofs_.is_open()) {
         ofs_.close();
     }
-    std::error_code ec;
-    std::filesystem::remove(temp_path_, ec);
-    std::filesystem::remove(final_path_, ec);
-    // Remove parent tr_<hex> dir if it is now empty (non-recursive remove is atomic-safe with siblings).
+    DeleteFileW(temp_path_.c_str());
+    DeleteFileW(final_path_.c_str());
+    // Remove parent tr_<hex> dir if it is now empty (non-recursive RemoveDirectoryW is atomic-safe with siblings).
     if (temp_path_.has_parent_path()) {
-        std::filesystem::remove(temp_path_.parent_path(), ec);
+        RemoveDirectoryW(temp_path_.parent_path().c_str());
     }
 }
 
@@ -199,10 +304,7 @@ TempTransferStorage::~TempTransferStorage() {
 
 void TempTransferStorage::purge_all() {
     std::lock_guard<std::mutex> lock(mutex_);
-    std::error_code ec;
-    if (std::filesystem::exists(base_dir_, ec)) {
-        std::filesystem::remove_all(base_dir_, ec);
-    }
+    remove_tree_bounded(base_dir_, 4, 2048);
 }
 
 void TempTransferStorage::cleanup_transfer(std::string_view transfer_id) {
@@ -214,32 +316,46 @@ void TempTransferStorage::cleanup_transfer(std::string_view transfer_id) {
         return;
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    std::error_code ec;
-    if (std::filesystem::exists(dir, ec)) {
-        std::filesystem::remove_all(dir, ec);
-    }
+    remove_tree_bounded(dir, 4, 1024);
 }
 
 void TempTransferStorage::purge_expired(std::int64_t max_age_ms) {
     std::lock_guard<std::mutex> lock(mutex_);
-    std::error_code ec;
-    if (!std::filesystem::exists(base_dir_, ec)) {
+    const DWORD attrs = GetFileAttributesW(base_dir_.c_str());
+    if (attrs == INVALID_FILE_ATTRIBUTES || !(attrs & FILE_ATTRIBUTE_DIRECTORY) ||
+        (attrs & FILE_ATTRIBUTE_REPARSE_POINT)) {
         return;
     }
-    const auto now = std::filesystem::file_time_type::clock::now();
-    for (const auto& entry : std::filesystem::directory_iterator(base_dir_, ec)) {
-        if (!entry.is_directory(ec)) {
-            continue;
-        }
-        const auto mtime = entry.last_write_time(ec);
-        if (ec) {
-            continue;
-        }
-        const auto age_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - mtime).count();
-        if (age_ms > max_age_ms) {
-            std::filesystem::remove_all(entry.path(), ec);
-        }
+    std::wstring base = base_dir_.wstring();
+    if (!base.empty() && base.back() != L'\\' && base.back() != L'/') {
+        base.push_back(L'\\');
     }
+    const std::wstring pattern = base + L"*";
+    WIN32_FIND_DATAW ffd = {};
+    FindHandleGuard fh(FindFirstFileW(pattern.c_str(), &ffd));
+    if (fh.h == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    FILETIME now_ft = {};
+    GetSystemTimeAsFileTime(&now_ft);
+    const std::int64_t now_ms = filetime_to_unix_ms(now_ft);
+    std::size_t visited = 0;
+    do {
+        if (wcscmp(ffd.cFileName, L".") == 0 || wcscmp(ffd.cFileName, L"..") == 0) {
+            continue;
+        }
+        if (++visited > 2048) {
+            break;
+        }
+        if (!(ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
+            (ffd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+            continue;
+        }
+        const std::int64_t mtime_ms = filetime_to_unix_ms(ffd.ftLastWriteTime);
+        if (mtime_ms > 0 && (now_ms - mtime_ms) > max_age_ms) {
+            remove_tree_bounded(base + ffd.cFileName, 4, 1024);
+        }
+    } while (FindNextFileW(fh.h, &ffd));
 }
 
 bool TempTransferStorage::resolve_item_path(
