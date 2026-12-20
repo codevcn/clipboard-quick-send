@@ -12,7 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.6.0"><img src="https://img.shields.io/badge/release-win%20v1.5.2%20%7C%20android%20v1.6.0-0D9488" alt="Release Windows v1.5.2 | Android v1.6.0" /></a>
+  <a href="https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe"><img src="https://img.shields.io/badge/Download%20Windows-v1.5.2%20(.exe)-0D9488?style=for-the-badge" alt="Download Windows v1.5.2" /></a>
+  &nbsp;
+  <a href="https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk"><img src="https://img.shields.io/badge/Download%20Android-v1.6.0%20(.apk)-14212B?style=for-the-badge" alt="Download Android v1.6.0" /></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%20x64%20%7C%20Android%208--16-14212B" alt="Platforms" />
   <img src="https://img.shields.io/badge/protocol-WSS%20%2B%20HTTPS%20(v1--draft)-0D9488" alt="Protocol v1-draft" />
   <img src="https://img.shields.io/badge/privacy-Local--first%20%7C%20No%20Tracking-14212B" alt="Privacy" />
@@ -46,9 +51,9 @@
 
 ## Bắt đầu nhanh
 
-1. **Tải bản cài đặt mới nhất** tại [GitHub Releases](https://github.com/codevcn/clipboard-quick-send/releases):
-   - Windows (`x64`, [v1.5.2](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.2)): `ClipboardQuickSend-Setup-1.5.2-win64.exe`
-   - Android (`API 26–36`, [v1.6.0](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.6.0)): `app-release.apk`
+1. **Tải bản cài đặt mới nhất** *(hai nền tảng phát hành độc lập — xem [ADR-0004](./docs/decisions/0004-split-platform-versioning-and-manifest.md))*:
+   - Windows (`x64`, [Release `v1.5.2`](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.5.2)): [ClipboardQuickSend-Setup-1.5.2-win64.exe](https://github.com/codevcn/clipboard-quick-send/releases/download/v1.5.2/ClipboardQuickSend-Setup-1.5.2-win64.exe)
+   - Android (`API 26–36`, [Release `v1.6.0`](https://github.com/codevcn/clipboard-quick-send/releases/tag/v1.6.0)): [app-release.apk](https://github.com/codevcn/clipboard-quick-send/releases/download/v1.6.0/app-release.apk)
 2. **Cài đặt:** Chạy Setup Windows bằng **Run as administrator** (để thêm rule tường lửa `LocalSubnet`); mở `app-release.apk` trên Android để cài đặt.
 3. **Ghép nối 1 lần:** Đảm bảo 2 máy cùng Wi-Fi / Hotspot → bấm **Ghép nối (QR)** trên Windows → quét mã từ app Android và xác nhận trên PC.
 4. **Sử dụng:** Bấm **Gửi đến máy tính** (Android) hoặc **Gửi clipboard đến điện thoại** (Windows). Xem hướng dẫn chi tiết từng tính năng tại [docs/features/](./docs/features/).

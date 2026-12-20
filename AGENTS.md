@@ -75,8 +75,8 @@ cd apps\android
 
 1. Cập nhật code + tăng version đúng nền tảng thay đổi (Windows và Android được phép lệch version — [ADR-0004](./docs/decisions/0004-split-platform-versioning-and-manifest.md)).
 2. Cập nhật tài liệu liên quan (`CHANGELOG.md`, `docs/features/*.md`, `PRIVACY.md` nếu đổi quyền/mạng/lưu trữ, `evidence/release-checksums.sha256`).
-3. Commit + push `main`, gắn tag `vX.Y.Z`, tạo GitHub Release và upload binary + `release-checksums.sha256`.
-4. Cập nhật **chỉ phần nền tảng vừa phát hành** trong [update-manifest.json](./update-manifest.json) (đúng `sha256`, `sizeBytes`, `downloadUrl`), push `main`, xác minh `RAW HTTP 200` và `HEAD HTTP 200` của asset.
+3. Commit + push `main`, gắn tag (`windows-vX.Y.Z` hoặc `android-vX.Y.Z` cho bản đơn nền tảng; giữ nguyên các tag cũ `v1.0.0`–`v1.6.0`), tạo GitHub Release và upload binary + `release-checksums.sha256`.
+4. Cập nhật **chỉ phần nền tảng vừa phát hành** trong [update-manifest.json](./update-manifest.json) (đúng `sha256`, `sizeBytes`, `downloadUrl`) và 2 nút tải trực tiếp trong [README.md](./README.md), push `main`, xác minh `RAW HTTP 200` và `HEAD HTTP 200` của asset.
 5. Nếu có sửa đổi kiến trúc quan trọng, thêm ADR mới vào `docs/decisions/` (không xóa ADR cũ; đánh dấu `Superseded` khi thay thế).
 
 ## 5. Giới hạn môi trường kiểm chứng cục bộ
