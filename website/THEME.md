@@ -15,6 +15,7 @@ Mọi thay đổi màu sắc, font chữ, tỷ lệ chữ, khoảng cách tái s
 | `--color-brand-on-dark` | `#5EEAD4` | Điểm nhấn độ tương phản cao trên nền `#14212B` |
 | `--color-ink-surface` | `#14212B` | Bề mặt tối chủ đạo (khớp `logo-app-tile.svg` và đồng bộ sang `<meta name="theme-color">`) |
 | `--color-surface` / `--color-surface-muted` / `--color-surface-paper` | `#FFFFFF` / `#F4F7F8` / `#F7F9FA` | Bề mặt sáng xen kẽ nhịp section và vùng giấy chấm *Dot Matrix* |
+| `--color-header-glass` / `--color-header-glass-border` | `rgba(255,255,255,0.86)` / `rgba(20,33,43,0.11)` | Nền kính mờ bán trong suốt và viền mảnh khép kín của header viên thuốc nổi |
 | `--color-ink` / `--color-ink-muted` | `#14212B` / `#475966` | Chữ chính & phụ trên nền sáng (tương phản ≥ 6.75:1) |
 | `--color-update` | `#F59E0B` | **Chỉ dùng** cho chỉ báo bản cập nhật khi thực sự cần (không dùng làm cảnh báo hay trang trí) |
 
@@ -39,4 +40,5 @@ Mọi thay đổi màu sắc, font chữ, tỷ lệ chữ, khoảng cách tái s
 ## 4. Typography & Reduced Motion
 
 - **Font chính:** `Be Vietnam Pro` (`400`, `500`, `600`, `700`), **self-hosted WOFF2** tại `assets/fonts/` kèm `OFL.txt`.
-- **Reduced motion:** `@media (prefers-reduced-motion: reduce)` đặt ở cuối `base.css`, `components.css` và `sections.css`, tắt `scroll-behavior`, scroll reveal, `transition`, `transform` trên `.ts-button` (kể cả `:active`), `.hero-slip-link` và hoạt ảnh trượt của demo.
+- **Font tên thương hiệu (`--font-brand`):** `Bricolage Grotesque` (variable `200–800`, Latin), **self-hosted WOFF2** tại `assets/fonts/bricolage-grotesque-latin.woff2` kèm `BRICOLAGE-GROTESQUE-OFL.txt`, dùng cho chữ `"Clipboard Quick Send"` trên header với `font-size` đồng nhất kích thước logo (`--brand-size` / `--brand-size-sm`).
+- **Reduced motion:** `@media (prefers-reduced-motion: reduce)` đặt ở cuối `base.css`, `components.css` và `sections.css`, tắt `scroll-behavior`, scroll reveal, `transition` (kể cả biến hình header pill), `transform` trên `.ts-button` / `.nav-list a[data-ts-keep]` (kể cả `:active`), `.hero-slip-link` và hoạt ảnh trượt của demo.

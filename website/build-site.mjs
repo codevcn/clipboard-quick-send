@@ -30,6 +30,10 @@ export const ALLOWLIST_ENTRIES = [
   { src: "website/styles/components.css", dst: "styles/components.css" },
   { src: "website/styles/sections.css", dst: "styles/sections.css" },
   { src: "website/scripts/main.js", dst: "scripts/main.js" },
+  { src: "website/scripts/flow-demo.js", dst: "scripts/flow-demo.js" },
+  { src: "website/scripts/not-found.js", dst: "scripts/not-found.js" },
+  { src: "website/scripts/vendor/anime.esm.min.js", dst: "scripts/vendor/anime.esm.min.js" },
+  { src: "website/scripts/vendor/ANIMEJS-LICENSE.md", dst: "scripts/vendor/ANIMEJS-LICENSE.md" },
   { src: "website/scripts/manifest.js", dst: "scripts/manifest.js" },
   { src: "website/scripts/manifest-validator.js", dst: "scripts/manifest-validator.js" },
   { src: "website/scripts/motion.js", dst: "scripts/motion.js" },
@@ -41,6 +45,8 @@ export const ALLOWLIST_ENTRIES = [
   { src: "website/assets/fonts/be-vietnam-pro-600-vietnamese.woff2", dst: "assets/fonts/be-vietnam-pro-600-vietnamese.woff2" },
   { src: "website/assets/fonts/be-vietnam-pro-700-latin.woff2", dst: "assets/fonts/be-vietnam-pro-700-latin.woff2" },
   { src: "website/assets/fonts/be-vietnam-pro-700-vietnamese.woff2", dst: "assets/fonts/be-vietnam-pro-700-vietnamese.woff2" },
+  { src: "website/assets/fonts/bricolage-grotesque-latin.woff2", dst: "assets/fonts/bricolage-grotesque-latin.woff2" },
+  { src: "website/assets/fonts/BRICOLAGE-GROTESQUE-OFL.txt", dst: "assets/fonts/BRICOLAGE-GROTESQUE-OFL.txt" },
   { src: "website/assets/fonts/OFL.txt", dst: "assets/fonts/OFL.txt" },
   { src: "branding/logo.svg", dst: "assets/branding/logo.svg" },
   { src: "branding/dist/logo-app-tile.svg", dst: "assets/branding/logo-app-tile.svg" },
@@ -94,7 +100,7 @@ function isInsideDir(realRoot, realTarget) {
   return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
-export function resolveSafeRepoFile(repoRoot, relPath, { optional = false } = {}) {
+export function resolveSafeRepoFile(repoRoot, relPath) {
   if (
     typeof relPath !== "string" ||
     relPath.length === 0 ||
@@ -116,8 +122,7 @@ export function resolveSafeRepoFile(repoRoot, relPath, { optional = false } = {}
     let st;
     try {
       st = fs.lstatSync(cur);
-    } catch (err) {
-      if (optional && err && err.code === "ENOENT") return null;
+    } catch {
       throw new Error(`Missing source path: ${relPath}`);
     }
     if (st.isSymbolicLink()) {
@@ -232,20 +237,13 @@ export function buildSite({ repoRoot = DEFAULT_REPO_ROOT, outDir = path.join(rep
   fs.rmSync(tmpDir, { recursive: true, force: true });
   fs.mkdirSync(tmpDir, { recursive: true });
   try {
-    const expectedFiles = new Set([".nojekyll", "index.html"]);
+    const expectedFiles = new Set(["index.html"]);
     for (const entry of ALLOWLIST_ENTRIES) {
       copyAllowlistedFile(repoRoot, tmpDir, entry);
       expectedFiles.add(entry.dst);
     }
 
-    const cnameSrc = resolveSafeRepoFile(repoRoot, "website/CNAME", { optional: true });
-    if (cnameSrc) {
-      fs.copyFileSync(cnameSrc, path.join(tmpDir, "CNAME"));
-      expectedFiles.add("CNAME");
-    }
-
     fs.writeFileSync(path.join(tmpDir, "index.html"), html, "utf8");
-    fs.writeFileSync(path.join(tmpDir, ".nojekyll"), "", "utf8");
 
     const actualFiles = listFilesRecursive(tmpDir);
     const expectedSorted = [...expectedFiles].sort();

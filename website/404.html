@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Không tìm thấy trang — Clipboard Quick Send</title>
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#14212B" />
     <link rel="icon" type="image/svg+xml" href="/assets/branding/logo-app-tile.svg" />
     <link rel="stylesheet" href="/styles/tokens.css" />
     <link rel="stylesheet" href="/styles/fonts.css" />
@@ -12,35 +13,224 @@
     <link rel="stylesheet" href="/styles/components.css" />
     <link rel="stylesheet" href="/styles/sections.css" />
   </head>
-  <body>
-    <header class="site-header">
-      <div class="container header-grid">
-        <span aria-hidden="true"></span>
-        <a class="brand" href="/">
-          <img
-            class="brand-mark"
-            src="/assets/branding/logo-app-tile.svg"
-            alt=""
-            width="34"
-            height="34"
-          />
-          <span>Clipboard Quick Send</span>
-        </a>
-        <span aria-hidden="true"></span>
-      </div>
-    </header>
-    <main class="section">
-      <div class="container">
-        <div class="section-intro">
-          <h1>Không tìm thấy trang này.</h1>
-          <p class="lead">
-            Đường dẫn bạn vừa mở không tồn tại hoặc đã được chuyển sang địa chỉ khác.
-          </p>
-          <div class="cta-group">
-            <a class="ts-button ts-button--primary" href="/">Về trang chủ</a>
+  <body class="nf-body">
+    <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
+
+    <!-- Identical header to homepage; links forward cleanly to /#hash -->
+    <header class="site-header" data-site-header>
+      <div class="site-header-bar">
+        <div class="site-header-inner">
+          <a class="brand" href="/#opening" rel="home">
+            <img
+              class="brand-mark"
+              src="/assets/branding/logo-app-tile.svg"
+              alt=""
+              width="32"
+              height="32"
+            />
+            <span class="brand-name">Clipboard Quick Send</span>
+          </a>
+
+          <nav class="site-nav" aria-label="Điều hướng chính">
+            <ul class="nav-list">
+              <li><a href="/#privacy">Quyền riêng tư</a></li>
+              <li>
+                <a
+                  class="nav-link-with-icon"
+                  href="https://github.com/codevcn/clipboard-quick-send"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59c.4.07.55-.17.55-.38c0-.19-.01-.82-.01-1.49c-2.01.37-2.53-.49-2.69-.94c-.09-.23-.48-.94-.82-1.13c-.28-.15-.68-.52-.01-.53c.63-.01 1.08.58 1.23.82c.72 1.21 1.87.87 2.33.66c.07-.52.28-.87.51-1.07c-1.78-.2-3.64-.89-3.64-3.95c0-.87.31-1.59.82-2.15c-.08-.2-.36-1.02.08-2.12c0 0 .67-.21 2.2.82c.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82c.44 1.1.16 1.92.08 2.12c.51.56.82 1.27.82 2.15c0 3.07-1.87 3.75-3.65 3.95c.29.25.54.73.54 1.48c0 1.07-.01 1.93-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </li>
+              <li><a href="/#download" data-ts-keep>Tải xuống</a></li>
+            </ul>
+          </nav>
+
+          <div class="nav-mobile-wrap">
+            <button
+              class="nav-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="nav-drawer"
+              data-nav-toggle
+            >
+              Menu
+            </button>
+            <nav aria-label="Menu di động">
+              <ul class="nav-drawer" id="nav-drawer" data-nav-links>
+                <li><a href="/#privacy">Quyền riêng tư</a></li>
+                <li>
+                  <a
+                    class="nav-link-with-icon"
+                    href="https://github.com/codevcn/clipboard-quick-send"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59c.4.07.55-.17.55-.38c0-.19-.01-.82-.01-1.49c-2.01.37-2.53-.49-2.69-.94c-.09-.23-.48-.94-.82-1.13c-.28-.15-.68-.52-.01-.53c.63-.01 1.08.58 1.23.82c.72 1.21 1.87.87 2.33.66c.07-.52.28-.87.51-1.07c-1.78-.2-3.64-.89-3.64-3.95c0-.87.31-1.59.82-2.15c-.08-.2-.36-1.02.08-2.12c0 0 .67-.21 2.2.82c.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82c.44 1.1.16 1.92.08 2.12c.51.56.82 1.27.82 2.15c0 3.07-1.87 3.75-3.65 3.95c.29.25.54.73.54 1.48c0 1.07-.01 1.93-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+                    <span>GitHub</span>
+                  </a>
+                </li>
+                <li><a href="/#download" data-ts-keep>Tải xuống</a></li>
+              </ul>
+            </nav>
           </div>
         </div>
       </div>
+    </header>
+
+    <main id="main-content" class="nf-main">
+      <section class="nf-section">
+        <div class="container nf-grid">
+          <!-- Left: Kinetic Dot Matrix 404 sculpture + broken LAN packet bridge -->
+          <div class="nf-stage" data-nf-stage>
+            <button
+              class="nf-matrix-trigger"
+              type="button"
+              data-nf-trigger
+              aria-label="Phát lại hiệu ứng lưới chấm 404"
+            >
+              <svg
+                class="nf-matrix-svg"
+                viewBox="0 0 308 136"
+                fill="none"
+                role="img"
+                aria-label="404"
+                data-nf-matrix
+              >
+                <!-- Digit 4 -->
+                <g class="nf-dots nf-dots--ink">
+                  <circle cx="68" cy="20" r="5.5" />
+                  <circle cx="52" cy="36" r="5.5" />
+                  <circle cx="68" cy="36" r="5.5" />
+                  <circle cx="36" cy="52" r="5.5" />
+                  <circle cx="68" cy="52" r="5.5" />
+                  <circle cx="20" cy="68" r="5.5" />
+                  <circle cx="68" cy="68" r="5.5" />
+                  <circle cx="20" cy="84" r="5.5" />
+                  <circle cx="36" cy="84" r="5.5" />
+                  <circle cx="52" cy="84" r="5.5" />
+                  <circle cx="68" cy="84" r="5.5" />
+                  <circle cx="84" cy="84" r="5.5" />
+                  <circle cx="68" cy="100" r="5.5" />
+                  <circle cx="68" cy="116" r="5.5" />
+                </g>
+                <!-- Digit 0 (brand teal matrix + detached center packet dot) -->
+                <g class="nf-dots nf-dots--brand">
+                  <circle cx="138" cy="20" r="5.5" />
+                  <circle cx="154" cy="20" r="5.5" />
+                  <circle cx="170" cy="20" r="5.5" />
+                  <circle cx="122" cy="36" r="5.5" />
+                  <circle cx="186" cy="36" r="5.5" />
+                  <circle cx="122" cy="52" r="5.5" />
+                  <circle cx="186" cy="52" r="5.5" />
+                  <circle cx="122" cy="68" r="5.5" />
+                  <circle cx="186" cy="68" r="5.5" />
+                  <circle cx="122" cy="84" r="5.5" />
+                  <circle cx="186" cy="84" r="5.5" />
+                  <circle cx="122" cy="100" r="5.5" />
+                  <circle cx="186" cy="100" r="5.5" />
+                  <circle cx="138" cy="116" r="5.5" />
+                  <circle cx="154" cy="116" r="5.5" />
+                  <circle cx="170" cy="116" r="5.5" />
+                </g>
+                <rect
+                  class="nf-lost-node"
+                  data-nf-lost-node
+                  x="146"
+                  y="60"
+                  width="16"
+                  height="16"
+                  rx="4"
+                />
+                <!-- Digit 4 -->
+                <g class="nf-dots nf-dots--ink">
+                  <circle cx="272" cy="20" r="5.5" />
+                  <circle cx="256" cy="36" r="5.5" />
+                  <circle cx="272" cy="36" r="5.5" />
+                  <circle cx="240" cy="52" r="5.5" />
+                  <circle cx="272" cy="52" r="5.5" />
+                  <circle cx="224" cy="68" r="5.5" />
+                  <circle cx="272" cy="68" r="5.5" />
+                  <circle cx="224" cy="84" r="5.5" />
+                  <circle cx="240" cy="84" r="5.5" />
+                  <circle cx="256" cy="84" r="5.5" />
+                  <circle cx="272" cy="84" r="5.5" />
+                  <circle cx="288" cy="84" r="5.5" />
+                  <circle cx="272" cy="100" r="5.5" />
+                  <circle cx="272" cy="116" r="5.5" />
+                </g>
+              </svg>
+            </button>
+
+            <!-- Broken Clipboard transfer wire -->
+            <div class="nf-bridge" aria-hidden="true">
+              <div class="nf-endpoint">
+                <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></g></svg>
+              </div>
+              <div class="nf-wire" data-nf-wire>
+                <span class="nf-wire-seg nf-wire-seg--left"></span>
+                <span class="nf-wire-gap" data-nf-gap>
+                  <svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12"/></svg>
+                </span>
+                <span class="nf-wire-seg nf-wire-seg--right"></span>
+                <div class="nf-packet" data-nf-packet>
+                  <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></g></svg>
+                  <span>Rớt đường dẫn</span>
+                </div>
+              </div>
+              <div class="nf-endpoint nf-endpoint--muted">
+                <svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8m-4-4v4"/></g></svg>
+              </div>
+            </div>
+
+            <p class="nf-stage-hint">Chạm vào cụm chấm 404 để phát lại hiệu ứng.</p>
+          </div>
+
+          <!-- Right: Confident editorial recovery & quick routes -->
+          <div class="nf-copy">
+            <h1 class="nf-title" data-nf-stagger>Không tìm thấy trang này.</h1>
+            <p class="nf-lead" data-nf-stagger>
+              Mẩu tin bạn đang mở không còn trên đường truyền hoặc đường dẫn đã được đổi sang địa chỉ khác.
+            </p>
+
+            <div class="nf-path-box" data-nf-stagger>
+              <span class="nf-path-method">GET</span>
+              <code class="nf-path-value" data-nf-path>/</code>
+            </div>
+
+            <div class="cta-group nf-actions" data-nf-stagger>
+              <a class="ts-button ts-button--primary" href="/">Về trang chủ</a>
+              <a class="ts-button ts-button--dark" href="/#download">Xem bản tải về</a>
+            </div>
+
+            <ul class="nf-routes" data-nf-stagger>
+              <li>
+                <a href="/#try-it">
+                  <span class="nf-route-title">Dùng thử quy trình gửi</span>
+                  <span class="nf-route-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li>
+                <a href="/#setup">
+                  <span class="nf-route-title">Kết nối trong ba bước</span>
+                  <span class="nf-route-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+              <li>
+                <a href="/#privacy">
+                  <span class="nf-route-title">Quyền riêng tư &amp; mã nguồn</span>
+                  <span class="nf-route-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <script type="module" src="/scripts/not-found.js"></script>
   </body>
 </html>

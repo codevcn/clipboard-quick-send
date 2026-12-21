@@ -658,14 +658,14 @@ def main() -> int:
                     page.locator("#release-details summary").click()
                     page.wait_for_timeout(100)
                     text_targets = [
-                        ("h1.hero-title", "default"), (".lead", "default"), (".nav-side a", "default"), (".nav-side a", "hover"),
-                        (".nav-side a[data-ts-keep]", "default"), (".ts-button--primary", "default"), (".ts-button--primary", "hover"),
+                        ("h1.hero-title", "default"), (".lead", "default"), (".nav-list a", "default"), (".nav-list a", "hover"),
+                        (".nav-list a[data-ts-keep]", "default"), (".nav-list a[data-ts-keep]", "hover"), (".ts-button--primary", "default"), (".ts-button--primary", "hover"),
                         (".ts-button--primary", "active"), (".ts-button--primary", "focus"), (".ts-button--dark", "default"),
                         (".ts-button--dark", "hover"), (".segmented button[aria-pressed='true']", "default"),
                         (".segmented button[aria-pressed='false']", "default"), (".tab-btn-vertical[aria-pressed='true'] strong", "default"),
                         ("#setup h2", "default"), ("#setup .step-item p", "default"), (".download-ver", "default"),
                         (".download-size", "default"), (".copy-btn", "default"), (".copy-btn", "hover"),
-                        (".docs-list a .docs-title", "default"), (".docs-list a .docs-desc", "default"), (".site-footer", "default"),
+                        (".footer-brand-name", "default"), (".footer-brand-desc", "default"), (".footer-nav-col a", "default"), (".site-footer", "default"),
                     ]
                     t_res = [measure_text_contrast(page, s, st) for s, st in text_targets]
                     record("wcag_aa_text_contrast_sc143", all(r["pass"] for r in t_res), t_res)
@@ -679,7 +679,7 @@ def main() -> int:
                         measure_nontext_contrast(page, ".ts-button--primary", "outlineColor", "Primary CTA focus-visible ring on light", tab_focus=True),
                         measure_nontext_contrast(page, ".ts-button--dark", "outlineColor", "Dark CTA focus-visible ring on light", tab_focus=True),
                         measure_nontext_contrast(page, "#setup details summary", "outlineColor", "Dark section disclosure focus-visible ring", tab_focus=True),
-                        measure_nontext_contrast(page, ".docs-list a", "outlineColor", "Footer doc link focus-visible ring on dark", tab_focus=True),
+                        measure_nontext_contrast(page, ".footer-nav-col a", "outlineColor", "Footer nav link focus-visible ring on dark", tab_focus=True),
                         measure_nontext_contrast(page, ".copy-btn", "outlineColor", "Copy button focus-visible ring on light", tab_focus=True),
                         measure_nontext_contrast(page, ".demo-device--target.is-received", "borderTopColor", "Demo target received border vs paper surface"),
                         measure_nontext_contrast(page, ".tab-btn-vertical[aria-pressed='true']", "borderLeftColor", "Active Windows tab accent border vs white"),

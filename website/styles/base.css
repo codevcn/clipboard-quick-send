@@ -114,6 +114,11 @@ textarea {
 
 .section {
   padding-block: var(--space-section);
+  scroll-margin-block-start: var(--header-height);
+}
+
+main section[id] {
+  scroll-margin-block-start: var(--header-height);
 }
 
 .section--compact {
@@ -193,6 +198,7 @@ dd code {
 
 @media print {
   .site-header,
+  .scroll-controls,
   .demo-toolbar,
   .copy-btn {
     display: none !important;
@@ -206,6 +212,7 @@ dd code {
 
 /* Graceful no-JS fallback: hide interactive-only controls while keeping links, checksums & <details> */
 html:not(.js-ready) .demo-toolbar,
+html:not(.js-ready) .scroll-controls,
 html:not(.js-ready) [data-demo-send],
 html:not(.js-ready) [data-shot-switcher],
 html:not(.js-ready) .copy-btn {

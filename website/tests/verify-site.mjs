@@ -204,11 +204,12 @@ test("buildSite preserves $, $&, $$, and __WINDOWS_VER__ literally inside notes"
 });
 
 // 6. Strict explicit allowlist excludes unexpected files in scripts/, styles/, assets/fonts/
-test("buildSite excludes unexpected files outside explicit allowlist", () => {
+test("buildSite excludes unexpected files outside explicit allowlist (including CNAME/.nojekyll)", () => {
   const tmpRoot = createTempRepoFixture(realManifest, {
     "website/scripts/unexpected-private-debug.txt": "should-not-publish",
     "website/styles/unexpected-backup.css": "body{}",
     "website/assets/fonts/unexpected-debug.json": "{}",
+    "website/CNAME": "example.com",
   });
   const outDir = path.join(tmpRoot, "_site");
   try {
@@ -216,6 +217,8 @@ test("buildSite excludes unexpected files outside explicit allowlist", () => {
     assert.equal(fs.existsSync(path.join(outDir, "scripts", "unexpected-private-debug.txt")), false);
     assert.equal(fs.existsSync(path.join(outDir, "styles", "unexpected-backup.css")), false);
     assert.equal(fs.existsSync(path.join(outDir, "assets", "fonts", "unexpected-debug.json")), false);
+    assert.equal(fs.existsSync(path.join(outDir, "CNAME")), false);
+    assert.equal(fs.existsSync(path.join(outDir, ".nojekyll")), false);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

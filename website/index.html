@@ -15,60 +15,74 @@
     <link rel="stylesheet" href="./styles/base.css" />
     <link rel="stylesheet" href="./styles/components.css" />
     <link rel="stylesheet" href="./styles/sections.css" />
+    <link rel="preload" as="image" href="./assets/screenshots/windows_main.png" />
+    <link rel="preload" as="image" href="./assets/screenshots/windows_settings.png" />
+    <link rel="preload" as="image" href="./assets/screenshots/android_settings.png" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
 
-    <!-- Centered dispatch header: links left · brand center · links right -->
-    <header class="site-header">
-      <div class="container header-grid">
-        <nav aria-label="Điều hướng trái">
-          <ul class="nav-side">
-            <li><a href="#try-it">Dùng thử</a></li>
-            <li><a href="#setup">Cách kết nối</a></li>
-            <li><a href="#windows">Máy tính</a></li>
-          </ul>
-        </nav>
+    <!-- Sticky-to-floating pill header: [brand left | nav right] -->
+    <header class="site-header" data-site-header>
+      <div class="site-header-bar">
+        <div class="site-header-inner">
+          <a class="brand" href="#opening" rel="home">
+            <img
+              class="brand-mark"
+              src="./assets/branding/logo-app-tile.svg"
+              alt=""
+              width="32"
+              height="32"
+            />
+            <span class="brand-name">Clipboard Quick Send</span>
+          </a>
 
-        <a class="brand" href="#opening" rel="home">
-          <img
-            class="brand-mark"
-            src="./assets/branding/logo-app-tile.svg"
-            alt=""
-            width="34"
-            height="34"
-          />
-          <span>Clipboard Quick Send</span>
-        </a>
-
-        <nav aria-label="Điều hướng phải">
-          <ul class="nav-side nav-side--right">
-            <li><a href="#android">Điện thoại</a></li>
-            <li><a href="#privacy">Riêng tư</a></li>
-            <li><a href="#download" data-ts-keep>Tải về</a></li>
-          </ul>
-        </nav>
-
-        <div class="nav-mobile-wrap">
-          <button
-            class="nav-toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="nav-drawer"
-            data-nav-toggle
-          >
-            Menu
-          </button>
-          <nav aria-label="Menu di động">
-            <ul class="nav-drawer" id="nav-drawer" data-nav-links>
-              <li><a href="#try-it">Dùng thử</a></li>
-              <li><a href="#setup">Cách kết nối</a></li>
-              <li><a href="#windows">Máy tính</a></li>
-              <li><a href="#android">Điện thoại</a></li>
-              <li><a href="#privacy">Riêng tư</a></li>
-              <li><a href="#download" data-ts-keep>Tải về</a></li>
+          <nav class="site-nav" aria-label="Điều hướng chính">
+            <ul class="nav-list">
+              <li><a href="#privacy">Quyền riêng tư</a></li>
+              <li>
+                <a
+                  class="nav-link-with-icon"
+                  href="https://github.com/codevcn/clipboard-quick-send"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59c.4.07.55-.17.55-.38c0-.19-.01-.82-.01-1.49c-2.01.37-2.53-.49-2.69-.94c-.09-.23-.48-.94-.82-1.13c-.28-.15-.68-.52-.01-.53c.63-.01 1.08.58 1.23.82c.72 1.21 1.87.87 2.33.66c.07-.52.28-.87.51-1.07c-1.78-.2-3.64-.89-3.64-3.95c0-.87.31-1.59.82-2.15c-.08-.2-.36-1.02.08-2.12c0 0 .67-.21 2.2.82c.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82c.44 1.1.16 1.92.08 2.12c.51.56.82 1.27.82 2.15c0 3.07-1.87 3.75-3.65 3.95c.29.25.54.73.54 1.48c0 1.07-.01 1.93-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+                  <span>GitHub</span>
+                </a>
+              </li>
+              <li><a href="#download" data-ts-keep>Tải xuống</a></li>
             </ul>
           </nav>
+
+          <div class="nav-mobile-wrap">
+            <button
+              class="nav-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="nav-drawer"
+              data-nav-toggle
+            >
+              Menu
+            </button>
+            <nav aria-label="Menu di động">
+              <ul class="nav-drawer" id="nav-drawer" data-nav-links>
+                <li><a href="#privacy">Quyền riêng tư</a></li>
+                <li>
+                  <a
+                    class="nav-link-with-icon"
+                    href="https://github.com/codevcn/clipboard-quick-send"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <svg class="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59c.4.07.55-.17.55-.38c0-.19-.01-.82-.01-1.49c-2.01.37-2.53-.49-2.69-.94c-.09-.23-.48-.94-.82-1.13c-.28-.15-.68-.52-.01-.53c.63-.01 1.08.58 1.23.82c.72 1.21 1.87.87 2.33.66c.07-.52.28-.87.51-1.07c-1.78-.2-3.64-.89-3.64-3.95c0-.87.31-1.59.82-2.15c-.08-.2-.36-1.02.08-2.12c0 0 .67-.21 2.2.82c.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82c.44 1.1.16 1.92.08 2.12c.51.56.82 1.27.82 2.15c0 3.07-1.87 3.75-3.65 3.95c.29.25.54.73.54 1.48c0 1.07-.01 1.93-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+                    <span>GitHub</span>
+                  </a>
+                </li>
+                <li><a href="#download" data-ts-keep>Tải xuống</a></li>
+              </ul>
+            </nav>
+          </div>
         </div>
       </div>
     </header>
@@ -78,19 +92,14 @@
       <section class="hero-dispatch" id="opening">
         <div class="container dispatch-grid">
           <div class="hero-copy">
-            <h1 class="hero-title">Gửi chữ và ảnh giữa điện thoại và máy tính.</h1>
-            <p class="lead">
-              Không cần cáp. Chỉ cần Windows và Android cùng kết nối một mạng Wi-Fi.
-            </p>
+            <h1 class="hero-title">Gửi văn bản và ảnh giữa điện thoại và máy tính.</h1>
             <div class="cta-group">
               <a
                 class="ts-button ts-button--primary"
                 data-manifest-href="windows"
                 href="__WINDOWS_URL__"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.555 1.375L0 2.237v5.45h6.555zM0 13.795l6.555.933V8.313H0zm7.278-5.4l.026 6.378L16 16V8.395zM16 0L7.33 1.244v6.414H16z"/></svg>
                 <span>Tải cho Windows</span>
               </a>
               <a
@@ -98,46 +107,115 @@
                 data-manifest-href="android"
                 href="__ANDROID_URL__"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2.76 3.061a.5.5 0 0 1 .679.2l1.283 2.352A8.9 8.9 0 0 1 8 5a8.9 8.9 0 0 1 3.278.613l1.283-2.352a.5.5 0 1 1 .878.478l-1.252 2.295C14.475 7.266 16 9.477 16 12H0c0-2.523 1.525-4.734 3.813-5.966L2.56 3.74a.5.5 0 0 1 .2-.678ZM5 10a1 1 0 1 0 0-2a1 1 0 0 0 0 2m6 0a1 1 0 1 0 0-2a1 1 0 0 0 0 2"/></svg>
                 <span>Tải cho Android</span>
               </a>
             </div>
-            <p class="hero-meta">Miễn phí · Mã nguồn mở · Không qua máy chủ trung gian</p>
           </div>
 
-          <div class="hero-stage" aria-label="Hình minh họa hai ứng dụng thật đang kết nối và chuyển một mẩu nội dung">
-            <figure class="device-frame device-frame--phone hero-device hero-device--phone">
-              <img
-                src="./assets/screenshots/android_main_connected.png"
-                alt="Màn hình ứng dụng Clipboard Quick Send trên điện thoại Android đã kết nối"
-                width="1080"
-                height="2340"
-              />
-            </figure>
+          <div class="hero-stage" aria-label="Minh họa truyền nhanh dữ liệu Clipboard hai chiều giữa điện thoại Android và máy tính Windows">
+            <!-- Left endpoint: Mobile phone + paired Clipboard icon (label centered strictly under phone) -->
+            <div class="hero-endpoint hero-endpoint--mobile">
+              <div class="hero-device-wrap">
+                <svg class="hero-device-svg hero-device-svg--phone" viewBox="0 0 88 144" fill="none" aria-hidden="true">
+                  <rect class="svg-frame" x="6" y="4" width="76" height="136" rx="16" stroke-width="2.5" />
+                  <rect class="svg-screen" x="12" y="12" width="64" height="120" rx="10" />
+                  <rect class="svg-notch" x="32" y="17" width="24" height="4" rx="2" />
+                  <rect class="svg-ui-soft" x="20" y="34" width="48" height="32" rx="6" />
+                  <path class="svg-ui-line" d="M27 45h22M27 54h34" stroke-width="2.5" stroke-linecap="round" />
+                  <rect class="svg-ui-tint" x="20" y="76" width="48" height="18" rx="5" />
+                  <rect class="svg-ui-accent" x="32" y="83" width="24" height="4" rx="2" />
+                  <rect class="svg-ui-line-muted" x="24" y="106" width="40" height="4" rx="2" />
+                  <rect class="svg-ui-line-muted" x="30" y="121" width="28" height="3" rx="1.5" />
+                </svg>
+                <span class="hero-badge-anchor hero-badge-anchor--mobile" aria-hidden="true">
+                  <span class="hero-clipboard-badge hero-clipboard-badge--mobile">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="8" y="2" width="8" height="4" rx="1" />
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                      <path d="M9 12h6M9 16h4" />
+                    </svg>
+                  </span>
+                </span>
+              </div>
+              <div class="hero-endpoint-label">
+                <strong>Android</strong>
+                <span>Clipboard</span>
+              </div>
+            </div>
 
+            <!-- Center bidirectional animated Clipboard bridge -->
             <div class="hero-bridge">
-              <span class="hero-bridge-track" aria-hidden="true"></span>
+              <div class="hero-lane hero-lane--to-desktop" aria-hidden="true">
+                <span class="hero-lane-line"></span>
+                <span class="hero-lane-arrow hero-lane-arrow--end"></span>
+                <div class="hero-packet-rail">
+                  <span class="hero-packet hero-packet--to-desktop">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                      <path d="M3 4.5h10M3 8h7.5M3 11.5h5" />
+                    </svg>
+                    <span>Văn bản</span>
+                  </span>
+                </div>
+              </div>
+
               <a class="hero-slip-link" href="#try-it">
                 <span class="hero-slip-label">
                   <span class="hero-slip-dot" aria-hidden="true"></span>
-                  <span>Vừa chuyển</span>
+                  <span>Dữ liệu Clipboard</span>
                 </span>
-                <span class="hero-slip-text">“Họp 9h30 sáng thứ Hai — P-204”</span>
-                <span class="hero-slip-cta">Xem cách gửi →</span>
+                <span class="hero-slip-text">Chữ &amp; ảnh qua lại hai chiều</span>
+                <span class="hero-slip-cta">Xem mô phỏng →</span>
               </a>
-              <span class="hero-bridge-track" aria-hidden="true"></span>
+
+              <div class="hero-lane hero-lane--to-mobile" aria-hidden="true">
+                <span class="hero-lane-line"></span>
+                <span class="hero-lane-arrow hero-lane-arrow--start"></span>
+                <div class="hero-packet-rail">
+                  <span class="hero-packet hero-packet--to-mobile">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="2.5" width="12" height="11" rx="2" />
+                      <circle cx="5.7" cy="6.2" r="1.1" fill="currentColor" stroke="none" />
+                      <path d="m2.5 11.5 3.3-3.2 2.7 2.6 2.1-2 2.9 2.6" />
+                    </svg>
+                    <span>Hình ảnh</span>
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <figure class="device-frame hero-device hero-device--desktop">
-              <img
-                src="./assets/screenshots/windows_main_connected.png"
-                alt="Màn hình ứng dụng Clipboard Quick Send trên máy tính Windows đã kết nối"
-                width="700"
-                height="708"
-              />
-            </figure>
+            <!-- Right endpoint: Desktop monitor + paired Clipboard icon (label centered strictly under monitor) -->
+            <div class="hero-endpoint hero-endpoint--desktop">
+              <div class="hero-device-wrap">
+                <span class="hero-badge-anchor hero-badge-anchor--desktop" aria-hidden="true">
+                  <span class="hero-clipboard-badge hero-clipboard-badge--desktop">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="8" y="2" width="8" height="4" rx="1" />
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                      <path d="M9 12h6M9 16h4" />
+                    </svg>
+                  </span>
+                </span>
+                <svg class="hero-device-svg hero-device-svg--desktop" viewBox="0 0 184 144" fill="none" aria-hidden="true">
+                  <rect class="svg-frame" x="6" y="10" width="172" height="106" rx="12" stroke-width="2.5" />
+                  <rect class="svg-screen" x="14" y="18" width="156" height="90" rx="6" />
+                  <path class="svg-ui-bar" d="M14 24a6 6 0 0 1 6-6h144a6 6 0 0 1 6 6v10H14V24Z" />
+                  <circle class="svg-ui-accent-dot" cx="27" cy="26" r="2.8" />
+                  <rect class="svg-ui-line-on-dark" x="35" y="24" width="44" height="4" rx="2" />
+                  <rect class="svg-ui-soft" x="26" y="46" width="86" height="50" rx="5" />
+                  <path class="svg-ui-line" d="M36 59h46M36 69h64M36 79h38" stroke-width="2.5" stroke-linecap="round" />
+                  <rect class="svg-ui-tint" x="122" y="46" width="36" height="50" rx="5" />
+                  <rect class="svg-ui-accent" x="130" y="65" width="20" height="4" rx="2" />
+                  <rect class="svg-ui-accent" x="130" y="74" width="14" height="4" rx="2" />
+                  <path class="svg-stand" d="M78 116h28l4 16H74l4-16Z" />
+                  <rect class="svg-stand" x="58" y="131" width="68" height="6" rx="3" />
+                </svg>
+              </div>
+              <div class="hero-endpoint-label">
+                <strong>Windows</strong>
+                <span>Clipboard</span>
+              </div>
+            </div>
           </div>
 
           <ul class="dispatch-rail" aria-label="Điểm nổi bật">
@@ -151,7 +229,7 @@
                 </svg>
                 <span class="rail-body">
                   <span class="rail-title">Bấm là sang ngay</span>
-                  <span class="rail-desc">Xem thử cách một dòng chữ hoặc bức ảnh chuyển qua lại giữa hai máy.</span>
+                  <span class="rail-desc">One Click để 2 máy truyền data đến Clipboard của nhau</span>
                 </span>
               </a>
             </li>
@@ -185,68 +263,293 @@
         </div>
       </section>
 
-      <!-- 2. Functional Interactive Demo (#try-it) -->
+      <!-- 2. Interactive 5-Step Workflow Visualizer (#try-it) -->
       <section class="section surface-muted" id="try-it">
         <div class="container">
           <div class="section-intro reveal">
-            <h2>Gửi thử ngay tại đây.</h2>
+            <h2>Xem mô phỏng cách gửi dữ liệu.</h2>
             <p class="lead">
-              Chọn chiều gửi, loại nội dung rồi bấm nút <strong>Gửi thử</strong> để xem đường đi
-              của một mẩu tin giữa hai thiết bị.
+              Xem trọn quy trình gửi: Sao chép dữ liệu trên thiết bị, nhấn nút gửi trong app, truyền thẳng dữ liệu qua Wi-Fi đến thiết bị khác, dữ liệu đã nằm trong Clipboard.
             </p>
           </div>
 
-          <div class="demo-shell reveal" id="exchange-demo">
-            <div class="demo-toolbar">
-              <div class="demo-controls">
-                <div class="segmented" role="group" aria-label="Chọn chiều gửi">
-                  <button type="button" data-demo-dir="a2w" aria-pressed="true">Điện thoại → Máy tính</button>
-                  <button type="button" data-demo-dir="w2a" aria-pressed="false">Máy tính → Điện thoại</button>
+          <div class="demo-shell reveal" id="exchange-demo" data-flow-demo>
+            <div class="flow-toolbar">
+              <div class="flow-toolbar-controls">
+                <div class="segmented" role="group" aria-label="Chọn loại nội dung minh họa">
+                  <button type="button" data-flow-kind="text" aria-pressed="true">
+                    <svg class="flow-seg-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8m8 4H8m8 4H8"/></g></svg>
+                    <span>Văn bản</span>
+                  </button>
+                  <button type="button" data-flow-kind="image" aria-pressed="false">
+                    <svg class="flow-seg-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></g></svg>
+                    <span>Hình ảnh</span>
+                  </button>
                 </div>
-                <div class="segmented" role="group" aria-label="Chọn loại nội dung">
-                  <button type="button" data-demo-kind="text" aria-pressed="true">Một dòng chữ</button>
-                  <button type="button" data-demo-kind="image" aria-pressed="false">Một bức ảnh</button>
-                </div>
+                <span class="demo-sim-note">Mô phỏng quy trình sử dụng app thực tế (không truy cập Clipboard thật của bạn)</span>
               </div>
-              <span class="demo-sim-note">Mô phỏng ngay trên trang — không đọc dữ liệu thật trên máy bạn.</span>
+              <button class="ts-button ts-button--primary flow-play-btn" type="button" data-flow-play>
+                <svg viewBox="0 0 24 24" aria-hidden="true" data-flow-play-icon><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
+                <span data-flow-play-label>Chạy mô phỏng</span>
+              </button>
             </div>
 
-            <div class="demo-stage" data-demo-stage>
-              <div class="demo-device">
-                <div class="demo-device-head">
-                  <span data-demo-src-title>Điện thoại Android</span>
-                  <span class="demo-device-role">Máy gửi</span>
+            <div class="flow-stage" data-flow-stage>
+              <!-- Animated overlay layer driven by Anime.js v5 -->
+              <div class="flow-fx-layer" aria-hidden="true">
+                <div class="flow-packet" data-flow-packet>
+                  <span class="flow-packet-icon" data-flow-packet-icon></span>
+                  <span class="flow-packet-text" data-flow-packet-text>Ghi chú ngắn…</span>
                 </div>
-                <div class="demo-payload" data-demo-src-body>
-                  Họp nhóm 9h30 sáng thứ Hai ở phòng P-204 nhé.
+
+                <div class="flow-cursor flow-cursor--hand" data-flow-hand>
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+                      <path d="M20 16V9.5c0-.828-.641-1.5-1.48-1.5C18 8 17 8.3 17 9.5M8 14V5.52M20 16c0 4-3.134 6-7 6s-5.196-1-8.196-6l-1.571-2.605c-.536-.868-.107-1.994.881-2.314a1.66 1.66 0 0 1 1.818.552L8 14.033" />
+                      <path d="M14 11V7.5A1.5 1.5 0 0 1 15.5 6v0A1.5 1.5 0 0 1 17 7.5V11m-6 0V6.5A1.5 1.5 0 0 1 12.5 5v0A1.5 1.5 0 0 1 14 6.5V11m-6 0V2.5A1.5 1.5 0 0 1 9.5 1v0A1.5 1.5 0 0 1 11 2.5V11" />
+                    </g>
+                  </svg>
+                </div>
+
+                <div class="flow-cursor flow-cursor--pointer" data-flow-pointer>
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.44" d="M5.05 3.04q.14 7.66.11 15.33q1.77-2.02 3.83-3.75q1.07 2.99 2.55 5.8q1.26-.43 2.55-.78q-1.2-2.87-2.46-5.71q2.41-.04 4.81.17Q11.05 8.26 5.05 3.04q.02.66.01 1.31" />
+                  </svg>
+                </div>
+
+                <!-- Mobile text selection context menu (Văn bản Step 0) -->
+                <div class="flow-mobile-menu" data-flow-mobile-menu>
+                  <span class="flow-mobile-menu-item flow-mobile-menu-item--copy" data-flow-mobile-copy-item>Sao chép</span>
+                  <span class="flow-mobile-menu-item">Cắt</span>
+                  <span class="flow-mobile-menu-item">Chia sẻ</span>
+                </div>
+
+                <!-- Desktop right-click context menu matching reference image (Step 4) -->
+                <div class="flow-context-menu" data-flow-context-menu>
+                  <div class="flow-ctx-row flow-ctx-row--disabled">
+                    <span>Sao chép</span>
+                    <span class="flow-ctx-shortcut">Ctrl+C</span>
+                  </div>
+                  <div class="flow-ctx-row" data-flow-ctx-paste>
+                    <span>Dán</span>
+                    <span class="flow-ctx-shortcut">Ctrl+V</span>
+                  </div>
+                  <div class="flow-ctx-row">
+                    <span>Dán dưới dạng văn bản thuần túy</span>
+                    <span class="flow-ctx-shortcut">Ctrl+Shift+V</span>
+                  </div>
+                </div>
+
+                <span class="flow-ripple" data-flow-ripple></span>
+              </div>
+
+              <!-- Column 1: Mobile source + wireframe mobile app with separate prominent Submit button -->
+              <div class="flow-col flow-col--mobile">
+                <div class="flow-source-card" data-flow-source>
+                  <div class="flow-source-head">
+                    <span>Dữ liệu trên điện thoại</span>
+                    <span class="flow-status-chip" data-flow-copy-chip>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m15 11l-3 3l3 3m1-13h2a2 2 0 0 1 2 2v4m0 4h-8"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><rect width="8" height="4" x="8" y="2" rx="1"/></g></svg>
+                      <span>Đã sao chép</span>
+                    </span>
+                  </div>
+                  <div class="flow-source-body" data-flow-source-body>
+                    https://example.com/bai-viet
+                  </div>
+                </div>
+
+                <div class="flow-device-frame flow-device-frame--mobile">
+                  <div class="wf-phone-shell" role="group" aria-label="Wireframe ứng dụng trên điện thoại có nút Gửi nổi bật tách riêng">
+                    <div class="wf-phone-notch" aria-hidden="true"></div>
+                    <div class="wf-phone-statusbar" aria-hidden="true">
+                      <span class="wf-bar wf-bar--xs"></span>
+                      <span class="wf-dots"><i></i><i></i></span>
+                    </div>
+                    <div class="wf-app-header" aria-hidden="true">
+                      <span class="wf-logo-sq"></span>
+                      <span class="wf-bar wf-bar--title"></span>
+                      <span class="wf-conn-dot"></span>
+                    </div>
+                    <div class="wf-clipboard-slot" data-flow-mobile-clip>
+                      <span class="wf-clip-tag">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></g></svg>
+                        <span>Clipboard điện thoại</span>
+                      </span>
+                      <div class="wf-clip-content" data-flow-mobile-clip-body>
+                        <span class="wf-clip-empty">Chưa có nội dung mới</span>
+                      </div>
+                    </div>
+                    <div class="wf-lines" aria-hidden="true">
+                      <span class="wf-bar wf-bar--full"></span>
+                      <span class="wf-bar wf-bar--mid"></span>
+                    </div>
+                    <div class="wf-submit-mount">
+                      <button
+                        class="wf-submit-btn wf-submit-btn--mobile"
+                        type="button"
+                        data-flow-mobile-submit
+                        aria-label="Nhấn nút Gửi trên điện thoại minh họa để chạy quy trình"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3L9.34 14.66"/></svg>
+                        <span>Gửi đến máy tính</span>
+                      </button>
+                    </div>
+                    <div class="wf-phone-homebar" aria-hidden="true"></div>
+
+                    <!-- Mobile Share Sheet overlay (Hình ảnh flow) -->
+                    <div class="wf-share-sheet" data-flow-share-sheet aria-hidden="true">
+                      <span class="wf-share-grab"></span>
+                      <span class="wf-share-title">Chia sẻ ảnh qua…</span>
+                      <div class="wf-share-grid">
+                        <div class="wf-share-app wf-share-app--cqs" data-flow-share-cqs>
+                          <span class="wf-share-icon">
+                            <img src="./assets/branding/logo-app-tile.svg" alt="" width="34" height="34" />
+                          </span>
+                          <span class="wf-share-app-label">Clipboard Quick Send</span>
+                        </div>
+                        <div class="wf-share-app">
+                          <span class="wf-share-icon wf-share-icon--wire"></span>
+                          <span class="wf-share-app-bar"></span>
+                        </div>
+                        <div class="wf-share-app">
+                          <span class="wf-share-icon wf-share-icon--wire"></span>
+                          <span class="wf-share-app-bar"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flow-device-caption">
+                    <strong>App trên điện thoại</strong>
+                  </div>
                 </div>
               </div>
 
-              <div class="demo-track" aria-hidden="true">
-                <div class="demo-track-line">
-                  <span class="demo-slip" data-demo-slip></span>
+              <!-- Column 2: LAN transfer bridge -->
+              <div class="flow-bridge">
+                <p class="flow-bridge-note">Gửi trực tiếp, không đi qua trung gian</p>
+                <div class="flow-bridge-track" data-flow-bridge-track aria-hidden="true">
+                  <div class="flow-bridge-line"></div>
+                  <div class="flow-bridge-chevrons" data-flow-chevrons>
+                    <span class="flow-chevron"></span>
+                    <span class="flow-chevron"></span>
+                    <span class="flow-chevron"></span>
+                    <span class="flow-chevron"></span>
+                  </div>
                 </div>
-                <span class="demo-track-label" data-demo-track-label>Cùng mạng Wi-Fi</span>
+                <div class="flow-bridge-badge" data-flow-bridge-badge aria-hidden="true">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0m-10.5 3.57a5 5 0 0 1 7 0"/></svg>
+                  <span data-flow-bridge-label>Cùng mạng Wi-Fi</span>
+                </div>
               </div>
 
-              <div class="demo-device demo-device--target" data-demo-dst-pane>
-                <div class="demo-device-head">
-                  <span data-demo-dst-title>Máy tính Windows</span>
-                  <span class="demo-device-role">Máy nhận</span>
+              <!-- Column 3: Wireframe desktop app with separate prominent Submit button + paste target -->
+              <div class="flow-col flow-col--desktop">
+                <div class="flow-device-frame flow-device-frame--desktop">
+                  <div class="wf-desktop-shell" role="group" aria-label="Wireframe ứng dụng trên máy tính có nút Gửi nổi bật tách riêng">
+                    <div class="wf-titlebar" aria-hidden="true">
+                      <span class="wf-titlebar-dots"><i></i><i></i><i></i></span>
+                      <span class="wf-bar wf-bar--title-sm"></span>
+                    </div>
+                    <div class="wf-desktop-body">
+                      <div class="wf-desktop-top" aria-hidden="true">
+                        <span class="wf-logo-sq"></span>
+                        <span class="wf-bar wf-bar--title"></span>
+                        <span class="wf-conn-dot"></span>
+                      </div>
+                      <div class="wf-desktop-grid">
+                        <div class="wf-desktop-left">
+                          <div class="wf-clipboard-slot wf-clipboard-slot--desktop" data-flow-desktop-clip>
+                            <span class="wf-clip-tag">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 14h8M16 4h2a2 2 0 0 1 2 2v2.37M17 17l3-3l-3-3"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/><rect width="8" height="4" x="8" y="2" rx="1"/></g></svg>
+                              <span>Clipboard máy tính</span>
+                            </span>
+                            <div class="wf-clip-content" data-flow-desktop-clip-body>
+                              <span class="wf-clip-empty">Đang chờ dữ liệu…</span>
+                            </div>
+                            <span class="flow-status-chip flow-status-chip--inline" data-flow-recv-chip>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 6L9 17l-5-5"/></svg>
+                              <span>Đã vào Clipboard</span>
+                            </span>
+                          </div>
+                        </div>
+                        <div class="wf-desktop-right" aria-hidden="true">
+                          <span class="wf-bar wf-bar--full"></span>
+                          <span class="wf-bar wf-bar--mid"></span>
+                          <span class="wf-bar wf-bar--short"></span>
+                          <div class="wf-submit-mount wf-submit-mount--desktop">
+                            <span class="wf-submit-btn wf-submit-btn--desktop" data-flow-desktop-submit>
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04zM20.7 3.3L9.34 14.66"/></svg>
+                              <span>Gửi đến điện thoại</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="wf-monitor-stand" aria-hidden="true">
+                    <span class="wf-monitor-neck"></span>
+                    <span class="wf-monitor-base"></span>
+                  </div>
                 </div>
-                <div class="demo-payload demo-waiting" data-demo-dst-body aria-live="polite">
-                  Đang chờ bạn bấm “Gửi thử”…
+
+                <div class="flow-paste-card" data-flow-paste-target>
+                  <div class="flow-paste-head">
+                    <span>Ô soạn thảo trên máy tính</span>
+                    <span class="flow-keycap-wrap" data-flow-keycap>
+                      <kbd class="flow-keycap">Ctrl</kbd>
+                      <span class="flow-keycap-plus">+</span>
+                      <kbd class="flow-keycap">V</kbd>
+                    </span>
+                  </div>
+                  <div class="flow-paste-body" data-flow-paste-body>
+                    <span class="flow-paste-placeholder">Nhấn Ctrl+V để dán dữ liệu…</span>
+                  </div>
+                  <span class="flow-status-chip flow-status-chip--paste" data-flow-paste-chip>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14l2 2l4-4"/></g></svg>
+                    <span>Đã dán xong</span>
+                  </span>
                 </div>
+
+                <div class="flow-device-caption">
+                  <strong>App trên máy tính</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5-Step Storyboard Rail -->
+            <div class="flow-stepper-wrap">
+              <div class="flow-progress-track" aria-hidden="true">
+                <span class="flow-progress-bar" data-flow-progress></span>
+              </div>
+              <div class="flow-steps" role="group" aria-label="Năm bước quy trình sử dụng">
+                <button class="flow-step-btn" type="button" data-flow-step="0" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m15 11l-3 3l3 3m1-13h2a2 2 0 0 1 2 2v4m0 4h-8"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><rect width="8" height="4" x="8" y="2" rx="1"/></g></svg>
+                  <span>Chép trên điện thoại</span>
+                </button>
+                <button class="flow-step-btn" type="button" data-flow-step="1" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 16V9.5c0-.828-.641-1.5-1.48-1.5C18 8 17 8.3 17 9.5M8 14V5.52M20 16c0 4-3.134 6-7 6s-5.196-1-8.196-6l-1.571-2.605c-.536-.868-.107-1.994.881-2.314a1.66 1.66 0 0 1 1.818.552L8 14.033" /><path d="M14 11V7.5A1.5 1.5 0 0 1 15.5 6v0A1.5 1.5 0 0 1 17 7.5V11m-6 0V6.5A1.5 1.5 0 0 1 12.5 5v0A1.5 1.5 0 0 1 14 6.5V11m-6 0V2.5A1.5 1.5 0 0 1 9.5 1v0A1.5 1.5 0 0 1 11 2.5V11" /></g></svg>
+                  <span>Nhấn nút Gửi</span>
+                </button>
+                <button class="flow-step-btn" type="button" data-flow-step="2" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0m-10.5 3.57a5 5 0 0 1 7 0"/></svg>
+                  <span>Truyền sang máy tính</span>
+                </button>
+                <button class="flow-step-btn" type="button" data-flow-step="3" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 14h8M16 4h2a2 2 0 0 1 2 2v2.37M17 17l3-3l-3-3"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37"/><rect width="8" height="4" x="8" y="2" rx="1"/></g></svg>
+                  <span>Đưa vào Clipboard</span>
+                </button>
+                <button class="flow-step-btn" type="button" data-flow-step="4" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.44" d="M5.05 3.04q.14 7.66.11 15.33q1.77-2.02 3.83-3.75q1.07 2.99 2.55 5.8q1.26-.43 2.55-.78q-1.2-2.87-2.46-5.71q2.41-.04 4.81.17Q11.05 8.26 5.05 3.04q.02.66.01 1.31" /></svg>
+                  <span>Dán trên máy tính</span>
+                </button>
               </div>
             </div>
 
             <div class="demo-footer">
-              <p class="demo-result" data-demo-result aria-live="polite">
-                Sẵn sàng gửi từ điện thoại sang máy tính (mô phỏng trên trang).
+              <p class="demo-result" data-flow-result aria-live="polite">
+                Nhấn <strong>Chạy mô phỏng</strong>, bấm nút <strong>Gửi đến máy tính</strong>, hoặc chọn từng bước bên trên để xem.
               </p>
-              <button class="ts-button ts-button--primary" type="button" data-demo-send>
-                Gửi thử
-              </button>
+              <span class="flow-step-hint" data-flow-step-hint>Sẵn sàng</span>
             </div>
           </div>
         </div>
@@ -284,20 +587,20 @@
               </svg>
               <h3>Quét mã trên màn hình</h3>
               <p>
-                Mở nút ghép nối trên máy tính để hiện mã QR, đưa camera điện thoại quét và bấm xác
-                nhận. Mã có hiệu lực 5 phút và tự làm mới khi hết giờ.
+                Mở nút ghép nối trên máy tính để hiện mã QR, rồi đưa camera điện thoại quét để gửi
+                yêu cầu kết nối. Mã có hiệu lực 5 phút và tự làm mới khi hết giờ.
               </p>
             </li>
             <li class="step-item">
               <svg class="step-art" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <rect x="7" y="10" width="18" height="24" rx="2.5" />
-                <path d="M25 22h16m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
-                <path d="M12 18h8M12 24h6" stroke-linecap="round" />
+                <rect x="6" y="9" width="36" height="25" rx="3" stroke-linejoin="round" />
+                <path d="M18 40h12M24 34v6" stroke-linecap="round" />
+                <path d="m17.5 21.5 4.5 4.5 8.5-9" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <h3>Chép bên này, dán bên kia</h3>
+              <h3>Nhấn chấp nhận kết nối trên máy tính</h3>
               <p>
-                Gõ nhanh vào ô nhập hoặc để trống để gửi ngay nội dung bạn vừa sao chép. Sang máy
-                còn lại chỉ việc nhấn Dán.
+                Máy tính sẽ hiện hộp thoại xác nhận thiết bị đang xin kết nối. Nhấn Chấp nhận để
+                hoàn tất ghép nối — từ lần sau hai máy tự nhận lại nhau.
               </p>
             </li>
           </ol>
@@ -324,9 +627,9 @@
               <h2>Làm việc gọn gàng trên máy tính.</h2>
             </div>
             <ul class="windows-points">
-              <li><strong>Nhẹ máy, mở nhanh:</strong> gọn nhẹ, không chạy ngầm theo dõi những gì bạn sao chép.</li>
-              <li><strong>Gửi bằng bàn phím:</strong> nhấn <strong>Enter</strong> để gửi ngay, <strong>Shift+Enter</strong> để xuống dòng, hoặc gọi nhanh bằng <strong>Ctrl+Alt+8</strong>.</li>
-              <li><strong>Kiểm soát rõ ràng:</strong> ẩn xuống khay hệ thống khi bấm đóng, hoặc chọn thoát hoàn toàn bất cứ lúc nào.</li>
+              <li><strong>Nhẹ máy, mở nhanh:</strong> ứng dụng siêu nhẹ, không chạy ngầm theo dõi những gì bạn sao chép, không tiêu thụ nhiều tài nguyên của máy.</li>
+              <li><strong>Gửi data bằng bàn phím:</strong> nhấn <strong>Enter</strong> để gửi ngay.</li>
+              <li><strong>Mở ứng dụng nhanh:</strong> mở nhanh ứng dụng bằng <strong>Ctrl+Alt+8</strong> (bạn cũng có thể tùy chỉnh phím tắt để mở).</li>
             </ul>
           </div>
 
@@ -340,10 +643,13 @@
                 data-shot-alt="Giao diện Windows khi đã kết nối điện thoại"
                 data-shot-w="700"
                 data-shot-h="708"
-                data-shot-text="Khi hai máy đã nối nhau: gõ chữ rồi nhấn Enter, hoặc để trống để gửi ngay nội dung vừa sao chép."
+                data-shot-text="Khi hai máy đã nối nhau: gõ chữ rồi nhấn Enter, hoặc để trống để gửi ngay nội dung trong Clipboard."
               >
-                <strong>Khi đã kết nối</strong>
-                <span>Gửi chữ hoặc ảnh sang điện thoại chỉ bằng một lần bấm.</span>
+                <svg class="tab-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m16 9l-5.5 5.5L8 12"/></g></svg>
+                <span class="tab-btn-copy">
+                  <strong>Khi đã kết nối</strong>
+                  <span>Gửi chữ hoặc ảnh sang điện thoại chỉ bằng một lần bấm.</span>
+                </span>
               </button>
               <button
                 class="tab-btn-vertical"
@@ -355,8 +661,11 @@
                 data-shot-h="708"
                 data-shot-text="Khi chờ kết nối: mở điện thoại đã ghép nối hoặc bấm nút hiện mã QR ở góc phải."
               >
-                <strong>Khi chưa kết nối</strong>
-                <span>Hướng dẫn rõ ràng để bạn nối lại hoặc thêm điện thoại mới.</span>
+                <svg class="tab-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3m5 0v.01M12 7v3a2 2 0 0 1-2 2H7m-4 0h.01M12 3h.01M12 16v.01M16 12h1m4 0v.01M12 21v-1"/></g></svg>
+                <span class="tab-btn-copy">
+                  <strong>Khi chưa kết nối</strong>
+                  <span>Hướng dẫn rõ ràng để bạn nối lại hoặc thêm điện thoại mới.</span>
+                </span>
               </button>
               <button
                 class="tab-btn-vertical"
@@ -368,8 +677,11 @@
                 data-shot-h="790"
                 data-shot-text="Trong Cài đặt: đổi phím tắt nhanh, bật tắt kiểm tra bản mới và quản lý các máy đã tin cậy."
               >
-                <strong>Trang Cài đặt</strong>
-                <span>Tự chọn phím tắt quen tay và bỏ ghép nối thiết bị cũ.</span>
+                <svg class="tab-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0a2.34 2.34 0 0 0 3.319 1.915a2.34 2.34 0 0 1 2.33 4.033a2.34 2.34 0 0 0 0 3.831a2.34 2.34 0 0 1-2.33 4.033a2.34 2.34 0 0 0-3.319 1.915a2.34 2.34 0 0 1-4.659 0a2.34 2.34 0 0 0-3.32-1.915a2.34 2.34 0 0 1-2.33-4.033a2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></g></svg>
+                <span class="tab-btn-copy">
+                  <strong>Trang Cài đặt</strong>
+                  <span>Tự chọn phím tắt quen tay và bỏ ghép nối thiết bị cũ.</span>
+                </span>
               </button>
             </div>
 
@@ -384,8 +696,8 @@
                 />
               </div>
               <figcaption class="preview-caption preview-caption-slot">
-                <span class="preview-caption-live" data-shot-caption="win-preview">Khi hai máy đã nối nhau: gõ chữ rồi nhấn Enter, hoặc để trống để gửi ngay nội dung vừa sao chép.</span>
-                <span class="preview-caption-sizer" aria-hidden="true">Khi hai máy đã nối nhau: gõ chữ rồi nhấn Enter, hoặc để trống để gửi ngay nội dung vừa sao chép.</span>
+                <span class="preview-caption-live" data-shot-caption="win-preview">Khi hai máy đã nối nhau: gõ chữ rồi nhấn Enter, hoặc để trống để gửi ngay nội dung trong Clipboard.</span>
+                <span class="preview-caption-sizer" aria-hidden="true">Khi hai máy đã nối nhau: gõ chữ rồi nhấn Enter, hoặc để trống để gửi ngay nội dung trong Clipboard.</span>
                 <span class="preview-caption-sizer" aria-hidden="true">Khi chờ kết nối: mở điện thoại đã ghép nối hoặc bấm nút hiện mã QR ở góc phải.</span>
                 <span class="preview-caption-sizer" aria-hidden="true">Trong Cài đặt: đổi phím tắt nhanh, bật tắt kiểm tra bản mới và quản lý các máy đã tin cậy.</span>
               </figcaption>
@@ -451,29 +763,30 @@
               <li>
                 <h3>Gửi ảnh thẳng từ Thư viện</h3>
                 <p>
-                  Bấm chia sẻ ngay trên ảnh hoặc chọn từng bức ảnh muốn gửi — không bắt bạn mở
-                  quyền đọc toàn bộ album trên máy.
+                  Nhấn nút Chọn ảnh từ thư viện để gửi ảnh trên điện thoại đến Clipboard ngay trên
+                  máy tính. Không yêu cầu bạn phải cấp quyền đọc toàn bộ ảnh trong điện thoại.
                 </p>
               </li>
               <li>
-                <h3>Mở ảnh lớn và lưu về máy</h3>
+                <h3>Lưu ảnh thẳng vào máy</h3>
                 <p>
-                  Ảnh nhận từ máy tính hiện ngay trong ứng dụng. Chạm vào để phóng to xem kỹ hoặc
-                  lưu thẳng vào thư mục ảnh khi cần.
+                  Ảnh nhận từ máy tính tự động lưu thẳng vào điện thoại (tùy chọn bật tắt tính năng
+                  tự động lưu ảnh thẳng vào điện thoại).
                 </p>
               </li>
               <li>
                 <h3>Gửi nhanh khi đang vội</h3>
                 <p>
-                  Nút gửi lớn luôn ở đáy màn hình. Gõ nhanh một lời nhắn, hoặc để trống để chuyển
-                  ngay thứ bạn vừa sao chép.
+                  Nút gửi luôn ở đáy màn hình. Bạn có thể gõ nhanh một lời nhắn vào ô nhập, hoặc để
+                  trống ô nhập để gửi ngay dữ liệu nằm trong Clipboard máy của bạn.
                 </p>
               </li>
               <li>
-                <h3>Mặc định nhẹ pin</h3>
+                <h3>Chạy nền nhưng nhẹ PIN</h3>
                 <p>
-                  Chế độ chạy nền để chờ nhận luôn tắt sẵn. Khi nào cần nhận cả lúc khóa màn hình,
-                  bạn có thể tự bật và tắt nhanh ngay trên thông báo.
+                  Chế độ chạy nền của ứng dụng luôn mặc định tắt. Khi cần nhận dữ liệu (ngay cả lúc
+                  khóa màn hình), bạn có thể mở nhanh ứng dụng ngay trên khu vực thông báo của điện
+                  thoại.
                 </p>
               </li>
             </ul>
@@ -573,7 +886,7 @@
           <div class="section-intro reveal">
             <h2>Tải Clipboard Quick Send</h2>
             <p class="lead">
-              Chọn đúng bản cho thiết bị của bạn. Mỗi nền tảng cập nhật độc lập khi có thay đổi thật.
+              Chọn đúng bản cho thiết bị của bạn. Mỗi nền tảng cập nhật độc lập khi có thay đổi mới.
             </p>
           </div>
 
@@ -590,9 +903,7 @@
                 data-manifest-href="windows"
                 href="__WINDOWS_URL__"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.555 1.375L0 2.237v5.45h6.555zM0 13.795l6.555.933V8.313H0zm7.278-5.4l.026 6.378L16 16V8.395zM16 0L7.33 1.244v6.414H16z"/></svg>
                 <span>Tải cho Windows</span>
               </a>
             </article>
@@ -609,9 +920,7 @@
                 data-manifest-href="android"
                 href="__ANDROID_URL__"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2.76 3.061a.5.5 0 0 1 .679.2l1.283 2.352A8.9 8.9 0 0 1 8 5a8.9 8.9 0 0 1 3.278.613l1.283-2.352a.5.5 0 1 1 .878.478l-1.252 2.295C14.475 7.266 16 9.477 16 12H0c0-2.523 1.525-4.734 3.813-5.966L2.56 3.74a.5.5 0 0 1 .2-.678ZM5 10a1 1 0 1 0 0-2a1 1 0 0 0 0 2m6 0a1 1 0 1 0 0-2a1 1 0 0 0 0 2"/></svg>
                 <span>Tải cho Android</span>
               </a>
             </article>
@@ -682,88 +991,81 @@
           </details>
         </div>
       </section>
-
-      <!-- 8. Docs & Support (#docs — dark surface, grouped cleanly) -->
-      <section class="section surface-dark" id="docs">
-        <div class="container">
-          <div class="section-intro reveal">
-            <h2>Hỗ trợ &amp; tài liệu</h2>
-            <p class="lead">
-              Mọi thứ đều công khai trên GitHub để bạn dễ tra cứu hoặc đóng góp thêm.
-            </p>
-          </div>
-
-          <div class="docs-groups reveal">
-            <div>
-              <h3 class="docs-group-title">Dành cho người dùng</h3>
-              <ul class="docs-list">
-                <li>
-                  <a href="https://github.com/codevcn/clipboard-quick-send/releases">
-                    <span class="docs-title">Các phiên bản đã phát hành</span>
-                    <span class="docs-desc">Tải bản mới hoặc bản cũ</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com/codevcn/clipboard-quick-send/issues">
-                    <span class="docs-title">Báo lỗi hoặc góp ý</span>
-                    <span class="docs-desc">Gửi câu hỏi trên GitHub</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/PRIVACY.md">
-                    <span class="docs-title">Chính sách quyền riêng tư</span>
-                    <span class="docs-desc">Cách ứng dụng bảo vệ dữ liệu</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/CHANGELOG.md">
-                    <span class="docs-title">Những gì đã thay đổi</span>
-                    <span class="docs-desc">Lịch sử cập nhật từng bản</span>
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 class="docs-group-title">Dành cho lập trình viên</h3>
-              <ul class="docs-list">
-                <li>
-                  <a href="https://github.com/codevcn/clipboard-quick-send">
-                    <span class="docs-title">Mã nguồn mở</span>
-                    <span class="docs-desc">Kho lưu trữ GitHub</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/protocol/SPEC.md">
-                    <span class="docs-title">Đặc tả giao thức</span>
-                    <span class="docs-desc">Tài liệu kỹ thuật kết nối</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/docs/roadmap.md">
-                    <span class="docs-title">Kế hoạch sắp tới</span>
-                    <span class="docs-desc">Các tính năng dự kiến</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="https://github.com/codevcn/clipboard-quick-send/blob/main/LICENSE">
-                    <span class="docs-title">Giấy phép MIT</span>
-                    <span class="docs-desc">Miễn phí &amp; minh bạch</span>
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <span>Clipboard Quick Send · Miễn phí &amp; mã nguồn mở (MIT)</span>
-        <span>Chỉ truyền giữa hai thiết bị của bạn trong cùng mạng Wi-Fi.</span>
+    <footer class="site-footer surface-dark">
+      <div class="container footer-shell">
+        <div class="footer-main">
+          <div class="footer-brand">
+            <img
+              class="footer-logo"
+              src="./assets/branding/logo.svg"
+              alt=""
+              width="72"
+              height="72"
+            />
+            <div class="footer-brand-copy">
+              <span class="footer-brand-name">Clipboard Quick Send</span>
+              <p class="footer-brand-desc">
+                Gửi nhanh văn bản và ảnh giữa Windows và Android qua cùng mạng Wi-Fi — không tài
+                khoản, không máy chủ trung gian.
+              </p>
+            </div>
+          </div>
+
+          <nav class="footer-nav" aria-label="Điều hướng cuối trang">
+            <div class="footer-nav-col">
+              <h2 class="footer-nav-title">Khám phá</h2>
+              <ul>
+                <li><a href="#opening">Trang chủ</a></li>
+                <li><a href="#try-it">Dùng thử</a></li>
+                <li><a href="#setup">Kết nối</a></li>
+                <li><a href="#download">Tải xuống</a></li>
+              </ul>
+            </div>
+            <div class="footer-nav-col">
+              <h2 class="footer-nav-title">Thông tin</h2>
+              <ul>
+                <li><a href="#privacy">Quyền riêng tư</a></li>
+                <li><a href="https://github.com/codevcn/clipboard-quick-send" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+                <li><a href="https://github.com/codevcn/clipboard-quick-send/issues" target="_blank" rel="noopener noreferrer">Báo lỗi</a></li>
+                <li><a href="https://github.com/codevcn/clipboard-quick-send/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Giấy phép MIT</a></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+
+        <div class="footer-meta">
+          <span>Clipboard Quick Send · Miễn phí &amp; mã nguồn mở (MIT)</span>
+          <span>Chỉ truyền giữa hai thiết bị của bạn trong cùng mạng Wi-Fi.</span>
+        </div>
       </div>
     </footer>
+
+    <div class="scroll-controls" role="group" aria-label="Điều hướng cuộn trang" data-scroll-controls>
+      <button
+        class="scroll-btn"
+        type="button"
+        data-scroll-to="top"
+        aria-label="Cuộn lên đầu trang"
+        title="Cuộn lên đầu trang"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m18 15-6-6-6 6" />
+        </svg>
+      </button>
+      <button
+        class="scroll-btn"
+        type="button"
+        data-scroll-to="bottom"
+        aria-label="Cuộn xuống cuối trang"
+        title="Cuộn xuống cuối trang"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    </div>
 
     <script type="application/json" id="manifest-fallback">__MANIFEST_JSON__</script>
     <script type="module" src="./scripts/main.js"></script>

@@ -10,7 +10,7 @@ on:
       - "branding/logo.svg"
       - "branding/dist/logo-app-tile.svg"
       - "evidence/screenshots/**"
-      - ".github/workflows/deploy-pages.yml"
+      - ".github/workflows/deploy-cloudflare-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -47,8 +47,8 @@ jobs:
             echo "Cloudflare secrets not configured on GitHub yet; skipping CI deploy."
             exit 0
           fi
-          npx --yes wrangler@4 pages deploy _site \
+          node website/deploy-cloudflare-pages.mjs \
             --project-name="clipboard-quick-send" \
             --branch="main" \
-            --commit-hash="${GITHUB_SHA}" \
-            --commit-dirty=false
+            --commit-dirty=false \
+            --skip-tests
